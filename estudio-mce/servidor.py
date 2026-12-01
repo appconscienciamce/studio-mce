@@ -1,4 +1,4 @@
-"""ESTUDIO MCE (Consciencia MCE; base: Tu Editor Consciente de SINAPSIS) - servidor de la app de edición. Código propio, 2026-11-23.
+"""STUDIO MCE (Consciencia MCE; base: Tu Editor Consciente de SINAPSIS) - servidor de la app de edición. Código propio, 2026-11-23.
 
 La persona entra con SU llave est_, sube su video crudo, elige el formato, y el servidor hace TODO:
 escucha (saca retomas y silencios) -> LA PERSONA REVISA EL CORTE (tilda/destilda frases) -> corte en bruto -> formato.
@@ -467,21 +467,21 @@ async def instalador(req):
     url = f"https://{HOST}/"; ico = f"https://{HOST}/icono.ico"
     ps = (
         "$ErrorActionPreference='Stop';"
-        "$d=Join-Path $env:LOCALAPPDATA 'EstudioMCE';New-Item -ItemType Directory -Force $d|Out-Null;"
+        "$d=Join-Path $env:LOCALAPPDATA 'StudioMCE';New-Item -ItemType Directory -Force $d|Out-Null;"
         f"Invoke-WebRequest -UseBasicParsing '{ico}' -OutFile (Join-Path $d 'icono.ico');"
         "$nav=@(\"$env:ProgramFiles\\Google\\Chrome\\Application\\chrome.exe\",\"${env:ProgramFiles(x86)}\\Google\\Chrome\\Application\\chrome.exe\",\"$env:LOCALAPPDATA\\Google\\Chrome\\Application\\chrome.exe\",\"${env:ProgramFiles(x86)}\\Microsoft\\Edge\\Application\\msedge.exe\",\"$env:ProgramFiles\\Microsoft\\Edge\\Application\\msedge.exe\")|?{Test-Path $_}|select -First 1;"
         "if(-not $nav){Write-Host 'No encontre Chrome ni Edge';exit 1};"
         "$esc=[Environment]::GetFolderPath('Desktop');$w=New-Object -ComObject WScript.Shell;"
         "foreach($lugar in @($esc,(Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs'))){"
-        "$s=$w.CreateShortcut((Join-Path $lugar 'Estudio MCE.lnk'));$s.TargetPath=$nav;"
+        "$s=$w.CreateShortcut((Join-Path $lugar 'Studio MCE.lnk'));$s.TargetPath=$nav;"
         f"$s.Arguments='--app={url} --user-data-dir=\"'+(Join-Path $d 'perfil')+'\" --window-size=1280,820';"
-        "$s.IconLocation=(Join-Path $d 'icono.ico');$s.Description='Estudio MCE by Consciencia MCE';$s.Save()};"
-        "Write-Host 'Listo: Estudio MCE quedo en tu escritorio.'"
+        "$s.IconLocation=(Join-Path $d 'icono.ico');$s.Description='Studio MCE by Consciencia MCE';$s.Save()};"
+        "Write-Host 'Listo: Studio MCE quedo en tu escritorio.'"
     )
-    cmd = ("@echo off\r\necho Instalando Estudio MCE...\r\n"
+    cmd = ("@echo off\r\necho Instalando Studio MCE...\r\n"
            f"powershell -NoProfile -ExecutionPolicy Bypass -Command \"{ps}\"\r\necho.\r\npause\r\n")
     return Response(cmd, media_type="application/octet-stream",
-                    headers={"Content-Disposition": 'attachment; filename="instalar-estudio-mce.cmd"'})
+                    headers={"Content-Disposition": 'attachment; filename="instalar-studio-mce.cmd"'})
 
 
 class R:

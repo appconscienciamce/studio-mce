@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Estudio MCE · Consciencia MCE</title>
+<title>Studio MCE · Consciencia MCE</title>
 <link rel="icon" href="icono.ico"><link rel="icon" type="image/png" sizes="192x192" href="icono-192.png">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icono-512.png">
-<meta name="apple-mobile-web-app-title" content="Estudio MCE">
+<meta name="apple-mobile-web-app-title" content="Studio MCE">
 <meta name="theme-color" content="#080808">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,400&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* ESTUDIO MCE · identidad de Consciencia MCE (versión bootcamp) sobre el editor.
+/* STUDIO MCE · identidad de Consciencia MCE (versión bootcamp) sobre el editor.
    Tokens exactos de BRANDING.md §3. El dorado solo en la acción principal de cada pantalla. */
 :root{
   --bg:#080808;--os:#111111;--os-2:#171717;--raised:#222222;--line:#2c2c2c;
@@ -216,7 +216,7 @@ h4.paso{font-size:12px;margin:34px 0 14px}
 <section id="entrar">
   <div class="caja">
     <img class="sello" src="atlas-sticker.webp" alt="">
-    <div class="marca"><img src="atlas-sticker.webp" alt=""><div><b>Estudio <i>MCE</i></b><span class="by">CONSCIENCIA MCE</span></div></div>
+    <div class="marca"><img src="atlas-sticker.webp" alt=""><div><b>Studio <i>MCE</i></b><span class="by">CONSCIENCIA MCE</span></div></div>
     <h1>Antes de editar, <em>la dirección.</em></h1>
     <p>Pegá la llave de tu estudio. Se guarda en esta computadora.</p>
     <input class="campo" id="llave" type="password" placeholder="est_..." autocomplete="off">
@@ -227,7 +227,7 @@ h4.paso{font-size:12px;margin:34px 0 14px}
 
 <div id="app">
   <aside>
-    <div class="marca"><img src="atlas-sticker.webp" alt=""><div><b>Estudio <i>MCE</i></b><span class="by">CONSCIENCIA MCE</span></div></div>
+    <div class="marca"><img src="atlas-sticker.webp" alt=""><div><b>Studio <i>MCE</i></b><span class="by">CONSCIENCIA MCE</span></div></div>
     <button class="btn blanco nuevo" id="btnNuevo">＋ Nuevo video</button>
     <div class="bib"><h6 class="eyeb">Mis videos</h6><div id="lista"></div></div>
     <div class="pie">
@@ -324,10 +324,10 @@ $('#lnkEsc').onclick=async e=>{
   e.preventDefault();
   if(pedidoInstalar){pedidoInstalar.prompt();const r=await pedidoInstalar.userChoice;pedidoInstalar=null;if(r.outcome==='accepted')$('#lnkEsc').style.display='none';return}
   const pasos=(t,l)=>`<h2 style="font-size:24px;margin:8px 0 14px">${t}</h2><ol style="padding-left:20px;display:flex;flex-direction:column;gap:8px;color:var(--hueso2)">${l.map(x=>`<li>${x}</li>`).join('')}</ol>`;
-  if(esMac&&esSafari)return ayudaInstalar(pasos('En tu Mac, con Safari',['Arriba, en el menú, tocá <b>Archivo</b>.','Elegí <b>Agregar al Dock…</b> y después <b>Agregar</b>.','Listo: Estudio MCE queda en el Dock y en Aplicaciones, con su ícono.'])+
+  if(esMac&&esSafari)return ayudaInstalar(pasos('En tu Mac, con Safari',['Arriba, en el menú, tocá <b>Archivo</b>.','Elegí <b>Agregar al Dock…</b> y después <b>Agregar</b>.','Listo: Studio MCE queda en el Dock y en Aplicaciones, con su ícono.'])+
     '<p style="color:var(--tenue);font-size:12.5px;margin-top:14px">Si no ves esa opción, actualizá tu Mac (necesita macOS Sonoma o más nuevo) o abrí la app con Google Chrome.</p>');
   if(esMac)return ayudaInstalar(pasos('En tu Mac, con Chrome',['Arriba a la derecha tocá los <b>tres puntitos ⋮</b>.','Entrá en <b>Transmitir, guardar y compartir</b>.','Tocá <b>Instalar página como app…</b> y después <b>Instalar</b>.','Listo: queda en el Dock, en Launchpad y en Aplicaciones.']));
-  if(esWin)return ayudaInstalar(pasos('En tu compu con Windows',['Tocá el botón de abajo: baja un archivo chico.','Abrilo con doble clic (si Windows pregunta, tocá <b>Más información → Ejecutar de todas formas</b>).','Listo: aparece Estudio MCE en el Escritorio y en el menú Inicio.'])+
+  if(esWin)return ayudaInstalar(pasos('En tu compu con Windows',['Tocá el botón de abajo: baja un archivo chico.','Abrilo con doble clic (si Windows pregunta, tocá <b>Más información → Ejecutar de todas formas</b>).','Listo: aparece Studio MCE en el Escritorio y en el menú Inicio.'])+
     '<a class="btn oro" href="/descargar/windows" style="display:block;text-align:center;text-decoration:none;margin-top:18px">⬇ Bajar el instalador</a>');
   ayudaInstalar(pasos('Instalala desde el navegador',['Abrí esta página con Google Chrome o Microsoft Edge.','En la barra de dirección, tocá el ícono de <b>Instalar</b> (una pantallita con una flecha).']));
 };

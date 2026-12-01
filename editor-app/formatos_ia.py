@@ -81,7 +81,7 @@ json.dump(w, open({f!r},"w",encoding="utf-8"), ensure_ascii=False)
 def llm(sistema, pedido, log):
     """Claude vía ApiMart. ApiMart puede responder en partes (SSE) aunque se pida sin streaming: se juntan."""
     import apimart, urllib.request
-    cuerpo = {"model": MODELO_TEXTO, "max_tokens": 4000, "temperature": 0.4, "stream": False,
+    cuerpo = {"model": MODELO_TEXTO, "max_tokens": 16000, "reasoning_effort": "low",   # sin esto el modelo gasta todo pensando y no escribe el plan "temperature": 0.4, "stream": False,
               "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": pedido}]}
     req = urllib.request.Request(apimart.BASE + "/chat/completions", method="POST", data=json.dumps(cuerpo).encode(),
                                  headers={"Authorization": "Bearer " + apimart._clave(), "Content-Type": "application/json"})

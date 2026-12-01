@@ -1,4 +1,4 @@
-# Estudio MCE
+# Studio MCE
 
 El editor de video con IA de **Consciencia MCE**. Es el mismo motor y la misma app que *Tu Editor Consciente* (ver `editor-app/`), con la identidad visual del bootcamp «Creadores Conscientes».
 
@@ -9,7 +9,7 @@ El editor de video con IA de **Consciencia MCE**. Es el mismo motor y la misma a
 - **Dorado:** aparece una sola vez por pantalla, en la acción principal (Entrar, Editar mi video, Aprobar y seguir, Descargar). Las acciones secundarias usan el botón blanco.
 - **Marca:** isotipo plateado (`atlas-sticker.webp`) sobre fondo oscuro e íconos de app con el isotipo negro sobre papel `#f1f0eb`.
 - **Muestras de estilos:** en blanco y negro; se ven a color al pasar el mouse o al elegirlas.
-- **Instalador de Windows:** crea el acceso «Estudio MCE».
+- **Instalador de Windows:** crea el acceso «Studio MCE».
 
 La lógica, el servidor y el motor no cambian.
 

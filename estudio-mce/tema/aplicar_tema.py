@@ -1,6 +1,6 @@
-"""ESTUDIO MCE = Tu Editor Consciente con la identidad de Consciencia MCE (BRANDING.md, versión bootcamp).
+"""STUDIO MCE = Tu Editor Consciente con la identidad de Consciencia MCE (BRANDING.md, versión bootcamp).
 No es un fork: toma el editor tal cual (la PC es la fuente) y le aplica la piel encima. Así cada mejora del editor
-le llega también a Estudio MCE. Si un cambio del editor rompe un reemplazo, FRENA y dice cuál.
+le llega también a Studio MCE. Si un cambio del editor rompe un reemplazo, FRENA y dice cuál.
 Solo reescribe textos (HTML/CSS/servidor) y copia logos: no toca video.
 
 Uso:  python aplicar_tema.py <carpeta_editor> <carpeta_salida>
@@ -14,15 +14,15 @@ OUT = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else AQUI / "_salida")
 
 GLIFO = ('<svg class="glifo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" '
          'stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>')
-MARCA = '<div class="marca"><img src="atlas-sticker.webp" alt=""><div><b>Estudio <i>MCE</i></b><span class="by">CONSCIENCIA MCE</span></div></div>'
+MARCA = '<div class="marca"><img src="atlas-sticker.webp" alt=""><div><b>Studio <i>MCE</i></b><span class="by">CONSCIENCIA MCE</span></div></div>'
 FUENTES = ('<link href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,400'
            '&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">')
 
 # (viejo, nuevo, veces que tiene que aparecer)
 HTML = [
-    ("<title>Tu Editor Consciente</title>", "<title>Estudio MCE · Consciencia MCE</title>", 1),
+    ("<title>Tu Editor Consciente</title>", "<title>Studio MCE · Consciencia MCE</title>", 1),
     ('<link rel="icon" href="logo.svg">', '<link rel="icon" href="icono.ico"><link rel="icon" type="image/png" sizes="192x192" href="icono-192.png">', 1),
-    ('content="Editor Consciente"', 'content="Estudio MCE"', 1),
+    ('content="Editor Consciente"', 'content="Studio MCE"', 1),
     ('<meta name="theme-color" content="#0B0907">', '<meta name="theme-color" content="#080808">', 1),
     # marca (login y barra lateral)
     ('<div class="marca"><img src="logo.svg" alt=""><div><span class="pre">Tu Editor</span><b>CONSCIENTE</b><span class="by">BY SINAPSIS</span></div></div>', MARCA, 2),
@@ -43,18 +43,18 @@ HTML = [
     ('<label>Título dorado arriba <small>— línea chica | línea grande, con UNA palabra en MAYÚSCULAS (sale en dorado).',
      '<label>Título arriba <small>— línea chica | línea grande, con UNA palabra en MAYÚSCULAS (sale destacada).', 1),
     ('<button class="btn oro" id="btnOtro" disabled>', '<button class="btn blanco" id="btnOtro" disabled>', 1),
-    ('Tu Editor Consciente queda en el Dock', 'Estudio MCE queda en el Dock', 1),
-    ('aparece Tu Editor Consciente en el Escritorio', 'aparece Estudio MCE en el Escritorio', 1),
+    ('Tu Editor Consciente queda en el Dock', 'Studio MCE queda en el Dock', 1),
+    ('aparece Tu Editor Consciente en el Escritorio', 'aparece Studio MCE en el Escritorio', 1),
 ]
 
 SERVIDOR = [
-    ('"""TU EDITOR CONSCIENTE (by SINAPSIS)', '"""ESTUDIO MCE (Consciencia MCE; base: Tu Editor Consciente de SINAPSIS)', 1),
-    ("'TuEditorConsciente'", "'EstudioMCE'", 1),
-    ("'Tu Editor Consciente.lnk'", "'Estudio MCE.lnk'", 1),
-    ("'Tu Editor Consciente by SINAPSIS'", "'Estudio MCE by Consciencia MCE'", 1),
-    ("Listo: Tu Editor Consciente quedo en tu escritorio.", "Listo: Estudio MCE quedo en tu escritorio.", 1),
-    ("echo Instalando Tu Editor Consciente...", "echo Instalando Estudio MCE...", 1),
-    ('filename="instalar-tu-editor-consciente.cmd"', 'filename="instalar-estudio-mce.cmd"', 1),
+    ('"""TU EDITOR CONSCIENTE (by SINAPSIS)', '"""STUDIO MCE (Consciencia MCE; base: Tu Editor Consciente de SINAPSIS)', 1),
+    ("'TuEditorConsciente'", "'StudioMCE'", 1),
+    ("'Tu Editor Consciente.lnk'", "'Studio MCE.lnk'", 1),
+    ("'Tu Editor Consciente by SINAPSIS'", "'Studio MCE by Consciencia MCE'", 1),
+    ("Listo: Tu Editor Consciente quedo en tu escritorio.", "Listo: Studio MCE quedo en tu escritorio.", 1),
+    ("echo Instalando Tu Editor Consciente...", "echo Instalando Studio MCE...", 1),
+    ('filename="instalar-tu-editor-consciente.cmd"', 'filename="instalar-studio-mce.cmd"', 1),
 ]
 
 
@@ -90,15 +90,19 @@ def main():
     for n_ in ("192", "512"):
         shutil.copy(AQUI / "marca" / f"icono-{n_}.png", web / f"icono-{n_}.png")
     (web / "manifest.json").write_text(
-        '{"name":"Estudio MCE","short_name":"Estudio MCE","description":"Estudio MCE · edición de video de Consciencia MCE",'
+        '{"name":"Studio MCE","short_name":"Studio MCE","description":"Studio MCE · edición de video de Consciencia MCE",'
         '"start_url":"/","display":"standalone","background_color":"#080808","theme_color":"#080808",'
         '"icons":[{"src":"icono-192.png","sizes":"192x192","type":"image/png"},{"src":"icono-512.png","sizes":"512x512","type":"image/png"}]}\n',
         encoding="utf-8")
     sw = web / "sw.js"
-    sw.write_text(sw.read_text(encoding="utf-8").replace("Tu Editor Consciente", "Estudio MCE"), encoding="utf-8")
+    sw.write_text(sw.read_text(encoding="utf-8").replace("Tu Editor Consciente", "Studio MCE"), encoding="utf-8")
 
     s = OUT / "servidor.py"
     s.write_text(aplicar(s.read_text(encoding="utf-8"), SERVIDOR, "servidor.py"), encoding="utf-8")
+    # muestras de cada estilo con el video de Santiago (Consciencia MCE)
+    (web / "muestras").mkdir(exist_ok=True)
+    for m in (AQUI / "muestras-santi").glob("*.*"):
+        shutil.copy(m, web / "muestras" / m.name)
     (OUT / "LEEME.md").write_text((AQUI / "LEEME.md").read_text(encoding="utf-8"), encoding="utf-8")
     print("listo:", OUT)
 
