@@ -13,6 +13,7 @@ en su propio servidor.
 | Carpeta | Qué es | Dónde corre |
 |---|---|---|
 | [`editor-app/`](editor-app/) | **Tu Editor Consciente**: app web donde el creador sube su video crudo, elige estilo y recibe el video terminado | Servidor (Python + Starlette, puerto 8800) |
+| [`estudio-mce/`](estudio-mce/) | **Estudio MCE**: el mismo editor con la identidad de Consciencia MCE (ver su `LEEME.md`). Se rearma solo desde `editor-app/` | Servidor (igual que el editor) |
 | [`motor-edicion/`](motor-edicion/) | El **motor de edición**: corte en bruto, retomas, silencios, subtítulos, tarjetas, música, estilos E1–E8 | Servidor (Python, ffmpeg, WhisperX, MediaPipe, HyperFrames) |
 | [`estudio-ia/`](estudio-ia/) | **Estudio de edición por Claude Code**: servidor MCP con llaves, skills "madre", paquete instalable del alumno, guiones del tutorial | Servidor (MCP, puerto 8770) + PC del alumno |
 | [`licencias/`](licencias/) | Servidor de **licencias** (código de un solo uso atado al servidor del cliente) + instalador + empaquetado compilado | Nuestro servidor (puerto 8820) |
