@@ -69,7 +69,12 @@ const IC = {
   tablero: '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>',
   ojo: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/>',
-  arriba: '<path d="M6 15l6-6 6 6"/>', abajo: '<path d="M6 9l6 6 6-6"/>'
+  arriba: '<path d="M6 15l6-6 6 6"/>', abajo: '<path d="M6 9l6 6 6-6"/>',
+  campana: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  sonido: '<path d="M4 10v4h3l5 4V6L7 10z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  ajustes: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  panel: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
+  asistente: '<rect x="4" y="7" width="16" height="12" rx="5"/><path d="M12 7V4M9 13h.01M15 13h.01"/><path d="M10 16.5c1.2.8 2.8.8 4 0"/>'
 };
 const ico = (n, extra = '') => `<svg viewBox="0 0 24 24" ${extra}>${IC[n] || ''}</svg>`;
 
@@ -152,16 +157,10 @@ function sonar(id) {
 }
 function pararSonido() { SONIDO.nodos.forEach(n => { try { n.stop(); } catch (e) {} }); SONIDO.nodos = []; if (SONIDO.master) SONIDO.master.disconnect(); SONIDO.pista = null; pintarPlayer(); }
 function pintarPlayer() {
-  let p = $('#player');
-  if (!pb.authStore.isValid || !P().onboarding) { p && p.remove(); return; }
-  if (!p) { p = document.createElement('div'); p.id = 'player'; p.className = 'player'; document.body.appendChild(p); }
-  const pi = PISTAS.find(x => x.id === SONIDO.pista);
-  p.classList.toggle('sonando', !!pi);
-  p.innerHTML = `<button class="disco" title="Sala de sonido" onclick="location.hash='inicio';setTimeout(()=>document.getElementById('sala')?.scrollIntoView({behavior:'smooth'}),120)"></button>
-    <div style="min-width:110px"><div class="eyebrow" style="font-size:9px">Sala de sonido</div><div class="serif" style="font-size:17px">${pi ? pi.n : 'En pausa'}</div></div>
-    <div class="ondas"><i></i><i></i><i></i><i></i></div>
-    <button class="icono-btn" onclick="__sonar('${pi ? pi.id : 'calma'}')" title="${pi ? 'Pausar' : 'Reproducir'}">${pi ? '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'}</button>`;
-  document.querySelectorAll('.pista').forEach(b => b.classList.toggle('on', b.dataset.id === SONIDO.pista));
+  // la sala de sonido ahora vive en el ícono de la barra de arriba (ya no hay reproductor flotante)
+  $('#player')?.remove();
+  const b = $('#tb-sonido'); if (b) b.classList.toggle('sonando', !!SONIDO.pista);
+  document.querySelectorAll('.pista').forEach(x => x.classList.toggle('on', x.dataset.id === SONIDO.pista));
 }
 window.__sonar = sonar;
 
@@ -361,7 +360,7 @@ function bienvenida() {
     const d = document.createElement('div'); d.id = 'intro';
     d.innerHTML = `<div class="halo"></div><div class="cerebro">${logoSinapsis(220, true)}</div>
       <div class="bienvenida"><div class="eyebrow">SINAPSIS</div><h1 style="margin-top:10px">${saludoTxt}${nombre ? ', <em>' + esc(nombre) + '</em>' : ''}.</h1></div>`;
-    document.body.appendChild(d); sonidoBienvenida();
+    document.body.appendChild(d); if (ajustes().sonidoIntro) sonidoBienvenida();
     let listo = false; const fin = () => { if (listo) return; listo = true; setTimeout(() => d.remove(), 900); res(); };
     d.onclick = () => { d.style.animation = 'introFin .4s ease forwards'; fin(); };
     setTimeout(fin, 3000);
@@ -494,12 +493,53 @@ function calculando() {
 
 /* ---------------- SHELL ---------------- */
 function navItems() {
-  const n = [['grupo', 'Tu centro'], ['inicio', 'Inicio', 'casa'], ['carta', 'Tu mapa', 'estrella'], ['biblioteca', 'Formación', 'libro'],
-    ['grupo', 'Tu marca'], ['adn', 'ADN de Marca', 'adn', 'mk'], ['mesa', 'Mesa de trabajo', 'tablero', 'mk'], ['espia', 'Espía', 'ojo', 'mk'], ['resultados', 'Resultados', 'grafico', 'mk'], ['asistente', 'Asistente', 'chat', 'mk'],
+  // orden por importancia: lo de todos los días arriba. El Asistente vive en la burbuja flotante.
+  const n = [['inicio', 'Inicio', 'casa'], ['biblioteca', 'Formación', 'libro'], ['carta', 'Tu mapa', 'estrella'],
+    ['grupo', 'Tu marca'], ['adn', 'ADN de Marca', 'adn', 'mk'], ['mesa', 'Mesa de trabajo', 'tablero', 'mk'], ['espia', 'Espía', 'ojo', 'mk'], ['resultados', 'Resultados', 'grafico', 'mk'],
     ['grupo', 'Herramientas'], ['estudio', 'Estudio de Edición', 'film', 'herr'], ['orbita', 'Órbita', 'orbita', 'herr'], ['anuncios', 'Anuncios', 'megafono', 'herr'],
     ['grupo', 'Crecer'], ['mentoria', 'Mentorías', 'corona'], ['growth', 'Growth Operator', 'grafico'], ['camino', 'Tu camino', 'escalera'], ['insignias', 'Insignias', 'medalla']];
-  if (esAdmin() && !VER) n.unshift(['grupo', 'Administrar'], ['admin', 'Panel de Alex', 'engranaje', PENDIENTES ? 'pend' : '']);
+  if (esAdmin() && !VER) n.push(['grupo', 'Administrar'], ['admin', 'Administración', 'engranaje', PENDIENTES ? 'pend' : '']);
   return n;
+}
+/* ---------- notificaciones (se arman con lo que ya hay: clases y cursos nuevos, aprobaciones) ---------- */
+function ajustes() { return Object.assign({ notificaciones: true, sonidoIntro: true }, P().ajustes || {}); }
+function notificaciones() {
+  const visto = Date.parse(P().notiVisto || '') || Date.parse(yo().created || '') || 0, out = [];
+  if (esAdmin() && !VER && PENDIENTES) out.push({ t: Date.now(), txt: `${PENDIENTES} ${PENDIENTES === 1 ? 'persona espera' : 'personas esperan'} tu aprobación`, ir: 'admin', ico: 'usuario', fija: true });
+  D.cursos.filter(c => c.publicado && tieneCurso(c)).forEach(c => out.push({ t: Date.parse(c.created), txt: `Curso nuevo: ${c.titulo}`, ir: 'curso/' + c.id, ico: 'libro' }));
+  D.clases.filter(x => x.publicado).forEach(x => { const c = D.cursos.find(y => y.id === x.curso); if (c && c.publicado && tieneCurso(c)) out.push({ t: Date.parse(x.created), txt: `Clase nueva en ${c.titulo}: ${x.titulo}`, ir: 'curso/' + c.id + '/' + x.id, ico: 'play' }); });
+  return out.filter(n => n.fija || n.t > Date.now() - 30 * 864e5).sort((a, b) => b.t - a.t).slice(0, 12).map(n => ({ ...n, nueva: n.fija || n.t > visto }));
+}
+function cerrarSesion() { if (window.__MARCA) window.__MARCA.limpiar(); pb.authStore.clear(); D.cargado = false; pararSonido(); location.hash = ''; render(); }
+function cerrarPops() { document.querySelectorAll('.pop').forEach(p => p.remove()); }
+function abrirPop(btn, html, cls = '') {
+  const ya = btn.parentNode.querySelector('.pop'); cerrarPops(); if (ya) return null;
+  const p = document.createElement('div'); p.className = 'pop ' + cls; p.innerHTML = html; btn.parentNode.appendChild(p);
+  p.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { cerrarPops(); ir(b.dataset.ir); });
+  return p;
+}
+addEventListener('click', e => { if (!e.target.closest('.pop,.tb-btn')) cerrarPops(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') cerrarPops(); });
+function popNotis(btn) {
+  const ns = notificaciones();
+  const p = abrirPop(btn, `<div class="pop-cab"><b>Notificaciones</b>${ajustes().notificaciones ? '' : '<span class="tenue" style="font-size:11px">silenciadas</span>'}</div>
+    ${ns.length ? ns.map(n => `<button class="pop-item ${n.nueva ? 'nueva' : ''}" data-ir="${n.ir}">${ico(n.ico)}<span>${esc(n.txt)}</span></button>`).join('') : '<p class="tenue" style="padding:14px;font-size:13px">No hay novedades por ahora.</p>'}
+    <button class="pop-pie" data-ir="ajustes">Configurar notificaciones</button>`, 'pop-notis');
+  if (p) { guardarPerfil({ notiVisto: new Date().toISOString() }); btn.querySelector('.badge')?.remove(); }
+}
+function popSonido(btn) {
+  const p = abrirPop(btn, `<div class="pop-cab"><b>Sala de sonido</b><span class="tenue" style="font-size:11px">${SONIDO.pista ? 'sonando' : 'en pausa'}</span></div>
+    ${PISTAS.map(x => `<button class="pop-item ${SONIDO.pista === x.id ? 'nueva' : ''}" data-son="${x.id}">${ico(SONIDO.pista === x.id ? 'sonido' : 'play')}<span><b style="font-weight:600">${x.n}</b><br><small class="tenue">${x.d}</small></span></button>`).join('')}`, 'pop-sonido');
+  if (p) p.querySelectorAll('[data-son]').forEach(b => b.onclick = () => { sonar(b.dataset.son); cerrarPops(); });
+}
+function popYo(btn) {
+  const nombre = yo().name || yo().email, r = RANGOS[rango()];
+  abrirPop(btn, `<div class="pop-cab" style="flex-direction:column;align-items:flex-start;gap:2px"><b>${esc(nombre)}</b><span class="tenue" style="font-size:12px">${esc(yo().email || '')} · ${esAdmin() && !VER ? 'Admin' : r.n}</span></div>
+    <button class="pop-item" data-ir="perfil">${ico('usuario')}<span>Mi perfil</span></button>
+    <button class="pop-item" data-ir="ajustes">${ico('ajustes')}<span>Ajustes</span></button>
+    <a class="pop-item" target="_blank" href="${wa(WHATSAPP_SOPORTE, 'Hola, necesito ayuda con SINAPSIS')}">${ico('wa')}<span>Ayuda por WhatsApp</span></a>
+    <button class="pop-item" id="pop-salir">${ico('salir')}<span>Cerrar sesión</span></button>`, 'pop-yo');
+  const s = $('#pop-salir'); if (s) s.onclick = cerrarSesion;
 }
 function shell(contenido) {
   const nombre = yo().name || yo().email, ini = (nombre || 'A').trim()[0].toUpperCase();
@@ -508,30 +548,69 @@ function shell(contenido) {
     if (n[0] === 'grupo') return `<div class="grupo">${n[1]}</div>`;
     const bloq = (n[3] === 'herr' && !tieneHerr(n[0])) || (n[3] === 'mk' && !tieneHerr('marca'));
     const chip = n[3] === 'pend' ? `<span class="chip nuevo">${PENDIENTES}</span>` : n[0] === 'mentoria' && rango() < 4 ? '<span class="chip nuevo">Aplicar</span>' : bloq ? `<span class="chip">${ico('candado', 'style="width:11px;height:11px"')}</span>` : '';
-    return `<button class="${base === n[0] || (n[0] === 'biblioteca' && base === 'curso') ? 'on' : ''}" data-ir="${n[0]}">${ico(n[2])}<span>${n[1]}</span>${chip}</button>`;
+    return `<button class="${base === n[0] || (n[0] === 'biblioteca' && base === 'curso') ? 'on' : ''}" data-ir="${n[0]}" data-label="${n[1]}">${ico(n[2])}<span>${n[1]}</span>${chip}</button>`;
   }).join('');
-  const r = RANGOS[rango()];
-  const verComo = esAdmin() ? `<div class="demo"><span>Ver como:</span><select id="demo-sel"><option value="">Yo (admin, veo todo)</option>${RANGOS.map((x, i) => `<option value="${i}" ${VER && VER.rango === i ? 'selected' : ''}>Alumno ${x.n}</option>`).join('')}</select></div>` : '';
-  $('#app').innerHTML = `<div class="shell ${localStorage.getItem('sinapsis_menu_oculto') === '1' ? 'side-oculta' : ''}">
-    <aside class="side"><div class="marca"><div class="logo">${logoSinapsis(84, true).replace(/width="84" height="84"/, 'width="100%" height="100%"')}</div><div><b>SINAPSIS</b><small>Centro de creadores</small></div></div>
+  const verComo = esAdmin() ? `<div class="demo" title="Ver la app como la ve un alumno"><span>Ver como:</span><select id="demo-sel"><option value="">Yo (admin)</option>${RANGOS.map((x, i) => `<option value="${i}" ${VER && VER.rango === i ? 'selected' : ''}>Alumno ${x.n}</option>`).join('')}</select></div>` : '';
+  const noti = ajustes().notificaciones ? notificaciones().filter(n => n.nueva).length : 0;
+  const logo = logoSinapsis(30, true).replace(/width="30" height="30"/, 'width="100%" height="100%"');
+  $('#app').innerHTML = `<div class="shell ${localStorage.getItem('sinapsis_menu_oculto') === '1' ? 'side-mini' : ''}">
+    <aside class="side">
+      <div class="marca"><div class="logo">${logo}</div><b>SINAPSIS</b><button class="side-tg" id="menu-tg" data-tip="Achicar o agrandar el menú" aria-label="Achicar o agrandar el menú">${ico('panel')}</button></div>
       <nav class="nav">${nav}</nav>
-      <div class="pie"><button class="mini-yo" data-ir="perfil" style="width:100%"><div class="avatar">${esc(ini)}</div><div style="text-align:left"><div style="font-size:13.5px">${esc(nombre)}</div><div class="tenue" style="font-size:11px;letter-spacing:.15em;text-transform:uppercase">${esAdmin() && !VER ? 'Admin' : r.n}</div></div></button>
-      <div class="ayuda">¿Te trabaste con algo? Respondemos en el día.<a class="btn linea chico" style="width:100%;margin-top:8px" target="_blank" href="${wa(WHATSAPP_SOPORTE, 'Hola, necesito ayuda con SINAPSIS')}">${ico('wa', 'style="width:13px;height:13px;stroke:currentColor;fill:none"')} WhatsApp</a></div></div>
+      <div class="pie nav">
+        <button class="${base === 'ajustes' ? 'on' : ''}" data-ir="ajustes" data-label="Ajustes">${ico('ajustes')}<span>Ajustes</span></button>
+        <button id="side-salir" data-label="Cerrar sesión">${ico('salir')}<span>Cerrar sesión</span></button>
+      </div>
     </aside>
-    <main class="main"><div class="topbar"><button class="menu-tg" id="menu-tg" title="Mostrar u ocultar el menú" aria-label="Mostrar u ocultar el menú"><span></span><span></span><span></span></button><span class="punto"></span><span class="eyebrow" style="color:var(--hueso2)">${tituloRuta()}</span><span class="sp"></span>
-      ${verComo}<span class="tenue" id="reloj" style="font-size:12px;letter-spacing:.12em"></span></div>
+    <main class="main"><div class="topbar">
+      <div class="tb-marca"><div class="logo">${logo}</div><b>SINAPSIS</b></div>
+      <span class="sp"></span>${verComo}
+      <div class="tb-acc">
+        <div class="tb-wrap"><button class="tb-btn ${SONIDO.pista ? 'sonando' : ''}" id="tb-sonido" data-tip="Sala de sonido" aria-label="Sala de sonido">${ico('sonido')}</button></div>
+        <div class="tb-wrap"><button class="tb-btn" id="tb-notis" data-tip="Notificaciones" aria-label="Notificaciones">${ico('campana')}${noti ? `<span class="badge">${noti > 9 ? '9+' : noti}</span>` : ''}</button></div>
+        <div class="tb-wrap"><button class="tb-btn tb-yo" id="tb-yo" data-tip="Tu cuenta" aria-label="Tu cuenta"><span class="avatar">${esc(ini)}</span></button></div>
+      </div></div>
       <div class="vista">${contenido}</div></main>
-    <nav class="bnav">${[['inicio', 'Inicio', 'casa'], ['biblioteca', 'Formación', 'libro'], ['estudio', 'Estudio', 'film'], ['carta', 'Mapa', 'estrella'], [esAdmin() && !VER ? 'admin' : 'perfil', esAdmin() && !VER ? 'Admin' : 'Perfil', esAdmin() && !VER ? 'engranaje' : 'usuario']].map(n => `<button class="${base === n[0] ? 'on' : ''}" data-ir="${n[0]}">${ico(n[2])}${n[1]}</button>`).join('')}</nav>
+    ${base === 'asistente' ? '' : `<button class="burbuja" id="burbuja" data-tip="Asistente" aria-label="Abrir el asistente">${ico('asistente')}</button>`}
+    <nav class="bnav">${[['inicio', 'Inicio', 'casa'], ['biblioteca', 'Formación', 'libro'], ['estudio', 'Estudio', 'film'], ['carta', 'Mapa', 'estrella'], [esAdmin() && !VER ? 'admin' : 'mesa', esAdmin() && !VER ? 'Admin' : 'Mesa', esAdmin() && !VER ? 'engranaje' : 'tablero']].map(n => `<button class="${base === n[0] ? 'on' : ''}" data-ir="${n[0]}">${ico(n[2])}${n[1]}</button>`).join('')}</nav>
   </div>`;
   document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
-  const mt = $('#menu-tg'); if (mt) mt.onclick = () => { const sh = document.querySelector('.shell'); const oc = !sh.classList.contains('side-oculta'); sh.classList.toggle('side-oculta', oc); localStorage.setItem('sinapsis_menu_oculto', oc ? '1' : '0'); };
+  document.title = (tituloRuta() ? tituloRuta() + ' · ' : '') + 'SINAPSIS';
+  const mt = $('#menu-tg'); if (mt) mt.onclick = () => { const sh = document.querySelector('.shell'); const oc = !sh.classList.contains('side-mini'); sh.classList.toggle('side-mini', oc); localStorage.setItem('sinapsis_menu_oculto', oc ? '1' : '0'); };
   const ds = $('#demo-sel'); if (ds) ds.onchange = e => { const v = e.target.value; VER = v === '' ? null : { rango: +v, cursos: [] }; localStorage.setItem('sinapsis_vercomo', JSON.stringify(VER)); render(); toast(VER ? 'Ves la app como un alumno ' + RANGOS[+v].n : 'Volviste a tu vista de admin'); };
-  const reloj = () => { const el = $('#reloj'); if (el) el.textContent = new Date().toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };
-  reloj(); clearInterval(window.__rl); window.__rl = setInterval(reloj, 30000);
+  $('#side-salir').onclick = cerrarSesion;
+  $('#tb-sonido').onclick = e => popSonido(e.currentTarget);
+  $('#tb-notis').onclick = e => popNotis(e.currentTarget);
+  $('#tb-yo').onclick = e => popYo(e.currentTarget);
+  const bu = $('#burbuja'); if (bu) bu.onclick = () => ir('asistente');
   pintarPlayer();
 }
-function tituloRuta() { return { ...(window.__MARCA ? window.__MARCA.titulos : {}), inicio: 'Centro de operaciones', carta: 'Tu mapa', biblioteca: 'Formación', curso: 'Formación', estudio: 'Estudio de Edición', orbita: 'Órbita', anuncios: 'Anuncios', mentoria: 'Mentorías', growth: 'Growth Operator', camino: 'Tu camino', insignias: 'Insignias', perfil: 'Tu perfil', admin: 'Panel de administración' }[ruta.split('/')[0]] || ''; }
+function tituloRuta() { return { ...(window.__MARCA ? window.__MARCA.titulos : {}), inicio: 'Centro de operaciones', carta: 'Tu mapa', biblioteca: 'Formación', curso: 'Formación', estudio: 'Estudio de Edición', orbita: 'Órbita', anuncios: 'Anuncios', mentoria: 'Mentorías', growth: 'Growth Operator', camino: 'Tu camino', insignias: 'Insignias', perfil: 'Tu perfil', ajustes: 'Ajustes', admin: 'Administración' }[ruta.split('/')[0]] || ''; }
 function ir(r) { location.hash = r; }
+
+/* ---------------- AJUSTES ---------------- */
+function vAjustes() {
+  const a = ajustes(), menuMini = localStorage.getItem('sinapsis_menu_oculto') === '1';
+  const fila = (id, t, d, on) => `<label class="aj-fila"><div><b>${t}</b><p class="tenue">${d}</p></div><span class="interruptor"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><i></i></span></label>`;
+  return `<div style="margin-bottom:22px"><div class="eyebrow">Tu cuenta</div><h1 style="margin-top:6px"><em>Ajustes</em></h1></div>
+  <div class="grid g2" style="align-items:start">
+    <div class="card"><div class="eyebrow" style="margin-bottom:6px">Preferencias</div>
+      ${fila('aj-notis', 'Notificaciones', 'Avisos de cursos y clases nuevas en la campana de arriba.', a.notificaciones)}
+      ${fila('aj-intro', 'Sonido de bienvenida', 'El acorde suave que suena al entrar.', a.sonidoIntro)}
+      ${fila('aj-menu', 'Menú compacto', 'El menú de la izquierda muestra solo los íconos.', menuMini)}
+    </div>
+    <div class="card"><div class="eyebrow" style="margin-bottom:10px">Tus datos</div>
+      <p class="muted" style="margin-bottom:14px">Nombre, WhatsApp, datos de nacimiento y contraseña están en tu perfil.</p>
+      <div class="fila" style="gap:10px;flex-wrap:wrap"><button class="btn oro chico" data-ir="perfil">Ir a mi perfil</button><button class="btn linea chico" id="aj-salir">${ico('salir', 'style="width:14px;height:14px;stroke:currentColor;fill:none"')} Cerrar sesión</button></div>
+    </div>
+  </div>`;
+}
+function enlazarAjustes() {
+  const g = (id, k) => { const el = $('#' + id); if (el) el.onchange = () => { guardarPerfil({ ajustes: Object.assign(ajustes(), { [k]: el.checked }) }); toast('Guardado'); if (k === 'notificaciones') setTimeout(render, 450); }; };
+  g('aj-notis', 'notificaciones'); g('aj-intro', 'sonidoIntro');
+  const m = $('#aj-menu'); if (m) m.onchange = () => { localStorage.setItem('sinapsis_menu_oculto', m.checked ? '1' : '0'); document.querySelector('.shell')?.classList.toggle('side-mini', m.checked); };
+  const s = $('#aj-salir'); if (s) s.onclick = cerrarSesion;
+}
 
 /* ---------------- INICIO ---------------- */
 function vInicio() {
@@ -551,7 +630,7 @@ function vInicio() {
   </div>
   <div class="grid g12">
     <div class="card oro ficha">
-      <div class="eyebrow" style="font-size:9.5px">${new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+      <div class="eyebrow" style="font-size:9.5px">Tu diseño</div>
       <div class="sello">${dh ? bodygraph(dh, 110) : logoSinapsis(110, true)}</div>
       <h2>${esc(yo().name || '')}</h2>
       <div class="tags"><span class="tag oro">● ${esAdmin() && !VER ? 'Admin' : r.n}</span>${dh ? `<span class="tag">${dh.tipo}</span><span class="tag">${dh.perfil}</span>` : ''}${c?.astro.asc ? `<span class="tag">Asc. ${c.astro.asc.signo}</span>` : ''}</div>
@@ -1112,15 +1191,15 @@ function vAdmin(sub) {
   if (sub) return vAdminCurso(sub);
   const tabs = `<div class="tabs">${[['cursos', 'Cursos y clases'], ['alumnos', 'Alumnos' + (PENDIENTES ? ' (' + PENDIENTES + ' por aprobar)' : '')], ['invitaciones', 'Links de invitación']].map(x => `<button class="${tabAdmin === x[0] ? 'on' : ''}" data-taba="${x[0]}">${x[1]}</button>`).join('')}</div>`;
   const mas = ico('mas', 'style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.5"');
-  if (tabAdmin === 'cursos') return `<div class="fila" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><div><div class="eyebrow">Panel de Alex</div><h1 style="margin:6px 0 0">Tu <em>formación</em></h1></div><button class="btn oro" id="nuevo-curso">${mas} Nuevo curso</button></div>${tabs}
+  if (tabAdmin === 'cursos') return `<div class="fila" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><div><div class="eyebrow">Administración</div><h1 style="margin:6px 0 0">Tu <em>formación</em></h1></div><button class="btn oro" id="nuevo-curso">${mas} Nuevo curso</button></div>${tabs}
     ${D.cursos.length ? D.cursos.map((c, i) => `<div class="lista-item" style="margin-bottom:10px;padding:12px;flex-wrap:wrap"><div style="width:110px;height:62px;border-radius:10px;flex:none;background:${fondoCurso(c, i)};border:1px solid var(--linea)"></div>
       <div style="flex:1;min-width:180px"><b style="font-weight:600">${esc(c.titulo)}</b><div class="tenue" style="font-size:12px">${esc(c.tipo || '')} · ${D.clases.filter(x => x.curso === c.id).length} clases · ${c.gratis ? 'Gratis para todos' : 'Desde ' + RANGOS[c.rango_min || 0].n}${c.precio ? ' · USD ' + c.precio : ''}</div></div>
       <span class="tag ${c.publicado ? 'ok' : ''}">${c.publicado ? 'Publicado' : 'Borrador'}</span>
       <div class="fila" style="gap:4px"><button class="icono-btn" title="Subir" data-mover="${c.id}" data-dir="-1">${ico('arriba')}</button><button class="icono-btn" title="Bajar" data-mover="${c.id}" data-dir="1">${ico('abajo')}</button></div>
       <button class="btn oro chico" data-go="admin/${c.id}">Editar y cargar clases</button></div>`).join('') : '<div class="card" style="text-align:center;padding:40px"><h3>Todavía no hay cursos</h3><p class="muted">Creá el primero y cargale las clases.</p></div>'}`;
-  if (tabAdmin === 'invitaciones') return `<div class="fila" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><div><div class="eyebrow">Panel de Alex</div><h1 style="margin:6px 0 0">Links de <em>invitación</em></h1></div><button class="btn oro" id="nueva-inv">${mas} Crear link</button></div>${tabs}
+  if (tabAdmin === 'invitaciones') return `<div class="fila" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><div><div class="eyebrow">Administración</div><h1 style="margin:6px 0 0">Links de <em>invitación</em></h1></div><button class="btn oro" id="nueva-inv">${mas} Crear link</button></div>${tabs}
     <p class="muted" style="margin-bottom:14px">Mandás el link al grupo y cada uno se registra solo, sin pagar. Si el link pide aprobación, nadie entra hasta que vos lo apruebes.</p><div id="inv-lista"><p class="muted">Cargando…</p></div>`;
-  return `<div class="fila" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><div><div class="eyebrow">Panel de Alex</div><h1 style="margin:6px 0 0">Tus <em>alumnos</em></h1></div><button class="btn oro" id="nuevo-alumno">${mas} Dar acceso a un alumno</button></div>${tabs}
+  return `<div class="fila" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><div><div class="eyebrow">Administración</div><h1 style="margin:6px 0 0">Tus <em>alumnos</em></h1></div><button class="btn oro" id="nuevo-alumno">${mas} Dar acceso a un alumno</button></div>${tabs}
     <input id="al-q" placeholder="Buscar por nombre o correo…" style="max-width:420px;margin-bottom:14px"><div id="al-lista"><p class="muted">Cargando…</p></div>`;
 }
 function vAdminCurso(id) {
@@ -1310,7 +1389,7 @@ function render() {
   if (!P().onboarding) return vistaOnboarding();
   if (!D.cargado) return arrancar();
   const [base, a1, a2] = ruta.split('/');
-  const V = { inicio: vInicio, carta: vCarta, biblioteca: vBiblioteca, curso: () => vCurso(a1, a2), estudio: vEstudio, orbita: vOrbita, anuncios: vAnuncios, mentoria: vMentoria, growth: vGrowth, camino: vCamino, insignias: vInsignias, perfil: vPerfil, admin: () => vAdmin(a1), ...vistasMarca(a1) }[base] || vInicio;
+  const V = { inicio: vInicio, carta: vCarta, biblioteca: vBiblioteca, curso: () => vCurso(a1, a2), estudio: vEstudio, orbita: vOrbita, anuncios: vAnuncios, mentoria: vMentoria, growth: vGrowth, camino: vCamino, insignias: vInsignias, perfil: vPerfil, ajustes: vAjustes, admin: () => vAdmin(a1), ...vistasMarca(a1) }[base] || vInicio;
   let html; try { html = V(); } catch (e) { console.error(e); html = `<div class="card">Error: ${esc(e.message)}</div>`; }
   shell(html);
   window.scrollTo(0, 0);
@@ -1336,7 +1415,8 @@ function render() {
   const st = $('#st-ok'); if (st) st.onclick = () => { guardarPerfil({ stats: { videos: +$('#st-videos').value || 0, vistas: +$('#st-vistas').value || 0, ventas: +$('#st-ventas').value || 0 } }); toast('Números guardados'); setTimeout(render, 600); };
   const pw = $('#pw-ok'); if (pw) pw.onclick = async () => { const n = $('#pw-1').value; if (n.length < 8) return toast('Mínimo 8 caracteres'); try { await pb.collection('users').update(yo().id, { oldPassword: $('#pw-0').value, password: n, passwordConfirm: n }); toast('Contraseña cambiada. Volvé a entrar.'); pb.authStore.clear(); D.cargado = false; render(); } catch (e) { toast('La contraseña actual no es correcta'); } };
   const rh = $('#rehacer'); if (rh) rh.onclick = () => { const n = P().nacimiento || {}; OB = { paso: 1, d: { nombre: yo().name, wa: yo().whatsapp, fecha: n.fecha, hora: n.hora, sinHora: n.horaConocida === false, lugar: n.lugar, lat: n.lat, lon: n.lon, zona: n.zona, ...(P().negocio || {}) } }; PERF = Object.assign({}, P(), { onboarding: false }); vistaOnboarding(); };
-  const sl = $('#salir'); if (sl) sl.onclick = () => { if (window.__MARCA) window.__MARCA.limpiar(); pb.authStore.clear(); D.cargado = false; pararSonido(); location.hash = ''; render(); };
+  const sl = $('#salir'); if (sl) sl.onclick = cerrarSesion;
+  if (base === 'ajustes') enlazarAjustes();
   // admin
   const nc = $('#nuevo-curso'); if (nc) nc.onclick = () => formCurso();
   const ec = $('#editar-curso'); if (ec) ec.onclick = () => formCurso(D.cursos.find(x => x.id === a1));

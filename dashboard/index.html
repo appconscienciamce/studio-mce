@@ -272,6 +272,69 @@ h1 em,h2 em,h3 em{font-style:italic;font-weight:800;background:linear-gradient(1
   .ficha h2{font-size:28px}
   .grid[style*="repeat(4"]{grid-template-columns:1fr 1fr!important}
 }
+
+/* ---- barra y menú (rediseño 2026-12-01) ---- */
+.side{padding:16px 12px;transition:width .25s}
+.marca{flex-direction:row!important;align-items:center!important;text-align:left!important;gap:10px!important;padding:2px 4px 14px!important;margin-bottom:4px}
+.marca .logo{width:30px!important;height:30px!important;filter:drop-shadow(0 0 6px rgba(217,164,65,.35))}
+.marca b{font-size:17px!important;letter-spacing:.22em!important;padding-left:0!important;flex:1;white-space:nowrap}
+.side-tg{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--tenue);flex:none;position:relative}
+.side-tg:hover{color:var(--oro2);background:var(--panel)}
+.side-tg svg,.tb-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5}
+.side .pie.nav{display:flex;flex-direction:column;gap:2px}
+.side .nav{overflow-y:auto}
+.shell.side-mini{grid-template-columns:72px 1fr}
+.shell.side-mini .side{padding:16px 10px}
+.shell.side-mini .marca{flex-direction:column!important;gap:8px!important}
+.shell.side-mini .marca b,.shell.side-mini .nav span,.shell.side-mini .nav .chip,.shell.side-mini .nav .grupo{display:none}
+.shell.side-mini .nav button{justify-content:center;padding:10px}
+.shell.side-mini .nav .grupo+button{margin-top:10px}
+.topbar{padding:0;margin-bottom:18px;border:0!important;background:none!important;min-height:44px}
+.tb-wrap:has(.pop) [data-tip]:hover::after{display:none}
+.tb-marca{display:none;align-items:center;gap:8px}
+.tb-marca .logo{width:26px;height:26px}
+.tb-marca b{font-family:'Cormorant Garamond',serif;font-size:15px;letter-spacing:.2em;color:var(--oro2)}
+.tb-acc{display:flex;align-items:center;gap:6px}
+.tb-wrap{position:relative}
+.tb-btn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--hueso2);position:relative;border:1px solid transparent;transition:.2s}
+.tb-btn:hover{color:var(--oro2);border-color:var(--linea);background:var(--panel)}
+.tb-btn.sonando{color:var(--oro)}
+.tb-btn.sonando svg{animation:latido 1.6s ease-in-out infinite}
+@keyframes latido{50%{transform:scale(1.15)}}
+.tb-btn .badge{position:absolute;top:3px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:var(--oro);color:#1a120a;font-size:10px;font-weight:700;display:grid;place-items:center}
+.tb-yo .avatar{width:32px;height:32px;font-size:15px}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#0e0d0c;border:1px solid var(--linea);color:var(--hueso);font-size:11.5px;padding:5px 10px;border-radius:8px;z-index:60;pointer-events:none}
+.shell.side-mini .nav button{position:relative}
+.shell.side-mini .nav button:hover::after{content:attr(data-label);position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%);white-space:nowrap;background:#0e0d0c;border:1px solid var(--linea);color:var(--hueso);font-size:11.5px;padding:5px 10px;border-radius:8px;z-index:60;pointer-events:none}
+.shell.side-mini .side{overflow:visible}.shell.side-mini .side .nav{overflow:visible}
+.pop{position:absolute;top:calc(100% + 10px);right:0;z-index:55;width:320px;max-height:70vh;overflow:auto;background:rgba(18,16,14,.98);border:1px solid var(--linea);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.6);padding:6px;animation:entra .18s ease}
+.pop-cab{display:flex;justify-content:space-between;align-items:center;padding:10px 12px 8px;border-bottom:1px solid var(--linea);margin-bottom:4px}
+.pop-item{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:9px 12px;border-radius:10px;font-size:13.5px;color:var(--hueso2);text-decoration:none}
+.pop-item:hover{background:var(--panel);color:var(--hueso)}
+.pop-item svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.5;margin-top:1px}
+.pop-item.nueva{color:var(--hueso)}.pop-item.nueva svg{color:var(--oro)}
+.pop-pie{width:100%;padding:9px;margin-top:4px;border-top:1px solid var(--linea);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--tenue)}
+.pop-pie:hover{color:var(--oro2)}
+.burbuja{position:fixed;right:24px;bottom:24px;z-index:40;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#F7DC9A,#D9A441 55%,#8a6420);color:#1a120a;box-shadow:0 10px 30px rgba(217,164,65,.35),0 0 0 6px rgba(217,164,65,.08);transition:.2s}
+.burbuja:hover{transform:translateY(-2px) scale(1.04)}
+.burbuja svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.7}
+.burbuja[data-tip]:hover::after{top:auto;bottom:calc(100% + 10px)}
+.aj-fila{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--linea);cursor:pointer}
+.aj-fila:last-child{border-bottom:0}
+.aj-fila p{font-size:12.5px;margin-top:3px}
+.interruptor{position:relative;width:42px;height:24px;flex:none}
+.interruptor input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.interruptor i{position:absolute;inset:0;border-radius:20px;background:#2a2723;border:1px solid var(--linea);transition:.2s}
+.interruptor i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--hueso2);transition:.2s}
+.interruptor input:checked+i{background:rgba(217,164,65,.35);border-color:var(--oroOsc)}
+.interruptor input:checked+i::after{left:21px;background:var(--oro2)}
+@media (max-width:980px){
+  .tb-marca{display:flex}
+  .topbar{padding:4px 0;margin-bottom:12px}
+  .burbuja{bottom:84px;right:14px;width:50px;height:50px}
+  .pop{position:fixed;top:64px;left:10px;right:10px;width:auto}
+  [data-tip]:hover::after{display:none}
+}
 </style>
 </head>
 <body>
@@ -282,7 +345,7 @@ h1 em,h2 em,h3 em{font-style:italic;font-weight:800;background:linear-gradient(1
 <script src="carta.js"></script>
 <script src="textos.js"></script>
 <script src="logo.js"></script>
-<script src="marca.js?v=20261201161744"></script>
-<script src="app.js?v=20261201161744"></script>
+<script src="marca.js?v=20261201175034"></script>
+<script src="app.js?v=20261201175034"></script>
 </body>
 </html>

@@ -15,7 +15,7 @@ en su propio servidor.
 | [`editor-app/`](editor-app/) | **Tu Editor Consciente**: app web donde el creador sube su video crudo, elige estilo y recibe el video terminado | Servidor (Python + Starlette, puerto 8800) |
 | [`motor-edicion/`](motor-edicion/) | El **motor de edición**: corte en bruto, retomas, silencios, subtítulos, tarjetas, música, estilos E1–E8 | Servidor (Python, ffmpeg, WhisperX, MediaPipe, HyperFrames) |
 | [`estudio-ia/`](estudio-ia/) | **Estudio de edición por Claude Code**: servidor MCP con llaves, skills "madre", paquete instalable del alumno, guiones del tutorial | Servidor (MCP, puerto 8770) + PC del alumno |
-| [`licencias/`](licencias/) | Servidor de **licencias** (código de un solo uso atado al servidor del cliente) + instalador + empaquetado compilado | Nuestro servidor (puerto 8810) |
+| [`licencias/`](licencias/) | Servidor de **licencias** (código de un solo uso atado al servidor del cliente) + instalador + empaquetado compilado | Nuestro servidor (puerto 8820) |
 | [`orbita/`](orbita/) | **Órbita**: publicador propio multicuenta (Instagram, Facebook, YouTube) con cola y aprobación | Servidor (timer cada 10 min) + PocketBase |
 | [`dashboard/`](dashboard/) | **Panel SINAPSIS**: login, cursos/clases, mentorías, invitaciones, Órbita, carta astral/diseño humano y el módulo **Tu marca** (ADN de marca, mesa de trabajo, espía de competidores, resultados, asistente IA) | PocketBase + front estático |
 | [`cerebro-sinapsis/`](cerebro-sinapsis/) | **Kit "cerebro"** que el cliente clona desde GitHub: Claude Code ya configurado, comandos `/editar /publicar /anunciar`, se actualiza solo + panel de anuncios | PC o servidor del cliente |

@@ -10,11 +10,12 @@ escuchando solo en `127.0.0.1`, y **Caddy** les pone HTTPS con un subdominio cad
 | Editor (app web) | `/opt/editor-consciente` | 8800 | `editor.` | `editor-app/` |
 | Motor de edición | `/opt/creativos/edicion` | — (lo llama el editor) | — | `motor-edicion/` |
 | Estudio MCP (llaves + skills) | `/opt/estudio-ia` | 8770 | `estudio.` (`/mcp`) | `estudio-ia/` |
-| Licencias | `/opt/licencias-editor` | 8810 | `licencias.` | `licencias/` |
+| Licencias | `/opt/licencias-editor` | 8820 | `licencias.` | `licencias/` |
 | PocketBase (panel, usuarios, Órbita) | `/opt/sinapsis` | 8790 | `app.` | `dashboard/` |
 | Órbita (publicador) | `/opt/orbita` | — (timer 10 min) | `orbita.` → `app.#orbita` | `orbita/` |
 | Panel de anuncios | `/opt/piloto` | 8890 | `anuncios.` | `cerebro-sinapsis/panel/` + `pack-anuncios/` |
-| Landing | `/opt/sinapsis-web` | — | `landing.` / dominio raíz | `landing/` |
+| Landing + API de aplicaciones | `/opt/sinapsis-web` | 8840 (`/api/*`) | dominio raíz | `landing/` (backend en `landing/backend/aplicar.py`) |
+| Órbita · conexión de YouTube | `/opt/orbita` | 8797 (`/youtube/*`) | `orbita.` | `orbita/yt.py` |
 
 Python del motor: un venv propio con WhisperX y **torch versión CPU** (`/opt/creativos/venv-wx`).
 Lo instalamos desde `download.pytorch.org/whl/cpu`, sin paquetes `nvidia-*`. Así pasó de 8 GB a 2,9 GB y transcribe igual.
@@ -29,7 +30,7 @@ navegador del creador ──HTTPS──► Caddy ──► editor (8800) ──�
 Claude Code del alumno ──MCP──► estudio (8770): mi_acceso · listar_skills · cargar_skill · proponer_mejora
                                    └─ las skills "madre" son solo lectura (root + git); el servicio no puede escribirlas
 
-editor del CLIENTE (su VPS) ──cada 6 h──► licencias (8810): ¿sigue activa? → permiso firmado Ed25519 (10 días de gracia)
+editor del CLIENTE (su VPS) ──cada 6 h──► licencias (8820): ¿sigue activa? → permiso firmado Ed25519 (10 días de gracia)
 
 panel (PocketBase 8790) ◄── Órbita lee/escribe orbita_cuentas y orbita_piezas
                         ◄── hook kit.pb.js: "Descargar mi carpeta" crea la llave del alumno en el Estudio y baja el zip
