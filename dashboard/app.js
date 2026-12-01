@@ -20,6 +20,7 @@ const RANGOS = [
 const HERRAMIENTAS = {
   estudio: { tit: 'Estudio de Edición', sub: 'Tu editor de video con IA', min: 2, fondo: 'radial-gradient(circle at 70% 40%,#3a2a10,#0d0b08 70%)' },
   orbita: { tit: 'Órbita', sub: 'Tus cuentas publican solas', min: 3, fondo: 'radial-gradient(circle at 30% 30%,#2b2a26,#0b0b0d 65%)' },
+  marca: { tit: 'Tu marca', sub: 'ADN, guiones, espía y resultados', min: 2, fondo: 'radial-gradient(circle at 60% 30%,#3d2c12,#0b0b0d 65%)' },
   anuncios: { tit: 'Anuncios', sub: 'Tus campañas en piloto automático', min: 4, fondo: 'radial-gradient(circle at 75% 35%,#3b2a12,#0b0b0d 65%)' }
 };
 const PANEL_ANUNCIOS = 'https://anuncios.TU-DOMINIO.com/';
@@ -35,7 +36,7 @@ const P = () => PERF || ((yo()?.perfil && typeof yo().perfil === 'object') ? yo(
 const rango = () => (esAdmin() && VER) ? VER.rango : (yo()?.rango ?? 0);
 const misCursos = () => (esAdmin() && VER) ? VER.cursos : (yo()?.cursos || []);
 const tieneCurso = c => (esAdmin() && !VER) || c.gratis || rango() >= (c.rango_min || 0) || misCursos().includes(c.id);
-const tieneHerr = id => (esAdmin() && !VER) || rango() >= HERRAMIENTAS[id].min || D.cursos.some(c => c.tipo === 'Herramienta' && c.titulo.toLowerCase().includes({ estudio: 'estudio', orbita: 'órbita', anuncios: 'anuncios' }[id]) && misCursos().includes(c.id));
+const tieneHerr = id => (esAdmin() && !VER) || rango() >= HERRAMIENTAS[id].min || D.cursos.some(c => c.tipo === 'Herramienta' && c.titulo.toLowerCase().includes({ estudio: 'estudio', orbita: 'órbita', anuncios: 'anuncios', marca: 'marca' }[id]) && misCursos().includes(c.id));
 let tPerfil;
 function guardarPerfil(cambios) {
   const p = Object.assign({}, P(), cambios);
@@ -64,6 +65,10 @@ const IC = {
   engranaje: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
   mas: '<path d="M12 5v14M5 12h14"/>',
   grafico: '<path d="M3 20h18"/><path d="M5 16l5-5 4 3 6-7"/><path d="M15 7h5v5"/>',
+  adn: '<path d="M7 3c0 6 10 6 10 12s-10 6-10 6M17 3c0 6-10 6-10 12s10 6 10 6"/><path d="M8 7h8M8 17h8M9.5 12h5"/>',
+  tablero: '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>',
+  ojo: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/>',
   arriba: '<path d="M6 15l6-6 6 6"/>', abajo: '<path d="M6 9l6 6 6-6"/>'
 };
 const ico = (n, extra = '') => `<svg viewBox="0 0 24 24" ${extra}>${IC[n] || ''}</svg>`;
@@ -490,6 +495,7 @@ function calculando() {
 /* ---------------- SHELL ---------------- */
 function navItems() {
   const n = [['grupo', 'Tu centro'], ['inicio', 'Inicio', 'casa'], ['carta', 'Tu mapa', 'estrella'], ['biblioteca', 'Formación', 'libro'],
+    ['grupo', 'Tu marca'], ['adn', 'ADN de Marca', 'adn', 'mk'], ['mesa', 'Mesa de trabajo', 'tablero', 'mk'], ['espia', 'Espía', 'ojo', 'mk'], ['resultados', 'Resultados', 'grafico', 'mk'], ['asistente', 'Asistente', 'chat', 'mk'],
     ['grupo', 'Herramientas'], ['estudio', 'Estudio de Edición', 'film', 'herr'], ['orbita', 'Órbita', 'orbita', 'herr'], ['anuncios', 'Anuncios', 'megafono', 'herr'],
     ['grupo', 'Crecer'], ['mentoria', 'Mentorías', 'corona'], ['growth', 'Growth Operator', 'grafico'], ['camino', 'Tu camino', 'escalera'], ['insignias', 'Insignias', 'medalla']];
   if (esAdmin() && !VER) n.unshift(['grupo', 'Administrar'], ['admin', 'Panel de Alex', 'engranaje', PENDIENTES ? 'pend' : '']);
@@ -500,7 +506,7 @@ function shell(contenido) {
   const base = ruta.split('/')[0];
   const nav = navItems().map(n => {
     if (n[0] === 'grupo') return `<div class="grupo">${n[1]}</div>`;
-    const bloq = (n[3] === 'herr' && !tieneHerr(n[0]));
+    const bloq = (n[3] === 'herr' && !tieneHerr(n[0])) || (n[3] === 'mk' && !tieneHerr('marca'));
     const chip = n[3] === 'pend' ? `<span class="chip nuevo">${PENDIENTES}</span>` : n[0] === 'mentoria' && rango() < 4 ? '<span class="chip nuevo">Aplicar</span>' : bloq ? `<span class="chip">${ico('candado', 'style="width:11px;height:11px"')}</span>` : '';
     return `<button class="${base === n[0] || (n[0] === 'biblioteca' && base === 'curso') ? 'on' : ''}" data-ir="${n[0]}">${ico(n[2])}<span>${n[1]}</span>${chip}</button>`;
   }).join('');
@@ -524,7 +530,7 @@ function shell(contenido) {
   reloj(); clearInterval(window.__rl); window.__rl = setInterval(reloj, 30000);
   pintarPlayer();
 }
-function tituloRuta() { return { inicio: 'Centro de operaciones', carta: 'Tu mapa', biblioteca: 'Formación', curso: 'Formación', estudio: 'Estudio de Edición', orbita: 'Órbita', anuncios: 'Anuncios', mentoria: 'Mentorías', growth: 'Growth Operator', camino: 'Tu camino', insignias: 'Insignias', perfil: 'Tu perfil', admin: 'Panel de administración' }[ruta.split('/')[0]] || ''; }
+function tituloRuta() { return { ...(window.__MARCA ? window.__MARCA.titulos : {}), inicio: 'Centro de operaciones', carta: 'Tu mapa', biblioteca: 'Formación', curso: 'Formación', estudio: 'Estudio de Edición', orbita: 'Órbita', anuncios: 'Anuncios', mentoria: 'Mentorías', growth: 'Growth Operator', camino: 'Tu camino', insignias: 'Insignias', perfil: 'Tu perfil', admin: 'Panel de administración' }[ruta.split('/')[0]] || ''; }
 function ir(r) { location.hash = r; }
 
 /* ---------------- INICIO ---------------- */
@@ -559,6 +565,9 @@ function vInicio() {
     </div>
   </div>
   <div class="grid g3" style="margin-top:18px">
+    ${tieneHerr('marca') ? `<div class="card"><div class="eyebrow">Tu marca</div><h3 style="margin:8px 0 4px">ADN de Marca al <em>${window.__MARCA ? window.__MARCA.resumen().adn : 0}%</em></h3>
+      <div class="barra" style="margin:8px 0 12px"><i style="width:${window.__MARCA ? window.__MARCA.resumen().adn : 0}%"></i></div>
+      <div class="fila" style="gap:8px;flex-wrap:wrap"><button class="btn oro chico" data-go="${window.__MARCA && window.__MARCA.resumen().adn < 60 ? 'adn' : 'mesa'}">${window.__MARCA && window.__MARCA.resumen().adn < 60 ? 'Completar mi ADN' : 'Ir a la mesa'}</button><button class="btn linea chico" data-go="espia">Espía</button><button class="btn linea chico" data-go="asistente">Asistente</button></div></div>` : ''}
     ${['estudio', 'orbita'].map(id => { const h = HERRAMIENTAS[id], ok = tieneHerr(id); return `
       <button class="card pieza ${ok ? '' : 'bloq'}" data-go="${id}" style="text-align:left">
         <div class="portada" style="background:${h.fondo};height:110px">${ok ? '' : `<div class="candado">${ico('candado')}</div>`}<div class="tit" style="font-size:24px">${h.tit}</div></div>
@@ -1286,6 +1295,12 @@ async function arrancar() {
   try { await cargar(); } catch (e) { toast('No se pudo cargar: ' + e.message); D.cargado = true; }
   render();
 }
+function vistasMarca(a1) {
+  const M = window.__MARCA; if (!M) return {};
+  const o = {};
+  for (const k of Object.keys(M.vistas)) o[k] = () => tieneHerr('marca') ? M.vistas[k](a1) : paginaBloqueada('marca', M.bloqueo.adn, M.bloqueo.items, false);
+  return o;
+}
 function render() {
   ruta = location.hash.slice(1) || 'inicio';
   if (ruta.startsWith('reset/')) return vistaReset(ruta.slice(6));
@@ -1295,7 +1310,7 @@ function render() {
   if (!P().onboarding) return vistaOnboarding();
   if (!D.cargado) return arrancar();
   const [base, a1, a2] = ruta.split('/');
-  const V = { inicio: vInicio, carta: vCarta, biblioteca: vBiblioteca, curso: () => vCurso(a1, a2), estudio: vEstudio, orbita: vOrbita, anuncios: vAnuncios, mentoria: vMentoria, growth: vGrowth, camino: vCamino, insignias: vInsignias, perfil: vPerfil, admin: () => vAdmin(a1) }[base] || vInicio;
+  const V = { inicio: vInicio, carta: vCarta, biblioteca: vBiblioteca, curso: () => vCurso(a1, a2), estudio: vEstudio, orbita: vOrbita, anuncios: vAnuncios, mentoria: vMentoria, growth: vGrowth, camino: vCamino, insignias: vInsignias, perfil: vPerfil, admin: () => vAdmin(a1), ...vistasMarca(a1) }[base] || vInicio;
   let html; try { html = V(); } catch (e) { console.error(e); html = `<div class="card">Error: ${esc(e.message)}</div>`; }
   shell(html);
   window.scrollTo(0, 0);
@@ -1321,7 +1336,7 @@ function render() {
   const st = $('#st-ok'); if (st) st.onclick = () => { guardarPerfil({ stats: { videos: +$('#st-videos').value || 0, vistas: +$('#st-vistas').value || 0, ventas: +$('#st-ventas').value || 0 } }); toast('Números guardados'); setTimeout(render, 600); };
   const pw = $('#pw-ok'); if (pw) pw.onclick = async () => { const n = $('#pw-1').value; if (n.length < 8) return toast('Mínimo 8 caracteres'); try { await pb.collection('users').update(yo().id, { oldPassword: $('#pw-0').value, password: n, passwordConfirm: n }); toast('Contraseña cambiada. Volvé a entrar.'); pb.authStore.clear(); D.cargado = false; render(); } catch (e) { toast('La contraseña actual no es correcta'); } };
   const rh = $('#rehacer'); if (rh) rh.onclick = () => { const n = P().nacimiento || {}; OB = { paso: 1, d: { nombre: yo().name, wa: yo().whatsapp, fecha: n.fecha, hora: n.hora, sinHora: n.horaConocida === false, lugar: n.lugar, lat: n.lat, lon: n.lon, zona: n.zona, ...(P().negocio || {}) } }; PERF = Object.assign({}, P(), { onboarding: false }); vistaOnboarding(); };
-  const sl = $('#salir'); if (sl) sl.onclick = () => { pb.authStore.clear(); D.cargado = false; pararSonido(); location.hash = ''; render(); };
+  const sl = $('#salir'); if (sl) sl.onclick = () => { if (window.__MARCA) window.__MARCA.limpiar(); pb.authStore.clear(); D.cargado = false; pararSonido(); location.hash = ''; render(); };
   // admin
   const nc = $('#nuevo-curso'); if (nc) nc.onclick = () => formCurso();
   const ec = $('#editar-curso'); if (ec) ec.onclick = () => formCurso(D.cursos.find(x => x.id === a1));
@@ -1338,6 +1353,7 @@ function render() {
   { const sh = document.querySelector('.shell'); if (sh) sh.classList.toggle('orb-grande', base === 'orbita' && a1 === 'grande'); }
   if (base === 'orbita') { const oc = $('#orb-conectar'); if (oc) oc.onclick = orbConectar; if (esAdmin() && !VER) orbResultadoFb(); const ok = $('#orb-comprobar'); if (ok) ok.onclick = orbComprobar; }
   if (base === 'orbita' && esAdmin() && !VER) cargarOrbita().catch(e => { const r = $('#orb-root'); if (r) r.innerHTML = '<div class="card">No pude leer Órbita: ' + esc(e.message) + '</div>'; });
+  if (window.__MARCA && window.__MARCA.vistas[base] && tieneHerr('marca')) window.__MARCA.enlazar(base, a1);
   if (base === 'inicio') { clearInterval(window.__cd); window.__cd = setInterval(() => { const el = $('#cuenta-directo'); if (el) el.textContent = cuentaAtras(proximoDirecto()); }, 30000); }
 }
 addEventListener('hashchange', render);
@@ -1371,6 +1387,7 @@ async function revisarVersion() {
   } catch (e) {}
 }
 if (location.protocol.startsWith('http')) { revisarVersion(); setInterval(revisarVersion, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarVersion(); }); }
+window.__S = { pb, esc, ico, toast, modal, yo, P, guardarPerfil, esAdmin, rango, tieneHerr, ir, render: () => render() };
 estrellas();
 (pb.authStore.isValid && !/^#(reset|unirme)\//.test(location.hash)) ? arrancar() : render();
 })();

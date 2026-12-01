@@ -17,7 +17,7 @@ en su propio servidor.
 | [`estudio-ia/`](estudio-ia/) | **Estudio de edición por Claude Code**: servidor MCP con llaves, skills "madre", paquete instalable del alumno, guiones del tutorial | Servidor (MCP, puerto 8770) + PC del alumno |
 | [`licencias/`](licencias/) | Servidor de **licencias** (código de un solo uso atado al servidor del cliente) + instalador + empaquetado compilado | Nuestro servidor (puerto 8810) |
 | [`orbita/`](orbita/) | **Órbita**: publicador propio multicuenta (Instagram, Facebook, YouTube) con cola y aprobación | Servidor (timer cada 10 min) + PocketBase |
-| [`dashboard/`](dashboard/) | **Panel SINAPSIS**: login, cursos/clases, mentorías, invitaciones, Órbita, carta astral/diseño humano | PocketBase + front estático |
+| [`dashboard/`](dashboard/) | **Panel SINAPSIS**: login, cursos/clases, mentorías, invitaciones, Órbita, carta astral/diseño humano y el módulo **Tu marca** (ADN de marca, mesa de trabajo, espía de competidores, resultados, asistente IA) | PocketBase + front estático |
 | [`cerebro-sinapsis/`](cerebro-sinapsis/) | **Kit "cerebro"** que el cliente clona desde GitHub: Claude Code ya configurado, comandos `/editar /publicar /anunciar`, se actualiza solo + panel de anuncios | PC o servidor del cliente |
 | [`pack-anuncios/`](pack-anuncios/) | **Piloto de anuncios**: conecta Meta, carga creativos en campañas, revisa números contra reglas y propone/aplica cambios | Servidor del cliente |
 | [`skills-claude/`](skills-claude/) | Skills de Claude Code para elegir y aplicar formatos de edición | Claude Code |
@@ -51,6 +51,9 @@ Una pieza tiene **un solo nombre en todos lados**: archivo, Órbita, anuncio y `
 6. [`docs/06-dashboard.md`](docs/06-dashboard.md)
 7. [`docs/07-oferta-y-escalera.md`](docs/07-oferta-y-escalera.md): cómo lo vendemos.
 8. [`docs/08-pendientes.md`](docs/08-pendientes.md): qué está a medio hacer.
+9. [`docs/09-tu-marca.md`](docs/09-tu-marca.md): módulo Tu marca (ADN, mesa, espía, resultados, asistente).
+
+Este repo se actualiza desde nuestro lado cada vez que sumamos algo nuevo.
 
 ## Qué NO viene en el repo (a propósito)
 
