@@ -24,3 +24,20 @@ python tema/aplicar_tema.py <carpeta-del-editor> <carpeta-de-salida>
 Lo instalás igual que el editor base (ver `docs/` y `editor-app/licencias/instalar.sh`) y lo apuntás a tu dominio. Por ejemplo, `estudio.conscienciamce.com`.
 
 **Fuente de la identidad:** BRANDING.md de Consciencia MCE (2026-12-01). Fuentes con licencia SIL OFL (Google Fonts).
+
+## Demo (`demo/`)
+
+Studio MCE completo funcionando solo en el navegador, sin servidor y con datos de ejemplo (el video de Santiago en los 8 estilos). En Windows: doble clic en `Abrir Studio MCE.cmd`; en Mac: abrir `app/index.html` con Chrome. Para entrar, cualquier llave.
+
+Además de la edición, suma las secciones que vienen después:
+
+- **Biblioteca:** cada video con todas sus versiones, los brutos y los recursos de marca.
+- **Mi marca:** colores, letra, firma, música, tono y palabras, con vista previa en vivo.
+- **Pedí cambios:** escribir o **dictar con el micrófono** qué corregir, y sale la versión 2. También al subir: «Indicaciones para la edición».
+- **Textos para publicar:** descripción, hashtags y títulos para Instagram, TikTok y YouTube.
+- **Publicar:** multicuentas + contenido de nicho. Cuentas por nicho, lo que espera aprobación, el calendario de la semana, lo publicado con sus números, «Llevar a otros nichos» y ajustes por cuenta.
+- **Anuncios:** el piloto de campañas, aparte de Publicar porque mueve plata. Juzga cada conjunto con tus reglas; el botón Anunciar carga en pausa; propone qué pausar o subir, y nada mueve plata sin tu sí. Además: registro, aprendizajes, reglas y Conectar Meta.
+
+Cada video terminado tiene los botones **Publicar** y **Anunciar**. Ese es el embudo: grabás, editás, publicás en tus cuentas de nicho y anunciás lo que funciona.
+
+`demo/generar_demo.py` la rearma desde la app con su identidad. El código de cada sección está en `tema/demo/` (`extras.js`, `orbita.js`, `anuncios.js`).

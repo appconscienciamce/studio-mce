@@ -23,7 +23,7 @@ HTML = [
     ("<title>Tu Editor Consciente</title>", "<title>Studio MCE · Consciencia MCE</title>", 1),
     ('<link rel="icon" href="logo.svg">', '<link rel="icon" href="icono.ico"><link rel="icon" type="image/png" sizes="192x192" href="icono-192.png">', 1),
     ('content="Editor Consciente"', 'content="Studio MCE"', 1),
-    ('<meta name="theme-color" content="#0B0907">', '<meta name="theme-color" content="#080808">', 1),
+    ('<meta name="theme-color" content="#070908">', '<meta name="theme-color" content="#080808">', 1),
     # marca (login y barra lateral)
     ('<div class="marca"><img src="logo.svg" alt=""><div><span class="pre">Tu Editor</span><b>CONSCIENTE</b><span class="by">BY SINAPSIS</span></div></div>', MARCA, 2),
     ('<div class="caja">\n    <div class="marca">', '<div class="caja">\n    <img class="sello" src="atlas-sticker.webp" alt="">\n    <div class="marca">', 1),

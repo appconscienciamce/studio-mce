@@ -1,0 +1,18 @@
+STUDIO MCE · DEMO
+
+Doble clic en "Abrir Studio MCE".
+Se abre en una ventana propia. Para entrar, escribí cualquier cosa en la llave.
+
+Es una DEMO que corre sola en esta compu: no sube nada a ningún lado.
+Podés recorrer todo: subir un video (cualquier archivo .mp4/.mov), ver cómo
+avanza la edición, revisar el corte frase por frase, aprobarlo, ver el
+resultado y probar otro estilo con el mismo video.
+Los videos de resultado son muestras de cada estilo.
+
+NUEVO (secciones de prueba, todavía no están en la app real):
+- Biblioteca: videos con todas sus versiones, brutos y recursos de marca.
+- Mi marca: colores, letra, firma, música y tono, con vista previa en vivo.
+- Pedí cambios: escribí o dictá con el micrófono qué corregir -> versión 2.
+- Textos para publicar: descripción, hashtags y títulos para Instagram, TikTok y YouTube.
+- Publicar (Órbita): multicuentas + contenido de nicho (cuentas por nicho en IG, TikTok, YouTube), para aprobar, ya publicados con números, calendario de la semana y ajustes por cuenta. Desde cada video terminado: «Publicar».
+- Anuncios (piloto): números juzgados con tus reglas, botón Anunciar en cada video (carga en pausa), propuestas para aprobar (nada mueve plata sin tu sí), registro y aprendizajes, reglas y Conectar Meta.
