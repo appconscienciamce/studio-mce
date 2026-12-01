@@ -1,0 +1,13 @@
+[Unit]
+Description=Tu Editor Consciente (app de edicion SINAPSIS)
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/editor-consciente
+ExecStart=/opt/estudio-ia/venv/bin/python /opt/editor-consciente/servidor.py
+Restart=always
+Nice=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

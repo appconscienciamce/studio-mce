@@ -1,0 +1,320 @@
+"""EDICION COMPLETA · estilo E3 "Motion UI con presentador". Corre sobre el corte APROBADO (recepcion/bruto.mp4).
+Arma un proyecto HyperFrames (HTML -> video) desde <carpeta>/plan_e3.json, lo renderiza y le mezcla la musica.
+Uso: python armar_e3.py <carpeta> [--solo-armar] [--workers 2] [--borrador]
+Requiere Node.js 22+ (npx) ademas de lo del Estudio. La primera vez baja HyperFrames y un Chrome propio (unos minutos).
+
+plan_e3.json  (TODOS los tiempos en segundos del CORTE, igual que recepcion/palabras_bruto.json)
+{
+  "marca": {"acento": "#D9A441", "acento_luz": "#F2C879", "fondo": "#2a1f14", "negro": "#0B0B0D", "texto": "#EDE6D8",
+            "nombre": "TU NOMBRE", "cierre": "Seguime para mas contenido"},
+  "marcos": [[6.1, 12.7]],         # el presentador se achica a una tarjeta y abre lugar a un panel (lista/linea/comparacion/formula)
+  "claves": ["identidad"],         # palabras de los subtitulos que van en color de acento
+  "correcciones": {"ejenplo": "Ejemplo"},   # como escribio mal el transcriptor -> como va
+  "escenas": [
+    {"tipo": "titulo", "de": 14.0, "a": 16.4, "arriba": "LO MAS PODEROSO", "texto": "no son los <em>numeros</em>."},
+    {"tipo": "lista", "de": 6.1, "a": 12.7, "arriba": "EN 30 DIAS", "texto": "Lo que <em>logro</em>",
+       "items": [["+13.600 seguidores", 6.85, false], ["No era magia", 8.5, true]]},          # [texto, segundo, tachado]
+    {"tipo": "linea", "de": 19.7, "a": 27.4, "arriba": "EL PROCESO", "texto": "Desde <em>mayo</em>",
+       "pasos": [["Mayo", "arranca", 20.0], ["Hoy", "todo cambia", 24.6]]},
+    {"tipo": "comparacion", "de": 27.5, "a": 34.4, "arriba": "SU DIFERENCIAL", "texto": "No estaba donde <em>creiamos</em>",
+       "no": "Sus conocimientos", "si": "Su identidad", "t_no": 30.7, "t_tacha": 31.8, "t_si": 33.8},
+    {"tipo": "formula", "de": 39.1, "a": 47.3, "arriba": "LA FORMULA", "partes": [["Experiencia", 40.0], ["+", 41.1], ["Conocimiento", 41.6], ["=", 42.4], ["Una marca que conecta", 42.6]],
+       "resultado": "resultados extraordinarios", "t_resultado": 45.5},
+    {"tipo": "fichas", "de": 51.4, "a": 56.3, "items": [["Dones", 51.8], ["Talentos", 52.4]]},
+    {"tipo": "foto", "de": 0.1, "a": 2.9, "img": "imagenes/persona.png", "etiqueta": "Dra. Ejemplo", "x": 1360, "y": 250},   # donde APUNTA
+    {"tipo": "letras", "de": 36.2, "a": 38.1, "texto": "TDAH", "detras": true, "y": 40},       # letras gigantes DETRAS de la cabeza
+    {"tipo": "dato", "de": 0.2, "a": 6.0, "numero": 13600, "desde": 140, "abajo": "SEGUIDORES", "detras": true},
+    {"tipo": "placa_final", "de": 83.9, "a": 86.9}
+  ],
+  "musica": "musica-1.mp3", "volumen": 0.34, "subida": 63.0
+}
+Salida: <carpeta>/final_e3.mp4  (proyecto editable en <carpeta>/e3/)"""
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+HF = "hyperframes@0.9.61"
+D = os.path.abspath(sys.argv[1])
+P = os.path.join(D, "e3")
+R = os.path.join(D, "recepcion")
+BR, PAL = os.path.join(R, "bruto.mp4"), os.path.join(R, "palabras_bruto.json")
+plan = json.load(open(os.path.join(D, "plan_e3.json"), encoding="utf-8"))
+NPX = shutil.which("npx") or shutil.which("npx.cmd")
+WORKERS = sys.argv[sys.argv.index("--workers") + 1] if "--workers" in sys.argv else "auto"
+
+
+def sh(*a, cwd=None):
+    r = subprocess.run(a, capture_output=True, text=True, cwd=cwd)
+    if r.returncode:
+        print((r.stdout or "")[-1500:], (r.stderr or "")[-2500:]); sys.exit(1)
+    return r
+
+
+info = json.loads(sh("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration",
+                     "-of", "json", BR).stdout)
+W, H = info["streams"][0]["width"], info["streams"][0]["height"]
+DUR = round(float(info["format"]["duration"]), 2)
+V = H > W  # vertical
+m = plan.get("marca", {})
+NEGRO, TXT = m.get("negro", "#0B0B0D"), m.get("texto", "#EDE6D8")
+AC, AC2, FONDO = m.get("acento", "#D9A441"), m.get("acento_luz", "#F2C879"), m.get("fondo", "#2a1f14")
+AC_OSC = m.get("acento_oscuro", "#8a5f1e")
+rgb = lambda h: ",".join(str(int(h.lstrip("#")[i:i + 2], 16)) for i in (0, 2, 4))
+ACR = rgb(AC)
+# medidas segun orientacion
+PANEL = "left:60px;right:60px;top:150px" if V else "left:70px;top:150px;width:760px"
+MARCO = ('scale:.46,x:0,y:490' if V else 'scale:.56,x:360,y:30')
+SUB_Y = 330 if V else 70
+SUB_MARCO = ("left:0px", "bottom:110px") if V else ("left:1000px", f"bottom:{SUB_Y}px")
+
+os.makedirs(os.path.join(P, "compositions"), exist_ok=True)
+os.makedirs(os.path.join(P, "assets"), exist_ok=True)
+shutil.copy(BR, os.path.join(P, "assets", "cam.mp4"))
+
+BASE_CSS = f"""#root{{position:absolute;inset:0;}}
+.over{{font-family:Montserrat;font-weight:700;letter-spacing:.32em;font-size:28px;color:{AC};text-transform:uppercase;}}
+.tit{{font-family:'Playfair Display';font-weight:700;font-size:72px;line-height:1.08;color:{TXT};}}
+.tit em{{color:{AC2};font-style:italic;}}
+.panel{{position:absolute;{PANEL};border-radius:34px;padding:44px 46px;background:linear-gradient(160deg,rgba(38,30,20,.94),rgba(14,12,10,.95));
+  border:1.5px solid rgba({ACR},.45);box-shadow:0 0 60px rgba({ACR},.18),0 30px 80px rgba(0,0,0,.6);color:{TXT};font-family:Inter;}}
+.row{{display:flex;align-items:center;gap:22px;font-size:36px;font-weight:700;padding:16px 0;border-bottom:1px solid rgba(237,230,216,.08)}}
+.chk{{flex:none;width:48px;height:48px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:28px;background:{AC};color:{NEGRO};font-weight:900}}
+.no{{background:transparent;border:2px solid #b2453a;color:#d86a5c}}"""
+if V:  # en vertical todo se ve en un celular: paneles, titulos y fichas un 30% mas grandes
+    BASE_CSS += "\n.panel,.chip,.vtit{zoom:1.3}"
+SC = []  # (cid, a, b, z)
+
+
+def escena(cid, a, b, body, css="", js="", z=6):
+    open(os.path.join(P, "compositions", f"{cid}.html"), "w", encoding="utf-8").write(f"""<template>
+<style>{BASE_CSS}
+{css}</style>
+<div id="root" data-composition-id="{cid}" data-width="{W}" data-height="{H}">
+{body}
+</div>
+<script>
+const tl = gsap.timeline({{ paused: true }});
+{js}
+window.__timelines["{cid}"] = tl;
+</script>
+</template>""")
+    SC.append((cid, a, b, z))
+
+
+def rel(t, a):
+    return max(0.05, t - a)
+
+
+def salida(sel, d):
+    return f'tl.to("{sel}",{{opacity:0,duration:.28,ease:"power2.in"}},{max(0.1, d - 0.35):.2f});'
+
+
+letras_cortes = []
+for n, e in enumerate(plan.get("escenas", [])):
+    t, a, b = e["tipo"], float(e["de"]), float(e["a"]); d = b - a; cid = f"e{n}"
+    over = html.escape(e.get("arriba", "")); tit = e.get("texto", "")
+    if t == "titulo":
+        escena(cid, a, b, f'<div id="{cid}-w" class="vtit" style="position:absolute;left:{46 if V else 90}px;top:{200 if V else 300}px;width:{740 if V else 640}px">'
+                          f'<div class="over">{over}</div><div class="tit" style="margin-top:12px">{tit}</div></div>', "",
+               f'tl.fromTo("#{cid}-w",{{opacity:0,y:30}},{{opacity:1,y:0,duration:.5,ease:"power3.out"}},0.1);' + salida(f"#{cid}-w", d))
+    elif t == "lista":
+        foto = ""
+        if e.get("foto"):
+            nombre = f"l{n}{os.path.splitext(e['foto'])[1]}"
+            os.makedirs(os.path.join(P, "assets", "img"), exist_ok=True); shutil.copy(os.path.join(D, e["foto"]), os.path.join(P, "assets", "img", nombre))
+            foto = f'<img src="assets/img/{nombre}" style="width:120px;height:120px;border-radius:50%;border:3px solid {AC};object-fit:cover;margin-bottom:18px">'
+        rows = "".join(f'<div class="row" id="{cid}-r{i}"><span class="chk {"no" if bad else ""}" id="{cid}-k{i}">{"✕" if bad else "✓"}</span>'
+                       f'<span>{html.escape(x)}</span></div>' for i, (x, _, bad) in enumerate(e["items"]))
+        js = f'tl.fromTo("#{cid}-p",{{opacity:0,x:-50}},{{opacity:1,x:0,duration:.5,ease:"power3.out"}},0.15);'
+        for i, (_, ti, _) in enumerate(e["items"]):
+            lt = rel(ti - 0.1, a)
+            js += (f'tl.fromTo("#{cid}-r{i}",{{opacity:0,x:-24}},{{opacity:1,x:0,duration:.32,ease:"power2.out"}},{lt:.2f});'
+                   f'tl.fromTo("#{cid}-k{i}",{{scale:0}},{{scale:1,duration:.35,ease:"back.out(2.5)"}},{lt + .12:.2f});')
+        escena(cid, a, b, f'<div class="panel" id="{cid}-p">{foto}<div class="over">{over}</div>'
+                          f'<div class="tit" style="font-size:58px;margin:10px 0 18px">{tit}</div>{rows}</div>', "", js + salida(f"#{cid}-p", d))
+    elif t == "linea":
+        pasos = e["pasos"]; PASO = 118 if V else 150
+        st = "".join(f'<div class="st" id="{cid}-s{i}" style="top:{i * PASO}px"><span class="dt" id="{cid}-d{i}"></span><div>'
+                     f'<div style="font-size:42px;font-weight:800">{html.escape(x)}</div><div style="font-size:30px;color:{AC2}">{html.escape(s)}</div></div></div>'
+                     for i, (x, s, _) in enumerate(pasos))
+        js = (f'tl.fromTo("#{cid}-p",{{opacity:0,x:-50}},{{opacity:1,x:0,duration:.5,ease:"power3.out"}},0.1);'
+              f'tl.fromTo("#{cid}-l",{{scaleY:0}},{{scaleY:1,duration:{max(1, d - 2):.2f},ease:"none"}},0.4);')
+        for i, (_, _, ti) in enumerate(pasos):
+            js += (f'tl.fromTo("#{cid}-s{i}",{{opacity:0,x:-24}},{{opacity:1,x:0,duration:.35}},{rel(ti, a):.2f});'
+                   f'tl.fromTo("#{cid}-d{i}",{{backgroundColor:"{NEGRO}"}},{{backgroundColor:"{AC}",duration:.3}},{rel(ti, a) + .1:.2f});')
+        escena(cid, a, b, f'<div class="panel" id="{cid}-p"><div class="over">{over}</div><div class="tit" style="font-size:58px;margin:10px 0 30px">{tit}</div>'
+                          f'<div style="position:relative;height:{PASO * len(pasos)}px"><div id="{cid}-l" style="position:absolute;left:23px;top:24px;width:3px;'
+                          f'height:{PASO * len(pasos) - 110}px;background:{AC};transform-origin:top"></div>{st}</div></div>',
+               f".st{{position:absolute;left:0;display:flex;gap:30px;align-items:flex-start}}.dt{{flex:none;width:50px;height:50px;border-radius:50%;"
+               f"background:{NEGRO};border:3px solid {AC};box-shadow:0 0 18px rgba({ACR},.6)}}", js + salida(f"#{cid}-p", d))
+    elif t == "comparacion":
+        escena(cid, a, b, f'<div class="panel" id="{cid}-p"><div class="over">{over}</div><div class="tit" style="font-size:58px;margin:10px 0 34px">{tit}</div>'
+                          f'<div id="{cid}-a" class="box" style="border-color:rgba(237,230,216,.25)"><div style="font-size:30px;color:#9a9286">NO ERA</div>'
+                          f'<div style="font-size:50px;font-weight:800">{html.escape(e["no"])}</div><div id="{cid}-x" style="position:absolute;left:30px;right:30px;'
+                          f'top:62%;height:5px;background:#b2453a;transform-origin:left"></div></div>'
+                          f'<div id="{cid}-b" class="box" style="border-color:{AC};box-shadow:0 0 40px rgba({ACR},.35);margin-top:26px">'
+                          f'<div style="font-size:30px;color:{AC}">ERA</div><div style="font-size:50px;font-weight:800;color:{AC2}">{html.escape(e["si"])}</div></div></div>',
+               ".box{position:relative;border:2px solid;border-radius:24px;padding:26px 32px}",
+               f'tl.fromTo("#{cid}-p",{{opacity:0,x:-50}},{{opacity:1,x:0,duration:.5,ease:"power3.out"}},0.1);'
+               f'tl.fromTo("#{cid}-a",{{opacity:0,y:20}},{{opacity:1,y:0,duration:.4}},{rel(e["t_no"], a):.2f});'
+               f'tl.fromTo("#{cid}-x",{{scaleX:0}},{{scaleX:1,duration:.35,ease:"power2.out"}},{rel(e["t_tacha"], a):.2f});'
+               f'tl.to("#{cid}-a",{{opacity:.45,duration:.3}},{rel(e["t_tacha"], a) + .25:.2f});'
+               f'tl.fromTo("#{cid}-b",{{opacity:0,scale:.9}},{{opacity:1,scale:1,duration:.45,ease:"back.out(1.8)"}},{rel(e["t_si"], a):.2f});' + salida(f"#{cid}-p", d))
+    elif t == "formula":
+        partes = e["partes"]
+        eq = "".join(f'<div class="eq{" op" if x.strip() in "+=" else ""}{" res" if i == len(partes) - 1 else ""}" id="{cid}-{i}">{html.escape(x)}</div>'
+                     for i, (x, _) in enumerate(partes))
+        res = (f'<div id="{cid}-r" style="margin-top:26px;font-family:\'Playfair Display\';font-size:52px;color:{AC2};font-style:italic">'
+               f'{html.escape(e["resultado"])}</div>') if e.get("resultado") else ""
+        js = f'tl.fromTo("#{cid}-p",{{opacity:0,x:-50}},{{opacity:1,x:0,duration:.5,ease:"power3.out"}},0.1);'
+        js += "".join(f'tl.fromTo("#{cid}-{i}",{{opacity:0,y:16}},{{opacity:1,y:0,duration:.32,ease:"power2.out"}},{rel(ti, a):.2f});' for i, (_, ti) in enumerate(partes))
+        if res:
+            js += f'tl.fromTo("#{cid}-r",{{opacity:0,scale:1.1}},{{opacity:1,scale:1,duration:.45}},{rel(e.get("t_resultado", b - 1.5), a):.2f});'
+        escena(cid, a, b, f'<div class="panel" id="{cid}-p"><div class="over">{over}</div><div style="margin-top:22px">{eq}</div>{res}</div>',
+               f".eq{{font-size:46px;font-weight:800;padding:8px 0}}.op{{font-size:54px;color:{AC};padding:0}}"
+               f".res{{color:{AC2};border-top:2px solid {AC};margin-top:8px;padding-top:16px}}", js + salida(f"#{cid}-p", d))
+    elif t == "fichas":
+        top0 = 300 if V else 260
+        escena(cid, a, b, "".join(f'<div class="chip" id="{cid}-{i}" style="top:{top0 + i * 130}px">{html.escape(x)}</div>' for i, (x, _) in enumerate(e["items"])),
+               f".chip{{position:absolute;left:{60 if V else 90}px;padding:22px 44px;border-radius:80px;background:rgba(11,11,13,.82);border:2px solid {AC};"
+               f"color:{AC2};font-family:'Playfair Display';font-size:52px;font-style:italic;box-shadow:0 0 34px rgba({ACR},.3)}}",
+               "".join(f'tl.fromTo("#{cid}-{i}",{{opacity:0,x:-60,scale:.9}},{{opacity:1,x:0,scale:1,duration:.4,ease:"back.out(1.6)"}},{rel(ti, a):.2f});'
+                       for i, (_, ti) in enumerate(e["items"])) + f'tl.to("#{cid} .chip",{{opacity:0,x:-30,duration:.3,stagger:.05}},{max(.1, d - .45):.2f});')
+    elif t == "foto":
+        src = os.path.join(D, e["img"]); nombre = f"f{n}{os.path.splitext(src)[1]}"
+        os.makedirs(os.path.join(P, "assets", "img"), exist_ok=True); shutil.copy(src, os.path.join(P, "assets", "img", nombre))
+        tam = e.get("tam", 330)
+        et = (f'<div style="margin-top:16px;display:inline-block;padding:10px 26px;border-radius:40px;background:rgba(11,11,13,.86);border:1.5px solid {AC};'
+              f'font-family:Inter;font-weight:800;font-size:32px;color:{TXT}">{html.escape(e["etiqueta"])}</div>') if e.get("etiqueta") else ""
+        escena(cid, a, b, f'<div id="{cid}-w" style="position:absolute;left:{e.get("x", 1360 if not V else 600)}px;top:{e.get("y", 250)}px;width:{tam}px;text-align:center">'
+                          f'<img src="assets/img/{nombre}" style="width:{tam}px;height:{tam}px;border-radius:{"50%" if e.get("redonda", True) else "26px"};object-fit:cover;'
+                          f'border:4px solid {AC};box-shadow:0 0 40px rgba({ACR},.6),0 0 110px rgba({ACR},.25)">{et}</div>', "",
+               f'tl.fromTo("#{cid}-w",{{opacity:0,scale:.3,x:-160,rotation:-12}},{{opacity:1,scale:1,x:0,rotation:-3,duration:.45,ease:"back.out(1.7)"}},0.0);'
+               f'tl.to("#{cid}-w",{{y:-10,rotation:1,duration:.9,ease:"sine.inOut",yoyo:true,repeat:1}},0.5);'
+               f'tl.to("#{cid}-w",{{opacity:0,scale:.7,x:80,duration:.3,ease:"power2.in"}},{max(.1, d - .35):.2f});', z=7)
+    elif t in ("letras", "dato"):
+        es_dato = t == "dato"
+        txt = str(e.get("desde", 0)) if es_dato else html.escape(e["texto"])
+        size = e.get("tam", (300 if len(txt) <= 6 else 240) if not V else (230 if len(txt) <= 6 else 170))
+        js = f'tl.fromTo("#{cid}-w",{{opacity:0,y:50,scale:1.1}},{{opacity:1,y:0,scale:1,duration:.55,ease:"power3.out"}},0.05);'
+        if es_dato:
+            js += (f'const o{n}={{v:{e.get("desde", 0)}}};tl.to(o{n},{{v:{e["numero"]},duration:{min(2.6, d - .8):.2f},ease:"power2.out",'
+                   f'onUpdate:()=>{{document.querySelector("#{cid}-n").textContent=Math.round(o{n}.v).toLocaleString("es-AR")}}}},0.35);')
+        sub = (f'<div style="font-family:Montserrat;font-weight:700;letter-spacing:.3em;font-size:34px;color:{TXT};margin-top:-10px">'
+               f'{html.escape(e["abajo"])}</div>') if e.get("abajo") else ""
+        escena(cid, a, b, f'<div id="{cid}-w" style="position:absolute;top:{e.get("y", 500 if V else 40)}px;left:0;right:0;text-align:center">'
+                          f'<div style="font-family:\'Playfair Display\';font-weight:900;font-size:{size}px;line-height:1;background:linear-gradient(180deg,{AC2},{AC} 55%,{AC_OSC});'
+                          f'-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba({ACR},.35))"><span id="{cid}-n">{txt}</span></div>{sub}</div>',
+               "", js + salida(f"#{cid}-w", d), z=3 if e.get("detras") else 6)
+        if e.get("detras"):
+            letras_cortes.append((n, a, b))
+    elif t == "placa_final":
+        escena(cid, a, b, f'<div id="{cid}-bg" style="position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba({rgb(FONDO)},.94),rgba(11,11,13,.99) 70%)"></div>'
+                          f'<div style="position:absolute;top:{720 if V else 330}px;left:0;right:0;text-align:center">'
+                          f'<div id="{cid}-n" style="font-family:Montserrat;font-weight:800;font-size:{64 if V else 76}px;letter-spacing:.3em;color:{TXT}">{html.escape(m.get("nombre", ""))}</div>'
+                          f'<div id="{cid}-b" style="display:inline-block;margin-top:56px;padding:24px 60px;border-radius:60px;background:{AC};color:{NEGRO};'
+                          f'font-family:Inter;font-weight:900;font-size:38px">{html.escape(m.get("cierre", "Seguime para mas contenido"))}</div></div>', "",
+               f'tl.fromTo("#{cid}-bg",{{opacity:0}},{{opacity:1,duration:.5}},0);tl.fromTo("#{cid}-n",{{opacity:0,scale:1.12}},{{opacity:1,scale:1,duration:.6}},0.25);'
+               f'tl.fromTo("#{cid}-b",{{opacity:0,scale:.8}},{{opacity:1,scale:1,duration:.4,ease:"back.out(2)"}},0.95);', z=9)
+    else:
+        sys.exit(f"Tipo de escena desconocido: {t}")
+
+# ---------- recorte de la persona para las letras DETRAS de la cabeza ----------
+cortes_html = ""
+if letras_cortes and "--solo-armar" not in sys.argv:
+    for n, a, b in letras_cortes:
+        seg = os.path.join(P, "assets", f"seg{n}.mp4"); cut = os.path.join(P, "assets", f"cut{n}.webm")
+        if not os.path.exists(cut):
+            sh("ffmpeg", "-y", "-v", "error", "-ss", f"{a:.3f}", "-i", BR, "-t", f"{b - a:.3f}", "-an", "-c:v", "libx264", "-crf", "14", seg)
+            print(f"recortando a la persona ({b - a:.1f} s, tarda ~20x la duracion)...", flush=True)
+            sh(NPX, "-y", HF, "remove-background", seg, "-o", cut, "--quality", "best")
+for n, a, b in letras_cortes:
+    cortes_html += (f'<video id="cut{n}" class="clip" src="assets/cut{n}.webm" data-start="{a:.2f}" data-duration="{b - a:.2f}" data-media-start="0" muted '
+                    f'data-layout-allow-occlusion style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:4"></video>')
+
+# ---------- subtitulos ----------
+FIX = {k.lower(): v for k, v in plan.get("correcciones", {}).items()}
+CLAVES = [c.lower() for c in plan.get("claves", [])]
+MARCOS = [tuple(x) for x in plan.get("marcos", [])]
+limpia = lambda w: FIX.get(re.sub(r"[.,]+$", "", w).lower(), re.sub(r"[.,]+$", "", w))
+es_clave = lambda w: any(limpia(w).lower().startswith(c) for c in CLAVES)
+en_marco = lambda t: any(a <= t < b for a, b in MARCOS)
+words = json.load(open(PAL, encoding="utf-8"))
+chunks, cur = [], []
+for w, t, _ in words:
+    if t >= DUR - 0.05:
+        continue
+    cur.append((limpia(w), t, w))
+    if len(cur) == 4 or w.endswith((".", ",", "?", "!")) or es_clave(w):
+        chunks.append(cur); cur = []
+if cur:
+    chunks.append(cur)
+ch_html, ch_js = [], []
+for i, ch in enumerate(chunks):
+    a = ch[0][1]; nxt = chunks[i + 1][0][1] if i + 1 < len(chunks) else DUR
+    lado, alto = SUB_MARCO if en_marco(a) else ("left:0px", f"bottom:{SUB_Y}px")
+    sp = "".join(f'<span id="w{i}_{j}" style="color:{AC2 if es_clave(r) else TXT}">{html.escape(w)}</span> ' for j, (w, _, r) in enumerate(ch))
+    ch_html.append(f'<div id="cap{i}" class="clip cap" data-start="{a:.2f}" data-duration="{max(.25, min(nxt - a, 2.0)):.2f}" style="{lado};{alto}">{sp}</div>')
+    ch_js += [f'tl.fromTo("#w{i}_{j}",{{opacity:0,y:10}},{{opacity:1,y:0,duration:.14,ease:"power2.out"}},{t:.2f});' for j, (_, t, _) in enumerate(ch)]
+escena("subs", 0, DUR, "\n".join(ch_html),
+       f".cap{{position:absolute;right:0;text-align:center;padding:0 60px;font-family:Inter;font-weight:700;font-size:{56 if V else 50}px;"
+       f"color:{TXT};text-shadow:0 3px 14px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9)}} .cap span{{display:inline-block}}", "\n".join(ch_js), z=8)
+
+# ---------- raiz ----------
+host = lambda cid, a, b, z: (f'<div id="{cid}" data-composition-id="{cid}" data-composition-src="compositions/{cid}.html" data-start="{a:.2f}" '
+                             f'data-duration="{b - a:.2f}" data-track-index="{z}" data-track-kind="{"captions" if cid == "subs" else "graphics"}" '
+                             f'data-width="{W}" data-height="{H}" style="z-index:{z}"></div>')
+cam = []
+for i, (a, b) in enumerate(MARCOS):
+    prev = i > 0 and abs(MARCOS[i - 1][1] - a) < 0.01; sig = i + 1 < len(MARCOS) and abs(MARCOS[i + 1][0] - b) < 0.01
+    if not prev:
+        cam += [f'tl.to("#cam",{{{MARCO},borderRadius:"44px",duration:.55,ease:"power3.inOut"}},{a:.2f});', f'tl.to("#cam-frame",{{opacity:1,duration:.4}},{a + .15:.2f});']
+    if not sig:
+        cam += [f'tl.to("#cam",{{scale:1,x:0,y:0,borderRadius:"0px",duration:.55,ease:"power3.inOut"}},{b - .3:.2f});', f'tl.to("#cam-frame",{{opacity:0,duration:.25}},{b - .35:.2f});']
+open(os.path.join(P, "index.html"), "w", encoding="utf-8").write(f"""<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&family=Montserrat:wght@700;800&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=block">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script></head>
+<body style="margin:0;background:{NEGRO}">
+<div id="root" data-composition-id="main" data-start="0" data-duration="{DUR}" data-width="{W}" data-height="{H}">
+ <div id="bg" style="position:absolute;inset:0;background:radial-gradient(circle at 30% 40%,{FONDO} 0%,{NEGRO} 65%);z-index:0"></div>
+ <div id="cam" style="position:absolute;inset:0;overflow:hidden;z-index:2;transform-origin:50% 50%">
+  <video id="camv" class="clip" src="assets/cam.mp4" data-start="0" data-duration="{DUR}" data-has-audio="true" style="width:100%;height:100%;object-fit:cover"></video>
+  <div id="cam-frame" style="position:absolute;inset:0;border:5px solid {AC};border-radius:44px;opacity:0;box-shadow:inset 0 0 40px rgba({ACR},.25)"></div>
+ </div>
+ {cortes_html}
+ {"".join(host(*s) for s in SC)}
+</div>
+<script>
+const tl = gsap.timeline({{ paused: true }});
+{chr(10).join(cam)}
+window.__timelines["main"] = tl;
+</script>
+</body></html>""")
+print(f"proyecto E3 armado: {len(SC) - 1} escenas, {len(chunks)} bloques de subtitulos, {len(MARCOS)} marcos -> {P}")
+if "--solo-armar" in sys.argv:
+    sys.exit(0)
+
+# ---------- render + musica ----------
+SIN = os.path.join(D, "_e3_sin_musica.mp4")
+print("renderizando con HyperFrames...", flush=True)
+sh(NPX, "-y", HF, "render", P, "-o", SIN, "--quality", "draft" if "--borrador" in sys.argv else "looks", "--workers", WORKERS)
+SAL = os.path.join(D, "final_e3.mp4")
+mus = plan.get("musica")
+if mus:
+    mus = mus if os.path.isabs(mus) else os.path.join(D, mus)
+    vol, s = plan.get("volumen", 0.34), plan.get("subida", DUR + 1)
+    sh("ffmpeg", "-y", "-v", "error", "-i", SIN, "-stream_loop", "-1", "-i", mus, "-filter_complex",
+       f"[1:a]atrim=0:{DUR:.2f},asetpts=PTS-STARTPTS,afade=t=in:d=0.6,volume='if(gte(t,{s:.2f}),{vol * 1.35:.3f},{vol:.3f})':eval=frame,"
+       f"afade=t=out:st={max(0, DUR - 2.6):.2f}:d=2.6[mus];[0:a]asplit[voz][vk];"
+       "[mus][vk]sidechaincompress=threshold=0.06:ratio=3.5:attack=30:release=500:makeup=1[musd];"
+       "[voz][musd]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11[a]",
+       "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", SAL)
+    os.remove(SIN)
+else:
+    os.replace(SIN, SAL)
+print(f"LISTO: {SAL}")

@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tu Editor Consciente</title>
+<link rel="icon" href="logo.svg">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icono-512.png">
+<meta name="apple-mobile-web-app-title" content="Editor Consciente">
+<meta name="theme-color" content="#0B0907">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Inter:wght@400;500;600&family=Archivo:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--hueso:#F3EADB;--hueso2:#CFC3AE;--tenue:#8D8272;--oro:#D9A441;--oro2:#F0C873;--oroOsc:#8A6420;--ok:#7FD4A0;--mal:#E07A5F;
+--panel:#15110C;--panel2:#1C1610;--linea:rgba(217,164,65,.16);--serif:'Fraunces',Georgia,serif;--sans:'Inter',system-ui,sans-serif;--ancha:'Archivo',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea{font:inherit;color:var(--hueso)}
+body{background:radial-gradient(1200px 600px at 70% -10%,rgba(217,164,65,.08),transparent 60%),#0B0907;color:var(--hueso);font-family:var(--sans);font-size:14px;line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased}
+.eyeb{font-family:var(--ancha);font-weight:800;font-size:10px;letter-spacing:.28em;color:var(--oro);text-transform:uppercase}
+.btn{border:1px solid var(--linea);border-radius:12px;padding:11px 18px;font-weight:500;transition:.2s}
+.btn:hover{border-color:var(--oroOsc)}
+.btn.oro{background:linear-gradient(180deg,#F6D88E,#C9973D);color:#1a1206;border-color:transparent;font-weight:600;box-shadow:0 6px 24px rgba(217,164,65,.25)}
+.btn.oro:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.marca{display:flex;align-items:center;gap:11px}.marca img{width:42px;filter:drop-shadow(0 0 10px rgba(242,190,90,.45))}
+.marca .pre{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:14px;color:var(--hueso2);line-height:1}
+.marca b{display:block;font-family:'Cormorant Garamond',serif;font-weight:600;letter-spacing:.22em;font-size:18px;color:var(--oro2);line-height:1.1}
+.marca .by{display:block;font-family:var(--ancha);font-weight:700;font-size:8px;letter-spacing:.3em;color:var(--tenue);margin-top:2px}
+/* entrar */
+#entrar{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.caja{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--linea);border-radius:20px;padding:34px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.caja h1{font-family:var(--serif);font-size:28px;margin:22px 0 6px}.caja p{color:var(--hueso2);margin-bottom:20px}
+.campo{width:100%;background:#0E0B08;border:1px solid var(--linea);border-radius:12px;padding:12px 14px;outline:none}
+.campo:focus{border-color:var(--oroOsc)}
+.err{color:var(--mal);font-size:13px;margin-top:10px;min-height:18px}
+/* app */
+#app{display:none;min-height:100vh;grid-template-columns:260px 1fr}
+aside{border-right:1px solid var(--linea);padding:20px 16px;display:flex;flex-direction:column;gap:18px;background:rgba(15,12,9,.6);position:sticky;top:0;height:100vh;min-width:0;overflow:hidden}
+.bib{flex:1;min-height:0;overflow-y:auto;margin:0 -6px;padding:0 6px}
+.instalar{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--oroOsc);border-radius:12px;padding:10px;color:var(--oro2)!important;font-weight:600;font-size:13px;background:rgba(217,164,65,.06);margin:0 0 10px!important}.instalar:hover{background:rgba(217,164,65,.12)}
+.nuevo{width:100%}
+.bib h6{margin:6px 6px 8px}
+.item{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.item:hover{background:rgba(217,164,65,.06)}.item.act{border-color:var(--linea);background:rgba(217,164,65,.08)}
+.item .pt{width:8px;height:8px;border-radius:50%;flex:none;background:var(--tenue)}
+.item .pt.listo{background:var(--ok)}.item .pt.revisar{background:var(--oro2)}.item .pt.trabajando,.item .pt.encola{background:var(--oro);animation:lat 1.2s infinite}.item .pt.error{background:var(--mal)}
+@keyframes lat{50%{opacity:.3}}
+.item span{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item small{display:block;color:var(--tenue);font-size:11px}
+.pie{flex:none;font-size:12px;color:var(--tenue);border-top:1px solid var(--linea);padding-top:12px}
+.pie a{color:var(--oro2);text-decoration:none;display:block;margin-top:6px}
+main{padding:36px 44px;overflow:auto;max-height:100vh}
+.vista{display:none;max-width:860px}.vista.on{display:block}
+h2{font-family:var(--serif);font-size:34px;font-weight:800;margin:8px 0 6px}h2 em{color:var(--oro2);font-style:italic}
+.sub{color:var(--hueso2);margin-bottom:26px}
+.drop{border:1.5px dashed rgba(217,164,65,.35);border-radius:18px;padding:34px;text-align:center;cursor:pointer;transition:.2s;background:rgba(217,164,65,.03)}
+.drop:hover,.drop.sobre{border-color:var(--oro);background:rgba(217,164,65,.07)}
+.drop b{font-family:var(--serif);font-size:19px;display:block;margin:8px 0 4px}.drop small{color:var(--tenue)}
+.drop.lleno{border-style:solid;text-align:left;display:flex;align-items:center;gap:16px}
+.drop video{width:90px;height:120px;object-fit:cover;border-radius:10px;background:#000}
+h4.paso{font-family:var(--ancha);font-size:11px;letter-spacing:.24em;color:var(--oro);margin:28px 0 12px;text-transform:uppercase}
+.formatos{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.fmt{border:1px solid var(--linea);border-radius:16px;padding:16px;text-align:left;transition:.2s;background:var(--panel)}
+.fmt:hover{border-color:var(--oroOsc)}.fmt.on{border-color:var(--oro);box-shadow:0 0 0 1px var(--oro),0 0 24px rgba(217,164,65,.18)}
+.fmt .cod{font-family:var(--ancha);font-weight:800;font-size:10px;letter-spacing:.2em;color:var(--oro)}
+.fmt b{display:block;font-family:var(--serif);font-size:17px;margin:4px 0}.fmt small{color:var(--hueso2);font-size:12.5px;display:block}
+.fmt{cursor:pointer}
+.fmt .mini{position:relative;aspect-ratio:9/16;max-height:200px;margin:-4px -4px 12px;border-radius:12px;overflow:hidden;background:#000;cursor:pointer}
+.fmt .mini img{width:100%;height:100%;object-fit:cover;display:block;transition:.25s}.fmt .mini:hover img{transform:scale(1.04);filter:brightness(.8)}
+.fmt .mini i{position:absolute;left:8px;bottom:8px;font-style:normal;font-size:11px;font-weight:700;padding:5px 9px;border-radius:99px;background:rgba(0,0,0,.65);color:var(--oro2);border:1px solid var(--oroOsc)}
+.fmt .ideal{display:block;margin-top:8px;font-style:normal;font-size:11.5px;color:var(--oro)}
+.tpo{display:block;margin-top:6px;font-size:12px;font-weight:600;color:var(--hueso)}.tpo s{text-decoration:none;font-weight:400;color:var(--tenue);font-size:11px}
+.grupo{margin:18px 0 10px}.grupo:first-child{margin-top:0}.grupo b{font-family:var(--serif);font-size:18px;display:block}.grupo small{color:var(--tenue);font-size:12.5px}
+.opc{color:var(--tenue);letter-spacing:0;text-transform:none;font-family:var(--sans);font-weight:400}
+.item .pt.cancelado{background:transparent;border:1px solid var(--tenue)}
+.otro{margin-top:30px;border-top:1px solid var(--linea);padding-top:22px}.otro .formatos{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.otro .fmt .mini{max-height:150px}.otro .fmt small,.otro .fmt .ideal{display:none}
+.btn.chico{padding:7px 14px;font-size:13px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}.modal.on{display:flex}
+.modal .caja{position:relative;display:flex;gap:22px;align-items:center;background:var(--panel);border:1px solid var(--linea);border-radius:20px;padding:18px;max-width:720px;width:100%}
+.modal video{height:min(72vh,560px);aspect-ratio:9/16;border-radius:14px;background:#000;flex:none}
+.modal .info{display:flex;flex-direction:column;gap:8px}.modal .info b{font-family:var(--serif);font-size:22px}.modal .info p{color:var(--hueso2);font-size:14px;margin:0}
+.modal .cod{font-family:var(--ancha);font-weight:800;font-size:10px;letter-spacing:.2em;color:var(--oro)}
+.modal .x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--hueso2);font-size:18px;cursor:pointer}
+@media(max-width:640px){.modal .caja{flex-direction:column}.modal video{height:56vh}}
+.extra{display:none;gap:12px;flex-direction:column;margin-top:4px}.extra.on{display:flex}
+.extra label{font-size:12.5px;color:var(--hueso2)}.extra label small{color:var(--tenue)}
+.acc{display:flex;align-items:center;gap:16px;margin-top:28px}.acc small{color:var(--tenue)}
+.barra{height:6px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden;margin-top:14px;display:none}
+.barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--oroOsc),var(--oro2));transition:width .3s}
+/* trabajo */
+.pasos{display:flex;flex-direction:column;gap:12px;margin:24px 0;border:1px solid var(--linea);border-radius:16px;padding:20px;background:var(--panel)}
+.ps{display:flex;align-items:center;gap:12px;color:var(--tenue)}
+.ps i{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--tenue);flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px}
+.ps.ok{color:var(--hueso)}.ps.ok i{background:var(--oro);border-color:var(--oro);color:#1a1206}
+.ps.va{color:var(--oro2)}.ps.va i{border-color:var(--oro);border-top-color:transparent;animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.res{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:start}
+.res video{width:300px;max-height:540px;border-radius:16px;background:#000;border:1px solid var(--linea)}
+.datos{display:flex;flex-direction:column;gap:12px}.datos small{display:block;font-size:10px;color:var(--tenue);letter-spacing:.14em;text-transform:uppercase;font-family:var(--ancha);font-weight:700}
+.aviso{border:1px solid rgba(240,200,115,.4);background:rgba(240,200,115,.07);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--oro2)}
+.error{border-color:rgba(224,122,95,.45);background:rgba(224,122,95,.08);color:#F2B5A3}
+.vacio{color:var(--tenue);font-size:12.5px;padding:6px}
+.frases{display:flex;flex-direction:column;gap:6px;margin:18px 0;max-height:52vh;overflow:auto;border:1px solid var(--linea);border-radius:16px;padding:12px;background:var(--panel)}
+.fr{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.fr:hover{background:rgba(217,164,65,.05)}.fr input{margin-top:3px;accent-color:#D9A441;width:16px;height:16px;flex:none}
+.fr .t{font-family:ui-monospace,monospace;font-size:11px;color:var(--tenue);width:44px;flex:none;padding-top:2px}
+.fr.fuera .tx{color:var(--tenue);text-decoration:line-through}.fr .mo{display:block;font-size:11.5px;color:var(--oro2);margin-top:2px}
+.fr button{margin-left:auto;font-size:12px;color:var(--oro2);border:1px solid var(--linea);border-radius:99px;padding:2px 9px;flex:none}
+.chk{display:flex;gap:8px;align-items:center;margin-top:18px;font-size:13px;color:var(--hueso2)}.chk input{accent-color:#D9A441;width:16px;height:16px}
+.banda{border:1px solid rgba(224,122,95,.45);background:rgba(224,122,95,.08);color:#F2B5A3;border-radius:12px;padding:10px 14px;margin-bottom:18px;display:none}
+@media(max-width:800px){#app{grid-template-columns:1fr}aside{display:none}main{padding:24px}.res{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<section id="entrar">
+  <div class="caja">
+    <div class="marca"><img src="logo.svg" alt=""><div><span class="pre">Tu Editor</span><b>CONSCIENTE</b><span class="by">BY SINAPSIS</span></div></div>
+    <h1>Bienvenido</h1>
+    <p>Pegá la llave que te dimos al instalar tu ecosistema. Se guarda en esta computadora.</p>
+    <input class="campo" id="llave" type="password" placeholder="est_..." autocomplete="off">
+    <div class="err" id="errEntrar"></div>
+    <button class="btn oro" id="btnEntrar" style="width:100%;margin-top:8px">Entrar</button>
+  </div>
+</section>
+
+<div id="app">
+  <aside>
+    <div class="marca"><img src="logo.svg" alt=""><div><span class="pre">Tu Editor</span><b>CONSCIENTE</b><span class="by">BY SINAPSIS</span></div></div>
+    <button class="btn oro nuevo" id="btnNuevo">＋ Nuevo video</button>
+    <div class="bib"><h6 class="eyeb">Mis videos</h6><div id="lista"></div></div>
+    <div class="pie">
+      <a href="#" id="lnkEsc" class="instalar">⬇ Instalar en mi compu</a>
+      <span id="quien"></span><a href="#" id="salir">Salir</a></div>
+  </aside>
+
+  <main>
+    <!-- NUEVO -->
+    <section class="vista on" id="vNuevo">
+      <div class="banda" id="bandaLic"></div>
+      <span class="eyeb">Nuevo video</span>
+      <h2>Grabá. Subí. <em>Listo.</em></h2>
+      <p class="sub">Subí tu video tal cual lo grabaste, con retomas y silencios. Nosotros lo cortamos, le ponemos subtítulos y el formato que elijas.</p>
+
+      <h4 class="paso">1 · Tu video</h4>
+      <div class="drop" id="drop">
+        <div style="font-size:30px">🎬</div>
+        <b>Arrastrá tu video acá</b>
+        <small>o hacé clic para elegirlo · .mp4 o .mov · vertical u horizontal</small>
+      </div>
+      <input type="file" id="archivo" accept="video/*" hidden>
+
+      <h4 class="paso">2 · El estilo</h4>
+      <div id="formatos"></div>
+      <div class="extra" id="extra"></div>
+
+      <label class="chk"><input type="checkbox" id="chkRev" checked> Quiero revisar el corte antes de que aplique el formato <small style="color:var(--tenue)">(recomendado)</small></label>
+      <label class="chk"><input type="checkbox" id="chkAudio" checked> Mejorar el audio con IA <small style="color:var(--tenue)">(saca el ruido de fondo sin cambiar tu voz)</small></label>
+      <div class="acc">
+        <button class="btn oro" id="btnEditar" disabled>Editar mi video</button>
+        <small id="nota">Primero elegí tu video.</small>
+      </div>
+      <div class="barra" id="barra"><i></i></div>
+    </section>
+
+    <!-- TRABAJO -->
+    <section class="vista" id="vTrabajo">
+      <span class="eyeb" id="tEyeb">Editando</span>
+      <h2 id="tTit">Tu video</h2>
+      <p class="sub" id="tSub"></p>
+      <div id="tCuerpo"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const GRUPOS=[
+ {g:'rapido',tit:'Rápidos · sin imágenes',sub:'Subtítulos y título. Listos en un minuto.'},
+ {g:'ia',tit:'Con imágenes de IA',sub:'La IA lee lo que decís y elige las imágenes. Tardan más.'},
+];
+const FORMATOS=[
+ {cod:'basico',g:'rapido',min:1,tag:'BÁSICO',nom:'Básico',txt:'Subtítulos de reel con palabras en itálica y título dorado arriba.',ideal:'El video de todos los días',campo:'titulo'},
+ {cod:'cine',g:'rapido',min:1,tag:'CINE',nom:'Cine',txt:'Ventana de cine con tu frase fija arriba y subtítulos redondeados.',ideal:'Opiniones fuertes e historias',campo:'gancho'},
+ {cod:'cine-fotos',g:'ia',min:2,tag:'CINE + IMÁGENES',nom:'Cine con imágenes',txt:'La ventana de cine con imágenes que entran cuando las nombrás.',ideal:'Historias con imágenes',campo:'gancho'},
+ {cod:'explicador',g:'ia',min:3,tag:'EXPLICADOR',nom:'Explicador',txt:'Fondo claro, vos dentro de un celular y escenas que se arman mientras explicás.',ideal:'Tutoriales, métodos y herramientas'},
+ {cod:'basico-fotos',g:'ia',min:3,tag:'BÁSICO + FOTOS',nom:'Básico con fotos',txt:'Fotos a pantalla completa en los momentos clave, subtítulos de reel y título dorado.',ideal:'Contenido diario con más ritmo',campo:'titulo'},
+ {cod:'neon',g:'ia',min:4,tag:'TARJETAS DE LUZ',nom:'Tarjetas de luz',txt:'Imágenes con borde de neón que aparecen sobre tu cabeza cuando nombrás algo.',ideal:'Marca personal y espiritualidad'},
+ {cod:'paneles',g:'ia',min:5,tag:'PANELES',nom:'Paneles',txt:'Tu cámara entra en un marco y aparecen paneles tipo app, tarjetas en 3D y títulos animados.',ideal:'Anuncios, ventas y explicar algo'},
+ {cod:'puntos',g:'ia',min:7,tag:'ILUSTRACIÓN',nom:'Ilustración',txt:'Ilustraciones místicas de puntitos a pantalla completa, justo en la palabra.',ideal:'Historias y temas profundos'},
+];
+const tiempo=f=>f.min<=1?'⚡ ~1 min':`~${f.min} min`;
+let LL=localStorage.getItem('tec_llave')||'', st={formato:'basico',file:null,actual:null,timer:null};
+const H=()=>({Authorization:'Bearer '+LL});
+
+async function entrar(k){
+  const r=await fetch('/api/entrar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({llave:k})});
+  const j=await r.json(); if(!j.ok) throw new Error(j.error||'No pude entrar');
+  LL=k; localStorage.setItem('tec_llave',k); $('#quien').textContent='Hola, '+j.nombre;
+  if(!j.licencia){$('#bandaLic').style.display='block';$('#bandaLic').textContent='⚠ '+(j.licencia_motivo||'La licencia no está activa.')}
+  $('#entrar').style.display='none'; $('#app').style.display='grid'; cargar();
+}
+$('#btnEntrar').onclick=()=>entrar($('#llave').value.trim()).catch(e=>$('#errEntrar').textContent=e.message);
+$('#llave').onkeydown=e=>{if(e.key==='Enter')$('#btnEntrar').click()};
+$('#salir').onclick=e=>{e.preventDefault();localStorage.removeItem('tec_llave');location.reload()};
+// instalar como app: Chrome/Edge (Windows y Mac) usan el instalador del navegador; Safari en Mac, "Agregar al Dock"
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+let pedidoInstalar=null;
+const esMac=/Mac/i.test(navigator.platform||navigator.userAgent), esWin=/Win/i.test(navigator.platform||navigator.userAgent);
+const esSafari=/Safari/i.test(navigator.userAgent)&&!/Chrome|Chromium|Edg/i.test(navigator.userAgent);
+const yaInstalada=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(yaInstalada())$('#lnkEsc').style.display='none';
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedidoInstalar=e});
+addEventListener('appinstalled',()=>{$('#lnkEsc').style.display='none'});
+function ayudaInstalar(html){
+  let m=$('#modalInst');
+  if(!m){m=document.createElement('div');m.id='modalInst';m.className='modal';document.body.appendChild(m);m.onclick=e=>{if(e.target===m)m.classList.remove('on')}}
+  m.innerHTML=`<div class="caja" style="display:block;max-width:460px;padding:28px"><button class="x" onclick="this.closest('.modal').classList.remove('on')">✕</button>
+   <span class="eyeb">Instalar en mi compu</span>${html}</div>`;
+  m.classList.add('on');
+}
+$('#lnkEsc').onclick=async e=>{
+  e.preventDefault();
+  if(pedidoInstalar){pedidoInstalar.prompt();const r=await pedidoInstalar.userChoice;pedidoInstalar=null;if(r.outcome==='accepted')$('#lnkEsc').style.display='none';return}
+  const pasos=(t,l)=>`<h2 style="font-size:24px;margin:8px 0 14px">${t}</h2><ol style="padding-left:20px;display:flex;flex-direction:column;gap:8px;color:var(--hueso2)">${l.map(x=>`<li>${x}</li>`).join('')}</ol>`;
+  if(esMac&&esSafari)return ayudaInstalar(pasos('En tu Mac, con Safari',['Arriba, en el menú, tocá <b>Archivo</b>.','Elegí <b>Agregar al Dock…</b> y después <b>Agregar</b>.','Listo: Tu Editor Consciente queda en el Dock y en Aplicaciones, con su ícono.'])+
+    '<p style="color:var(--tenue);font-size:12.5px;margin-top:14px">Si no ves esa opción, actualizá tu Mac (necesita macOS Sonoma o más nuevo) o abrí la app con Google Chrome.</p>');
+  if(esMac)return ayudaInstalar(pasos('En tu Mac, con Chrome',['Arriba a la derecha tocá los <b>tres puntitos ⋮</b>.','Entrá en <b>Transmitir, guardar y compartir</b>.','Tocá <b>Instalar página como app…</b> y después <b>Instalar</b>.','Listo: queda en el Dock, en Launchpad y en Aplicaciones.']));
+  if(esWin)return ayudaInstalar(pasos('En tu compu con Windows',['Tocá el botón de abajo: baja un archivo chico.','Abrilo con doble clic (si Windows pregunta, tocá <b>Más información → Ejecutar de todas formas</b>).','Listo: aparece Tu Editor Consciente en el Escritorio y en el menú Inicio.'])+
+    '<a class="btn oro" href="/descargar/windows" style="display:block;text-align:center;text-decoration:none;margin-top:18px">⬇ Bajar el instalador</a>');
+  ayudaInstalar(pasos('Instalala desde el navegador',['Abrí esta página con Google Chrome o Microsoft Edge.','En la barra de dirección, tocá el ícono de <b>Instalar</b> (una pantallita con una flecha).']));
+};
+
+// formatos
+function tarjeta(f,sel){
+  return `<div role="button" tabindex="0" class="fmt ${sel===f.cod?'on':''}" data-c="${f.cod}">
+   <div class="mini" data-v="${f.cod}" title="Ver ejemplo"><img src="/muestras/${f.cod}.jpg" alt="" loading="lazy"><i>▶ Ver ejemplo</i></div>
+   <span class="cod">${f.tag}</span><b>${f.nom}</b><small>${f.txt}</small><em class="ideal">Ideal para: ${f.ideal}</em><span class="tpo">${tiempo(f)} <s>por cada 30 s de video</s></span></div>`;
+}
+function camposExtra(cod){
+  const f=FORMATOS.find(x=>x.cod===cod);
+  if(f.campo==='titulo')return`<h4 class="paso" style="margin-top:22px">3 · Tu título <small class="opc">(opcional)</small></h4>
+   <label>Título dorado arriba <small>— línea chica | línea grande, con UNA palabra en MAYÚSCULAS (sale en dorado). Si lo dejás vacío, lo escribe la IA.</small></label><input class="campo" id="fTit" placeholder="¿Seguís pagándole|a un EDITOR?">`;
+  if(f.campo==='gancho')return`<h4 class="paso" style="margin-top:22px">3 · Tu gancho <small class="opc">(opcional)</small></h4>
+   <label>Frase fija arriba <small>— en dos renglones separados con |. Si lo dejás vacío, la escribe la IA.</small></label><input class="campo" id="fTit" placeholder="Nadie te dice esto|sobre tu energía">`;
+  return`<p style="margin-top:18px;color:var(--tenue);font-size:13px">La IA lee lo que decís, elige las imágenes y arma las escenas. El título también lo escribe ella.</p>`;
+}
+function pintarFormatos(){
+  $('#formatos').innerHTML=GRUPOS.map(g=>`<div class="grupo"><b>${g.tit}</b><small>${g.sub}</small></div>
+   <div class="formatos">${FORMATOS.filter(f=>f.g===g.g).map(f=>tarjeta(f,st.formato)).join('')}</div>`).join('');
+  document.querySelectorAll('#formatos .fmt').forEach(b=>b.onclick=()=>{st.formato=b.dataset.c;pintarFormatos()});
+  document.querySelectorAll('#formatos .fmt .mini').forEach(m=>m.onclick=e=>{e.stopPropagation();verEjemplo(m.dataset.v)});
+  const ex=$('#extra'); ex.className='extra on'; ex.innerHTML=camposExtra(st.formato);
+}
+function verEjemplo(cod){
+  const f=FORMATOS.find(x=>x.cod===cod); let m=$('#modalEj');
+  if(!m){m=document.createElement('div');m.id='modalEj';m.className='modal';document.body.appendChild(m);
+    m.onclick=e=>{if(e.target===m)cerrarEj()};document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarEj()})}
+  m.innerHTML=`<div class="caja"><button class="x" onclick="cerrarEj()">✕</button>
+   <video src="/muestras/${cod}.mp4" poster="/muestras/${cod}.jpg" autoplay loop playsinline controls></video>
+   <div class="info"><span class="cod">${f.tag}</span><b>${f.nom}</b><p>${f.txt}</p><em class="ideal">Ideal para: ${f.ideal}</em>
+   <span class="tpo">${tiempo(f)} <s>por cada 30 s de video</s></span><button class="btn" onclick="st.formato='${cod}';pintarFormatos();cerrarEj()">Usar este estilo</button></div></div>`;
+  m.classList.add('on');
+}
+function cerrarEj(){const m=$('#modalEj');if(m){m.classList.remove('on');m.innerHTML=''}}
+pintarFormatos();
+
+// archivo
+const drop=$('#drop');
+drop.onclick=()=>$('#archivo').click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('sobre')};
+drop.ondragleave=()=>drop.classList.remove('sobre');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('sobre');if(e.dataTransfer.files[0])elegir(e.dataTransfer.files[0])};
+$('#archivo').onchange=e=>e.target.files[0]&&elegir(e.target.files[0]);
+function elegir(f){
+  if(!/\.(mp4|mov|m4v|webm)$/i.test(f.name)){alert('Elegí un video .mp4 o .mov');return}
+  st.file=f; const url=URL.createObjectURL(f);
+  drop.className='drop lleno'; drop.innerHTML=`<video src="${url}" muted></video><div><b>${f.name}</b><small>${(f.size/1048576).toFixed(0)} MB · clic para cambiarlo</small></div>`;
+  $('#btnEditar').disabled=false; $('#nota').textContent='Tarda unos minutos por cada minuto de video. Podés cerrar la app: sigue trabajando.';
+}
+
+// subir
+$('#btnEditar').onclick=()=>{
+  if(!st.file)return;
+  const q=new URLSearchParams({formato:st.formato,nombre:st.file.name,titulo:($('#fTit')||{}).value||'',cta:($('#fCta')||{}).value||'',revisar:$('#chkRev').checked?'1':'0',audio:$('#chkAudio').checked?'1':'0'});
+  const x=new XMLHttpRequest(); x.open('POST','/api/subir?'+q); x.setRequestHeader('Authorization','Bearer '+LL);
+  $('#barra').style.display='block'; $('#btnEditar').disabled=true;
+  x.upload.onprogress=e=>{if(e.lengthComputable){const p=e.loaded/e.total*100;$('#barra i').style.width=p+'%';$('#nota').textContent='Subiendo… '+p.toFixed(0)+'%'}};
+  x.onload=()=>{$('#barra').style.display='none';$('#barra i').style.width=0;
+    let j={};try{j=JSON.parse(x.responseText)}catch(e){}
+    if(x.status!==200){$('#btnEditar').disabled=false;$('#nota').textContent=j.error||'No se pudo subir. Probá de nuevo.';return}
+    reiniciar(); cargar().then(()=>abrir(j.id));};
+  x.onerror=()=>{$('#btnEditar').disabled=false;$('#nota').textContent='Se cortó la conexión. Probá de nuevo.'};
+  x.send(st.file);
+};
+function reiniciar(){st.file=null;drop.className='drop';drop.innerHTML='<div style="font-size:30px">🎬</div><b>Arrastrá tu video acá</b><small>o hacé clic para elegirlo · .mp4 o .mov · vertical u horizontal</small>';$('#btnEditar').disabled=true;$('#nota').textContent='Primero elegí tu video.';$('#archivo').value=''}
+$('#btnNuevo').onclick=()=>{st.actual=null;clearTimeout(st.timer);mostrar('vNuevo');pintarLista()};
+
+// lista
+let LISTA=[];
+async function cargar(){
+  const r=await fetch('/api/trabajos',{headers:H()}); if(r.status===401){localStorage.removeItem('tec_llave');location.reload();return}
+  LISTA=await r.json(); pintarLista();
+  const a=st.actual&&LISTA.find(x=>x.id===st.actual);
+  if(a&&a.estado!==st.mostrado&&['trabajando','en cola'].includes(st.mostrado))abrir(st.actual);
+}
+function pintarLista(){
+  $('#lista').innerHTML=LISTA.length?LISTA.map(t=>`<div class="item ${st.actual===t.id?'act':''}" data-id="${t.id}"><i class="pt ${t.estado.replace(' ','')}"></i><div style="min-width:0"><span>${esc(t.nombre)}</span><small>${t.formato_nombre} · ${etiqueta(t)}</small></div></div>`).join(''):'<div class="vacio">Todavía no editaste ninguno.</div>';
+  document.querySelectorAll('.item').forEach(i=>i.onclick=()=>abrir(i.dataset.id));
+}
+const etiqueta=t=>t.estado==='revisar'?'te espera: revisá el corte':t.estado==='listo'?'listo':t.estado==='error'?'con problema':t.estado==='en cola'?'en espera':t.estado==='cancelado'?'cancelado':'editando…';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function mostrar(v){document.querySelectorAll('.vista').forEach(x=>x.classList.toggle('on',x.id===v))}
+
+// trabajo
+async function abrir(id){
+  st.actual=id; clearTimeout(st.timer); mostrar('vTrabajo');
+  let t; try{const r=await fetch('/api/trabajos/'+id,{headers:H()}); if(!r.ok)throw 0; t=await r.json()}catch(e){if(st.actual===id)st.timer=setTimeout(()=>abrir(id),5000);return}
+  if(st.actual!==id)return; st.mostrado=t.estado;
+  const i=LISTA.findIndex(x=>x.id===id); if(i>=0)LISTA[i]=t; pintarLista();
+  $('#tTit').innerHTML=esc(t.nombre.replace(/\.[^.]+$/,''));
+  if(t.estado==='listo'){
+    $('#tEyeb').textContent='Listo · '+t.formato_nombre; $('#tSub').textContent='Miralo y descargalo. Si querés probar otro estilo, elegilo abajo: no hace falta subirlo de nuevo.';
+    const src=`/api/trabajos/${id}/video?k=${encodeURIComponent(LL)}`;
+    $('#tCuerpo').innerHTML=`${t.aviso?`<div class="aviso" style="margin-bottom:16px">⚠ ${esc(t.aviso)}</div>`:''}<div class="res"><video src="${src}" controls playsinline></video>
+     <div class="datos"><div><small>Formato</small>${t.formato_nombre}</div><div><small>Duración</small>${t.duracion?t.duracion+' s':'—'}</div>
+     ${t.seg_maquina?`<div><small>Tiempo de edición</small>${t.seg_maquina>=60?Math.floor(t.seg_maquina/60)+' min '+(t.seg_maquina%60)+' s':t.seg_maquina+' s'}${t.audio_ia&&t.seg_audio!=null?` <small style="display:inline;color:var(--tenue)">(audio IA: ${t.seg_audio} s)</small>`:''}</div>`:''}
+     ${t.titulo?`<div><small>Texto</small>${esc(t.titulo)}</div>`:''}
+     <a class="btn oro" href="${src}&bajar=1" style="text-align:center;text-decoration:none">⬇ Descargar video</a>
+     <button class="btn" id="btnBorrar">Borrar de la lista</button></div></div>
+     <div class="otro"><h4 class="paso" style="margin-top:0">Probar otro estilo con este mismo video</h4>
+      <div class="formatos" id="otroFmt">${FORMATOS.filter(f=>f.cod!==t.formato).map(f=>tarjeta(f,st.otro)).join('')}</div>
+      <div class="extra on" id="otroExtra"></div>
+      <div class="acc"><button class="btn oro" id="btnOtro" disabled>Editar con este estilo</button><small id="notaOtro">Elegí un estilo.</small></div></div>`;
+    st.otro=null;
+    const pintaOtro=()=>{document.querySelectorAll('#otroFmt .fmt').forEach(b=>b.classList.toggle('on',b.dataset.c===st.otro));
+      $('#otroExtra').innerHTML=st.otro?camposExtra(st.otro):'';$('#btnOtro').disabled=!st.otro;
+      if(st.otro)$('#notaOtro').textContent='Usa el mismo corte que ya aprobaste.'};
+    document.querySelectorAll('#otroFmt .fmt').forEach(b=>b.onclick=()=>{st.otro=b.dataset.c;pintaOtro()});
+    document.querySelectorAll('#otroFmt .mini').forEach(m=>m.onclick=e=>{e.stopPropagation();verEjemplo(m.dataset.v)});
+    $('#btnOtro').onclick=async()=>{$('#btnOtro').disabled=true;
+      const r=await fetch(`/api/trabajos/${id}/otro-estilo`,{method:'POST',headers:{...H(),'Content-Type':'application/json'},
+        body:JSON.stringify({formato:st.otro,titulo:($('#otroExtra #fTit')||{}).value||''})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok){$('#notaOtro').textContent=j.error||'No se pudo. Probá de nuevo.';$('#btnOtro').disabled=false;return}
+      await cargar();abrir(j.id)};
+    $('#btnBorrar').onclick=async()=>{if(!confirm('¿Borrar este video del servidor?'))return;await fetch(`/api/trabajos/${id}/borrar`,{method:'POST',headers:H()});st.actual=null;await cargar();mostrar('vNuevo')};
+    return;
+  }
+  if(t.estado==='revisar'){
+    $('#tEyeb').textContent='Revisá el corte · '+t.formato_nombre;
+    $('#tSub').textContent='Estas son las frases de tu video. Las tildadas quedan; destildá las que sobren (retomas, repeticiones, lo que no querés). Tocá ▶ para escucharla.';
+    const fr=await (await fetch(`/api/trabajos/${id}/frases`,{headers:H()})).json();
+    const src=`/api/trabajos/${id}/crudo?k=${encodeURIComponent(LL)}`;
+    $('#tCuerpo').innerHTML=`<video id="oir" src="${src}" preload="metadata" style="display:none"></video><div class="frases">`+fr.map(x=>`<label class="fr ${x.estado==='QUEDA'?'':'fuera'}"><input type="checkbox" data-i="${x.i}" ${x.estado==='QUEDA'?'checked':''}><span class="t">${x.a.toFixed(1)}s</span><span class="tx">${esc(x.txt)}${x.motivo?`<span class="mo">${esc(x.motivo)}</span>`:''}</span><button type="button" data-a="${x.a}" data-b="${x.b}">▶</button></label>`).join('')+`</div>
+     <div class="acc"><button class="btn oro" id="btnAprobar">Aprobar y seguir</button><small id="cuenta"></small><button class="btn chico" id="btnCancelar" style="margin-left:auto">Cancelar este video</button></div>`;
+    $('#btnCancelar').onclick=()=>cancelar(id);
+    const cuenta=()=>{const c=[...document.querySelectorAll('.fr input')];$('#cuenta').textContent=`Quedan ${c.filter(x=>x.checked).length} de ${c.length} frases.`};cuenta();
+    document.querySelectorAll('.fr input').forEach(c=>c.onchange=()=>{c.closest('.fr').classList.toggle('fuera',!c.checked);cuenta()});
+    const oir=$('#oir');let fin=0;oir.ontimeupdate=()=>{if(oir.currentTime>=fin)oir.pause()};
+    document.querySelectorAll('.fr button').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();fin=+b.dataset.b+0.15;oir.currentTime=Math.max(0,+b.dataset.a-0.1);oir.play()});
+    $('#btnAprobar').onclick=async()=>{$('#btnAprobar').disabled=true;const quedan=[...document.querySelectorAll('.fr input')].filter(x=>x.checked).map(x=>+x.dataset.i);
+      await fetch(`/api/trabajos/${id}/aprobar`,{method:'POST',headers:{...H(),'Content-Type':'application/json'},body:JSON.stringify({quedan})});oir.pause();cargar();abrir(id)};
+    return;
+  }
+  if(t.estado==='cancelado'){
+    $('#tEyeb').textContent='Cancelado'; $('#tSub').textContent='Este video se frenó antes de terminar.';
+    $('#tCuerpo').innerHTML=`<button class="btn" id="btnBorrar">Borrar de la lista</button>`;
+    $('#btnBorrar').onclick=async()=>{await fetch(`/api/trabajos/${id}/borrar`,{method:'POST',headers:H()});st.actual=null;await cargar();mostrar('vNuevo')};
+    return;
+  }
+  if(t.estado==='error'){
+    $('#tEyeb').textContent='Hubo un problema'; $('#tSub').textContent='';
+    $('#tCuerpo').innerHTML=`<div class="aviso error">${esc(t.error||'No se pudo terminar.')} Probá subirlo de nuevo; si vuelve a pasar, avisanos.</div>`; return;
+  }
+  $('#tEyeb').textContent=t.estado==='en cola'?'En espera':'Editando · '+t.formato_nombre;
+  $('#tSub').textContent=t.estado==='en cola'?(t.posicion>1?`Hay ${t.posicion-1} video(s) antes que el tuyo. Arranca solo.`:'Arranca en un momento.'):'Podés cerrar la app: el video se sigue editando y lo encontrás acá.';
+  $('#tCuerpo').innerHTML='<div class="pasos">'+t.pasos.map((p,k)=>`<div class="ps ${k<t.paso||t.estado==='listo'?'ok':k===t.paso&&t.estado==='trabajando'?'va':''}"><i>${k<t.paso?'✓':''}</i>${p}</div>`).join('')+'</div><button class="btn chico" id="btnCancelar">Cancelar este video</button>';
+  $('#btnCancelar').onclick=()=>cancelar(id);
+  st.timer=setTimeout(()=>abrir(id),4000);
+}
+async function cancelar(id){
+  if(!confirm('¿Frenar este video? Lo que ya se hizo se pierde.'))return;
+  const b=$('#btnCancelar'); if(b){b.disabled=true;b.textContent='Cancelando…'}
+  await fetch(`/api/trabajos/${id}/cancelar`,{method:'POST',headers:H()});
+  setTimeout(async()=>{await cargar();abrir(id)},1500);
+}
+setInterval(()=>{if(LL&&$('#app').style.display==='grid')cargar()},15000);
+
+if(LL) entrar(LL).catch(()=>{localStorage.removeItem('tec_llave')});
+</script>
+</body>
+</html>

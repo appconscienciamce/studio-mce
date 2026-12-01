@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512" aria-label="Tu Editor Consciente">
+  <defs>
+    <linearGradient id="oro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7DC9A"/><stop offset=".5" stop-color="#D9A441"/><stop offset="1" stop-color="#8A6420"/></linearGradient>
+    <filter id="neon" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.6"/></filter>
+    <filter id="neon2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1"/></filter>
+  </defs>
+  <!-- capa de resplandor ancha (como el cerebro) -->
+  <g filter="url(#neon)" opacity=".6" fill="none" stroke="#D9A441" stroke-width="3.2">
+    <path d="M6 50C20 27 36 20 50 20C64 20 80 27 94 50C80 73 64 80 50 80C36 80 20 73 6 50Z"/>
+    <circle cx="50" cy="50" r="18"/>
+  </g>
+  <!-- capa de resplandor fina -->
+  <g filter="url(#neon2)" opacity=".8" fill="none" stroke="#F0C873" stroke-width="1.6">
+    <path d="M6 50C20 27 36 20 50 20C64 20 80 27 94 50C80 73 64 80 50 80C36 80 20 73 6 50Z"/>
+    <circle cx="50" cy="50" r="18"/>
+  </g>
+  <!-- trazo nítido -->
+  <g fill="rgba(217,164,65,.05)" stroke="url(#oro)" stroke-width="2.2" stroke-linejoin="round">
+    <path d="M6 50C20 27 36 20 50 20C64 20 80 27 94 50C80 73 64 80 50 80C36 80 20 73 6 50Z"/>
+    <circle cx="50" cy="50" r="18"/>
+  </g>
+  <!-- surcos dentro del iris, como los pliegues del cerebro -->
+  <g fill="none" stroke="url(#oro)" stroke-width="1.5" stroke-linecap="round" opacity=".85">
+    <path d="M38 44C42 41 44 46 41 49"/>
+    <path d="M62 44C58 41 56 46 59 49"/>
+    <path d="M40 58C44 55 47 59 45 63"/>
+    <path d="M60 58C56 55 53 59 55 63"/>
+  </g>
+  <!-- conexiones punteadas hacia la pupila -->
+  <g stroke="#F0C873" stroke-width="1" fill="none" opacity=".9" stroke-dasharray="2 2.2">
+    <path d="M41 43L50 50L59 43M45 62L50 50L55 62"/>
+  </g>
+  <!-- pestañas de luz -->
+  <g stroke="url(#oro)" stroke-width="1.8" stroke-linecap="round" opacity=".85">
+    <path d="M50 13V7"/><path d="M33 16L30 11"/><path d="M67 16L70 11"/><path d="M19 24L15 20"/><path d="M81 24L85 20"/>
+  </g>
+  <!-- nodos luminosos -->
+  <g>
+    <circle cx="41" cy="43" r="5" fill="#F0C873" opacity=".25"/><circle cx="41" cy="43" r="2.3" fill="#FFF1CC"/>
+    <circle cx="59" cy="43" r="5" fill="#F0C873" opacity=".25"/><circle cx="59" cy="43" r="2.3" fill="#FFF1CC"/>
+    <circle cx="45" cy="62" r="5" fill="#F0C873" opacity=".25"/><circle cx="45" cy="62" r="2.3" fill="#FFF1CC"/>
+    <circle cx="55" cy="62" r="5" fill="#F0C873" opacity=".25"/><circle cx="55" cy="62" r="2.3" fill="#FFF1CC"/>
+  </g>
+  <!-- pupila -->
+  <circle cx="50" cy="50" r="7" fill="#F0C873" opacity=".3" filter="url(#neon2)"/>
+  <circle cx="50" cy="50" r="3.6" fill="#FFF1CC"/>
+</svg>

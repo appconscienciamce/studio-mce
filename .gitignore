@@ -1,0 +1,17 @@
+.env
+*.env
+secretos/
+llaves.json
+licencias.json
+firma.key
+*.key
+apimart.txt
+config.json
+__pycache__/
+*.pyc
+node_modules/
+.venv/
+trabajos/
+*.mp4
+*.mov
+*.wav

@@ -1,0 +1,30 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>SINAPSIS · opciones de tipografía</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700;1,800&family=Cormorant+Garamond:wght@500;600;700&family=Bodoni+Moda:wght@500;600&family=Marcellus+SC&family=Italiana&family=DM+Serif+Display:ital@0;1&family=Montserrat:wght@200;300;800&family=Cinzel+Decorative:wght@400;700&display=swap" rel="stylesheet">
+<script src="logo.js"></script>
+<style>
+body{margin:0;background:linear-gradient(180deg,#140F0A,#0B0907);color:#EDE6D8;font-family:Montserrat,sans-serif;padding:40px}
+h1{font:800 13px Montserrat;letter-spacing:.4em;color:#D9A441;margin:0 0 6px}
+p{color:#B9B2A4;margin:0 0 28px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.op{border:1px solid rgba(217,164,65,.25);border-radius:18px;padding:26px 16px 20px;text-align:center;background:linear-gradient(160deg,rgba(38,29,18,.75),rgba(16,12,9,.88));display:flex;flex-direction:column;align-items:center;gap:10px}
+.num{align-self:flex-start;font:800 12px Montserrat;color:#1a1206;background:#D9A441;border-radius:50%;width:26px;height:26px;display:grid;place-items:center}
+.w{background:linear-gradient(180deg,#F7DC9A,#D9A441);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1}
+.sub{font:600 9px Montserrat;letter-spacing:.34em;color:#8a826f;text-transform:uppercase}
+.n{font-size:11px;color:#7C766B;margin-top:6px}
+</style></head><body>
+<h1>SINAPSIS · OPCIONES DE TIPOGRAFÍA</h1><p>Decime el número que más te guste (o dos para mezclar).</p>
+<div class="grid" id="g"></div>
+<script>
+const ops=[
+ ['Sinapsis',"italic 800 40px 'Playfair Display'",'0','Playfair itálica (igual a tus clases)'],
+ ['SINAPSIS',"700 30px 'Playfair Display'",'.12em','Playfair mayúsculas'],
+ ['SINAPSIS',"600 32px 'Cormorant Garamond'",'.28em','Cormorant elegante'],
+ ['SINAPSIS',"500 30px 'Bodoni Moda'",'.18em','Bodoni de revista'],
+ ['Sinapsis',"34px 'Marcellus SC'",'.14em','Marcellus clásica'],
+ ['SINAPSIS',"34px 'Italiana'",'.26em','Italiana fina'],
+ ['Sinapsis',"italic 40px 'DM Serif Display'",'0','DM Serif itálica'],
+ ['SINAPSIS',"200 28px Montserrat",'.45em','Montserrat fina y aireada'],
+];
+document.getElementById('g').innerHTML=ops.map((o,i)=>`<div class="op"><div class="num">${i+1}</div>${logoSinapsis(70,true)}
+ <div class="w" style="font:${o[1]};letter-spacing:${o[2]};padding-left:${o[2]}">${o[0]}</div><div class="sub">Centro de creadores</div><div class="n">${o[3]}</div></div>`).join('');
+</script></body></html>

@@ -1,0 +1,7 @@
+{"creador": "Alex Morales (@alexdmoraless)", "estado": "PROPUESTA (2026-11-13): Alex todavia no eligio entre dorado, indigo y fuego; se usa dorado mientras tanto",
+ "concepto": "Luz y sombra: la dualidad de su pelo blanco/negro. Creador consciente, místico pero profesional.",
+ "colores": {"negro": "#0B0B0D", "hueso": "#EDE6D8", "dorado": "#D9A441", "dorado_luz": "#F2C879", "sombra_calida": "#2A1F14"},
+ "regla": "90% negro + hueso; dorado SOLO en la palabra clave, botones, bordes de tarjetas (10%).",
+ "tipografias": {"titulo_mistico": "serifa elegante (Instrument Serif / DM Serif Display / Cinzel según pieza)",
+                 "impacto": "sans gruesa (Anton / Montserrat Black)", "subtitulos": "Inter + Nunito Black (formato Santiago)"},
+ "imagenes": "cinematográficas oscuras con luz dorada/fuego (como su reel 'despertar'); nada de violeta (es de la competencia)."}

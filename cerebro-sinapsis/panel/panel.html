@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Sinapsis</title>
+<link rel="icon" href="/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --negro:#0D0A08;--negro2:#130F0B;--panel:#17120D;--panel2:#1E1811;--linea:#3A2E1C;
+  --hueso:#EDE6D8;--hueso2:#B9B2A4;--tenue:#7C766B;--oro:#D9A441;--oro2:#F0C873;--oxido:#B5523B;--verde:#7FA36B;
+  --r:16px;--serif:'Playfair Display',Georgia,serif;--sans:'Poppins',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--negro);color:var(--hueso);font-family:var(--sans);font-size:15px;line-height:1.5}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--oro2)}
+.oculto{display:none!important}
+h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0}
+.tenue{color:var(--tenue)} .chico{font-size:13px}
+
+/* entrada */
+#entrar{min-height:100vh;display:grid;place-items:center;padding:16px}
+.caja-entrar{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--linea);border-radius:var(--r);padding:32px 24px;text-align:center}
+.caja-entrar img{width:64px;height:64px}
+.caja-entrar h1{font-size:26px;margin:12px 0 4px;letter-spacing:.04em}
+
+/* estructura */
+header{position:sticky;top:0;z-index:5;background:var(--negro);border-bottom:1px solid var(--linea)}
+.barra{max-width:1180px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.barra img{width:34px;height:34px}
+.barra .nombre{font-family:var(--serif);font-size:20px;letter-spacing:.06em}
+.barra .marca{color:var(--hueso2);font-size:13px}
+.barra .der{margin-left:auto;display:flex;align-items:center;gap:10px}
+nav{max-width:1180px;margin:0 auto;padding:0 8px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 12px;color:var(--hueso2);cursor:pointer;white-space:nowrap}
+nav button.activo{color:var(--oro2);border-bottom-color:var(--oro)}
+.globo{display:inline-block;min-width:18px;padding:0 6px;margin-left:4px;border-radius:9px;background:var(--oxido);color:#fff;font-size:11px;line-height:18px;text-align:center}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 96px}
+section>h2{font-size:24px;margin:4px 0 4px}
+section>p.sub{margin:0 0 18px;color:var(--hueso2)}
+
+/* piezas generales */
+.tarjeta{background:var(--panel);border:1px solid var(--linea);border-radius:var(--r);padding:16px}
+.grilla{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.boton{border:1px solid var(--oro);background:transparent;color:var(--oro2);padding:9px 16px;border-radius:999px;cursor:pointer}
+.boton:hover{background:rgba(217,164,65,.1)}
+.boton.lleno{background:var(--oro);color:var(--negro);font-weight:600}
+.boton.lleno:hover{background:var(--oro2)}
+.boton.peligro{border-color:var(--oxido);color:#E89A86}
+.boton:disabled{opacity:.45;cursor:default}
+.fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.etiqueta{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;border:1px solid var(--linea);color:var(--hueso2)}
+.etiqueta.bien{border-color:#4E6B41;color:#A9C99A}.etiqueta.mal{border-color:#6E3426;color:#E89A86}.etiqueta.oro{border-color:var(--oro);color:var(--oro2)}
+.vacio{padding:28px;text-align:center;color:var(--tenue);border:1px dashed var(--linea);border-radius:var(--r)}
+input[type=text],input[type=password],input[type=number],select{width:100%;background:var(--negro2);border:1px solid var(--linea);border-radius:10px;padding:10px 12px;outline:none}
+input:focus,select:focus{border-color:var(--oro)}
+label{display:block;font-size:13px;color:var(--hueso2);margin:12px 0 4px}
+
+/* inicio */
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-top:12px}
+.kpi{background:var(--negro2);border:1px solid var(--linea);border-radius:12px;padding:12px}
+.kpi .v{font-family:var(--serif);font-size:24px;color:var(--hueso)}
+.kpi .l{font-size:12px;color:var(--tenue)}
+.medidor{height:6px;background:var(--linea);border-radius:3px;margin-top:8px;overflow:hidden}
+.medidor i{display:block;height:100%;background:var(--oro)}
+.salida{white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--negro2);border:1px solid var(--linea);border-radius:12px;padding:14px;max-height:420px;overflow:auto;color:var(--hueso2)}
+
+/* piezas */
+.pieza{padding:0;overflow:hidden;position:relative;cursor:pointer;transition:border-color .15s}
+.pieza.elegida{border-color:var(--oro);box-shadow:0 0 0 1px var(--oro)}
+.pieza .medio{aspect-ratio:9/12;background:#000;display:grid;place-items:center;overflow:hidden}
+.pieza .medio img,.pieza .medio video{width:100%;height:100%;object-fit:cover}
+.pieza .info{padding:10px 12px}
+.pieza .nom{font-size:13px;word-break:break-all}
+.pieza .marca-sel{position:absolute;top:10px;left:10px;width:24px;height:24px;border-radius:50%;border:2px solid var(--hueso);background:rgba(0,0,0,.4)}
+.pieza.elegida .marca-sel{background:var(--oro);border-color:var(--oro)}
+.pieza.anunciada{cursor:default}
+.barra-accion{position:fixed;left:0;right:0;bottom:0;background:var(--panel2);border-top:1px solid var(--linea);padding:12px 16px;z-index:6}
+.barra-accion .in{max-width:1180px;margin:0 auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+/* listas */
+.lista{list-style:none;margin:0;padding:0}
+.lista li{padding:10px 0;border-bottom:1px solid var(--linea);font-size:14px;color:var(--hueso2)}
+.lista li:last-child{border-bottom:0}
+.dos{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:7px 0;border-bottom:1px solid var(--linea);vertical-align:top}
+td:first-child{color:var(--tenue);width:48%;padding-right:12px}
+
+/* modal */
+.velo{position:fixed;inset:0;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:16px;z-index:20}
+.modal{width:100%;max-width:560px;max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--linea);border-radius:var(--r);padding:22px}
+.modal h3{font-size:20px;margin-bottom:8px}
+.aviso{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--oro);padding:10px 18px;border-radius:999px;z-index:30;font-size:14px}
+@media (max-width:600px){.barra .marca{display:none} main{padding-top:14px}}
+</style>
+</head>
+<body>
+
+<div id="entrar" class="oculto">
+  <form class="caja-entrar" id="form-entrar">
+    <img src="/logo.svg" alt="">
+    <h1>SINAPSIS</h1>
+    <p class="tenue chico" style="margin:0 0 18px">Tu panel</p>
+    <input type="password" id="clave" placeholder="Contraseña" autocomplete="current-password" required>
+    <p id="error-entrar" class="chico" style="color:#E89A86;min-height:20px"></p>
+    <button class="boton lleno" style="width:100%">Entrar</button>
+  </form>
+</div>
+
+<div id="app" class="oculto">
+  <header>
+    <div class="barra">
+      <img src="/logo.svg" alt="">
+      <span class="nombre">SINAPSIS</span>
+      <span class="marca" id="marca"></span>
+      <div class="der"><span class="tenue chico" id="version"></span><button class="boton" id="salir">Salir</button></div>
+    </div>
+    <nav id="nav"></nav>
+  </header>
+  <main id="main"></main>
+</div>
+
+<div id="velo" class="velo oculto"><div class="modal" id="modal"></div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const usd = n => n == null ? "—" : "USD " + Number(n).toLocaleString("es-AR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+let E = null, pestana = "inicio", elegidas = new Set();
+
+async function api(ruta, datos) {
+  const op = datos === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json", "X-Sinapsis": "1"}, body: JSON.stringify(datos)};
+  const r = await fetch(ruta, op);
+  if (r.status === 401) { mostrarEntrar(); throw new Error("sesion"); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || j.salida || "No se pudo");
+  return j;
+}
+function avisar(t) { const d = document.createElement("div"); d.className = "aviso"; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 3500); }
+function modal(html) { $("#modal").innerHTML = html; $("#velo").classList.remove("oculto"); }
+function cerrarModal() { $("#velo").classList.add("oculto"); }
+$("#velo").addEventListener("click", e => { if (e.target.id === "velo") cerrarModal(); });
+
+function mostrarEntrar() { $("#app").classList.add("oculto"); $("#entrar").classList.remove("oculto"); $("#clave").focus(); }
+$("#form-entrar").addEventListener("submit", async e => {
+  e.preventDefault(); $("#error-entrar").textContent = "";
+  try { await api("/api/entrar", {clave: $("#clave").value}); $("#clave").value = ""; arrancar(); }
+  catch (err) { if (err.message !== "sesion") $("#error-entrar").textContent = err.message; }
+});
+$("#salir").addEventListener("click", async () => { await api("/api/salir", {}).catch(() => {}); mostrarEntrar(); });
+
+async function arrancar() {
+  try { E = await api("/api/estado"); } catch { return; }
+  $("#entrar").classList.add("oculto"); $("#app").classList.remove("oculto");
+  $("#marca").textContent = E.marca; $("#version").textContent = "v" + E.version;
+  pintarNav(); pintar();
+}
+async function refrescar() { E = await api("/api/estado"); pintarNav(); pintar(); }
+
+function pestanas() {
+  const p = [["inicio", "Inicio"], ["piezas", "Piezas"]];
+  if (E.modulos.anuncios) p.push(["propuestas", "Propuestas"], ["actividad", "Actividad"], ["reglas", "Reglas"], ["conectar", "Conectar Meta"]);
+  return p;
+}
+function pintarNav() {
+  $("#nav").innerHTML = pestanas().map(([id, t]) => {
+    const n = id === "propuestas" && E.propuestas?.length ? `<span class="globo">${E.propuestas.length}</span>` : "";
+    return `<button data-p="${id}" class="${id === pestana ? "activo" : ""}">${t}${n}</button>`;
+  }).join("");
+  $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { pestana = b.dataset.p; pintarNav(); pintar(); });
+}
+function pintar() { ({inicio, piezas, propuestas, actividad, reglas, conectar})[pestana](); }
+
+/* ---------- INICIO ---------- */
+function inicio() {
+  const sinAnunciar = E.piezas.filter(p => !p.anuncio).length;
+  let h = `<section><h2>Cómo va todo</h2><p class="sub">Hoy ${esc(E.hoy)}</p>
+    <div class="kpis">
+      <div class="kpi"><div class="v">${E.piezas.length}</div><div class="l">piezas editadas</div></div>
+      <div class="kpi"><div class="v">${sinAnunciar}</div><div class="l">sin anunciar</div></div>`;
+  if (E.modulos.anuncios) h += `<div class="kpi"><div class="v">${E.propuestas.length}</div><div class="l">esperan tu sí</div></div>
+      <div class="kpi"><div class="v">${E.conexion.conectado ? "Sí" : "No"}</div><div class="l">Meta conectado</div></div>`;
+  h += `</div>`;
+  if (!E.modulos.anuncios) { $("#main").innerHTML = h + `</section>`; return; }
+  if (!E.conexion.conectado) h += `<div class="tarjeta" style="margin-top:16px"><h3>Falta conectar Meta</h3><p class="tenue">Sin eso el piloto no puede ver ni cargar anuncios.</p><button class="boton lleno" onclick="pestana='conectar';pintarNav();pintar()">Conectar Meta</button></div>`;
+  h += `<h2 style="margin-top:28px">Anuncios</h2><p class="sub">Los números se actualizan cada 15 minutos.</p><div id="numeros" class="grilla"><div class="vacio">Cargando números…</div></div>
+    <div class="tarjeta" style="margin-top:18px"><h3>Revisar ahora</h3>
+      <p class="tenue chico">El piloto mira tus anuncios contra tus reglas. "Ver qué haría" no toca nada. "Aplicar" pausa lo que tus reglas permiten y deja las subidas de presupuesto como propuesta.</p>
+      <div class="fila"><button class="boton" id="rev-sim">Ver qué haría</button><button class="boton lleno" id="rev-apl">Aplicar</button></div>
+      <div id="rev-out" style="margin-top:12px"></div></div></section>`;
+  $("#main").innerHTML = h;
+  $("#rev-sim").onclick = () => trabajo("/api/revisar", {aplicar: false}, "#rev-out");
+  $("#rev-apl").onclick = () => confirmar("Aplicar la revisión", "Va a pausar lo que tus reglas permiten pausar y anotar propuestas. Las subidas de presupuesto siempre esperan tu sí.", "Aplicar", () => trabajo("/api/revisar", {aplicar: true}, "#rev-out"));
+  if (E.conexion.conectado) cargarNumeros();
+  else $("#numeros").innerHTML = `<div class="vacio">Conectá Meta para ver los números.</div>`;
+}
+async function cargarNumeros() {
+  try {
+    const {filas} = await api("/api/numeros");
+    if (!$("#numeros")) return;
+    $("#numeros").innerHTML = filas.length ? filas.map(f => f.error
+      ? `<div class="tarjeta"><h3>${esc(f.nombre)}</h3><p class="chico" style="color:#E89A86">${esc(f.error)}</p></div>`
+      : `<div class="tarjeta"><div class="fila" style="justify-content:space-between"><h3>${esc(f.nombre)}</h3><span class="etiqueta">${esc(f.objetivo || "")}</span></div>
+          <div class="kpis">
+            <div class="kpi"><div class="v">${usd(f.gasto_hoy)}</div><div class="l">gasto de hoy${f.techo ? " · techo " + usd(f.techo) : ""}</div>${f.techo ? `<div class="medidor"><i style="width:${Math.min(100, f.gasto_hoy / f.techo * 100)}%"></i></div>` : ""}</div>
+            <div class="kpi"><div class="v">${usd(f.gasto_7d)}</div><div class="l">gasto 7 días</div></div>
+            <div class="kpi"><div class="v">${f.eventos_7d}</div><div class="l">${esc(f.evento)} en 7 días</div></div>
+            <div class="kpi"><div class="v" style="color:${f.costo_evento == null ? "var(--hueso)" : (f.costo_maximo && f.costo_evento > f.costo_maximo ? "#E89A86" : "#A9C99A")}">${usd(f.costo_evento)}</div><div class="l">costo por ${esc(f.evento)}${f.costo_maximo ? " · máx " + usd(f.costo_maximo) : ""}</div></div>
+          </div></div>`).join("") : `<div class="vacio">Todavía no hay reglas. Armalas en Claude con /configurar-anuncios.</div>`;
+  } catch (e) { if (e.message !== "sesion" && $("#numeros")) $("#numeros").innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+
+/* ---------- PIEZAS ---------- */
+function piezas() {
+  const ps = E.piezas;
+  let h = `<section><h2>Piezas</h2><p class="sub">Lo que dejó listo el editor (carpeta editados/). Elegí las que quieras anunciar.</p>`;
+  if (!ps.length) { $("#main").innerHTML = h + `<div class="vacio">Todavía no hay piezas editadas. Editá un video con /editar en Claude.</div></section>`; return; }
+  h += `<div class="grilla">` + ps.map(p => {
+    const src = "/pieza/" + encodeURIComponent(p.nombre);
+    const medio = p.tipo === "video" ? `<video src="${src}#t=0.5" muted preload="metadata" playsinline></video>` : `<img src="${src}" alt="" loading="lazy">`;
+    const est = p.anuncio ? `<span class="etiqueta ${p.anuncio.estado === "ACTIVE" ? "bien" : "oro"}">anunciada · ${p.anuncio.estado === "ACTIVE" ? "prendida" : "en pausa"}</span>` : `<span class="etiqueta">sin anunciar</span>`;
+    return `<div class="tarjeta pieza ${p.anuncio ? "anunciada" : ""} ${elegidas.has(p.nombre) ? "elegida" : ""}" data-n="${esc(p.nombre)}">
+      ${p.anuncio || !E.modulos.anuncios ? "" : `<span class="marca-sel"></span>`}
+      <div class="medio">${medio}</div>
+      <div class="info"><div class="nom">${esc(p.nombre)}</div><div class="fila" style="margin-top:6px">${est}<span class="tenue chico">${esc(p.peso)} · ${esc(p.fecha)}</span></div></div></div>`;
+  }).join("") + `</div></section>`;
+  if (E.modulos.anuncios) h += `<div class="barra-accion ${elegidas.size ? "" : "oculto"}" id="barra-anunciar"><div class="in"><span><b id="n-elegidas">${elegidas.size}</b> elegida(s)</span><button class="boton" id="limpiar">Quitar selección</button><button class="boton lleno" id="anunciar" style="margin-left:auto">Anunciar</button></div></div>`;
+  $("#main").innerHTML = h;
+  if (!E.modulos.anuncios) return;
+  document.querySelectorAll(".pieza:not(.anunciada)").forEach(c => c.onclick = () => {
+    const n = c.dataset.n; elegidas.has(n) ? elegidas.delete(n) : elegidas.add(n);
+    c.classList.toggle("elegida"); $("#n-elegidas").textContent = elegidas.size;
+    $("#barra-anunciar").classList.toggle("oculto", !elegidas.size);
+  });
+  $("#limpiar").onclick = () => { elegidas.clear(); piezas(); };
+  $("#anunciar").onclick = abrirAnunciar;
+}
+function abrirAnunciar() {
+  if (!E.conexion.conectado) return avisar("Primero conectá Meta.");
+  if (!E.reglas.length) return avisar("Primero armá las reglas con /configurar-anuncios en Claude.");
+  modal(`<h3>Anunciar ${elegidas.size} pieza(s)</h3>
+    <p class="tenue chico">Cada pieza entra como un conjunto con un anuncio en la campaña de pruebas de ese producto, con el presupuesto de tus reglas.</p>
+    <label>¿Para qué producto?</label><select id="m-regla">${E.reglas.map(r => `<option value="${esc(r.nombre)}">${esc(r.nombre)} · ${esc(r.objetivo || r.modelo || "")}</option>`).join("")}</select>
+    <div class="fila" style="margin-top:16px"><button class="boton lleno" id="m-ver">Ver qué entra</button><button class="boton" onclick="cerrarModal()">Cancelar</button></div>
+    <div id="m-out" style="margin-top:14px"></div><div id="m-confirmar" class="fila oculto" style="margin-top:12px">
+      <button class="boton lleno" id="m-pausa">Cargar en pausa</button><button class="boton" id="m-prender">Cargar y prender</button></div>`);
+  const datos = () => ({piezas: [...elegidas], regla: $("#m-regla").value});
+  $("#m-ver").onclick = async () => { await trabajo("/api/anunciar", {...datos(), aplicar: false}, "#m-out"); $("#m-confirmar").classList.remove("oculto"); };
+  $("#m-pausa").onclick = async () => { $("#m-confirmar").classList.add("oculto"); await trabajo("/api/anunciar", {...datos(), aplicar: true}, "#m-out"); elegidas.clear(); refrescar(); };
+  $("#m-prender").onclick = () => { $("#m-confirmar").classList.add("oculto"); $("#m-out").insertAdjacentHTML("beforeend", `<p class="chico" style="color:var(--oro2)">Prendido = empieza a gastar hoy con el presupuesto de tus reglas.</p><button class="boton lleno" id="m-si">Sí, cargar y prender</button>`);
+    $("#m-si").onclick = async () => { $("#m-si").remove(); await trabajo("/api/anunciar", {...datos(), aplicar: true, prender: true}, "#m-out"); elegidas.clear(); refrescar(); }; };
+}
+
+/* ---------- PROPUESTAS ---------- */
+function propuestas() {
+  const ps = E.propuestas;
+  let h = `<section><h2>Propuestas</h2><p class="sub">Lo que el piloto quiere hacer y espera tu sí. Subir presupuesto lo decidís siempre vos.</p>`;
+  h += ps.length ? `<div class="grilla">` + ps.map(p => `<div class="tarjeta">
+      <div class="fila" style="justify-content:space-between"><span class="etiqueta ${p.tipo === "escalar" ? "bien" : "mal"}">${p.tipo === "escalar" ? "escalar" : "pausar"}</span><span class="tenue chico">${esc(p.fecha)}</span></div>
+      <p>${esc(p.texto)}</p>${p.tipo === "escalar" ? `<p class="chico">Presupuesto diario: <b>${usd(p.de)} → ${usd(p.a)}</b></p>` : ""}
+      <div class="fila"><button class="boton lleno" data-ap="${p.n}">Aprobar</button><button class="boton peligro" data-re="${p.n}">Rechazar</button></div></div>`).join("") + `</div>`
+    : `<div class="vacio">No hay nada esperando tu sí.</div>`;
+  $("#main").innerHTML = h + `</section>`;
+  document.querySelectorAll("[data-ap]").forEach(b => b.onclick = () => {
+    const p = ps.find(x => x.n == b.dataset.ap);
+    confirmar("Aprobar", p.tipo === "escalar" ? `Sube el presupuesto diario de ${usd(p.de)} a ${usd(p.a)}.` : "Pausa ese conjunto.", "Aprobar", async () => {
+      try { await api("/api/aprobar", {n: p.n}); avisar("Hecho."); } catch (e) { avisar(e.message); } refrescar(); });
+  });
+  document.querySelectorAll("[data-re]").forEach(b => b.onclick = async () => { try { await api("/api/rechazar", {n: +b.dataset.re}); avisar("Descartada."); } catch (e) { avisar(e.message); } refrescar(); });
+}
+
+/* ---------- ACTIVIDAD ---------- */
+function actividad() {
+  const li = xs => xs.length ? `<ul class="lista">${xs.map(x => `<li>${esc(x.replace(/^- /, ""))}</li>`).join("")}</ul>` : `<div class="vacio">Nada todavía.</div>`;
+  $("#main").innerHTML = `<section><h2>Actividad</h2><p class="sub">Todo lo que hizo el piloto y lo que aprendió.</p>
+    <div class="dos">
+      <div class="tarjeta"><h3>Qué hizo</h3>${li(E.registro)}</div>
+      <div class="tarjeta"><h3>Qué aprendió</h3><p class="tenue chico">Qué piezas funcionaron y cuáles no. El editor lo lee antes de editar.</p>${li(E.aprendizajes)}</div>
+      <div class="tarjeta"><h3>Ventas fuera de la web</h3><p class="tenue chico">Si vendés por llamada o chat, anotalas acá: el piloto las usa para calcular el costo real por venta.</p>
+        <label>Producto</label><select id="v-regla">${E.reglas.map(r => `<option>${esc(r.nombre)}</option>`).join("")}</select>
+        <label>Monto en USD</label><input type="number" id="v-monto" min="0" step="0.01">
+        <label>Nota (opcional)</label><input type="text" id="v-nota" placeholder="ej. llamada del martes">
+        <div style="margin-top:12px"><button class="boton lleno" id="v-ok">Anotar venta</button></div>
+        <div style="margin-top:14px">${li(E.ventas)}</div></div>
+    </div></section>`;
+  $("#v-ok").onclick = async () => {
+    if (!E.reglas.length) return avisar("Primero armá las reglas.");
+    try { await api("/api/venta", {regla: $("#v-regla").value, monto: $("#v-monto").value, nota: $("#v-nota").value}); avisar("Venta anotada."); refrescar(); } catch (e) { avisar(e.message); }
+  };
+}
+
+/* ---------- REGLAS ---------- */
+const NOMBRES = {objetivo: "Objetivo", objetivo_meta: "Objetivo en Meta", modelo: "Tipo de negocio", evento: "Qué se mide", precio_usd: "Precio (USD)", ticket_promedio_usd: "Ticket promedio (USD)", comisiones_pct: "Comisiones (%)", cierre_pct: "Cierre (%)", campana: "Campaña", presupuesto_conjunto_usd: "Presupuesto por creativo (USD/día)", conjuntos_nuevos_por_dia: "Creativos nuevos por día", paises: "Países", costo_maximo_evento_usd: "Costo máximo por evento (USD)", pausar_sin_evento_horas: "Pausar sin resultados (horas)", pausar_sin_evento_gasto_usd: "Pausar sin resultados (USD gastados)", pausar_solo: "Pausa sola", escalar_eventos_minimos: "Escalar con (resultados)", escalar_ventana_dias: "En (días)", escalar_subida_pct: "Subida (%)", techo_diario_usd: "Techo diario (USD)", freno_semanal: "Freno semanal (× ticket)"};
+function reglas() {
+  $("#main").innerHTML = `<section><h2>Reglas</h2><p class="sub">Cómo decide el piloto. Se cambian conversando en Claude con /configurar-anuncios.</p>
+    ${E.reglas.length ? `<div class="dos">` + E.reglas.map(r => `<div class="tarjeta"><h3>${esc(r.nombre)}</h3><table>${Object.entries(NOMBRES).filter(([k]) => r[k] != null && r[k] !== "").map(([k, t]) => `<tr><td>${t}</td><td>${esc(r[k])}${k === "costo_maximo_evento_usd" && r._calculado ? ' <span class="tenue chico">(calculado)</span>' : ""}</td></tr>`).join("")}<tr><td>Subir presupuesto</td><td>siempre con tu sí</td></tr></table></div>`).join("") + `</div>`
+      : `<div class="vacio">Todavía no hay reglas. Abrí Claude y escribí /configurar-anuncios.</div>`}</section>`;
+}
+
+/* ---------- CONECTAR ---------- */
+function conectar() {
+  const c = E.conexion;
+  $("#main").innerHTML = `<section><h2>Conectar Meta</h2><p class="sub">Un solo token alcanza para todas tus cuentas. Paso a paso en la guía <b>04-conectar-meta</b> (en Claude: "guiame para conectar Meta"). El token queda solo en tu servidor.</p>
+    <div class="dos"><div class="tarjeta">
+      <h3>${c.conectado ? "Conectado" : "Paso 1 · Pegá tu token"}</h3>
+      <p class="tenue chico">Dejá vacío lo que no quieras cambiar.</p>
+      <label>Token del usuario del sistema</label><input type="password" id="c-token" placeholder="${c.conectado ? "•••••• (guardado)" : ""}" autocomplete="off">
+      <input type="hidden" id="c-cuenta"><input type="hidden" id="c-pagina"><input type="hidden" id="c-pixel"><input type="hidden" id="c-instagram">
+      <label>Telegram: token del bot (opcional)</label><input type="password" id="c-telegram_token" placeholder="${c.telegram ? "•••••• (guardado)" : ""}" autocomplete="off">
+      <label>Telegram: número de chat (opcional)</label><input type="text" id="c-telegram_chat">
+      <div class="fila" style="margin-top:16px"><button class="boton lleno" id="c-ok">Guardar y comprobar</button>${c.conectado ? `<button class="boton" id="c-probar">Solo comprobar</button>` : ""}</div>
+    </div><div class="tarjeta"><h3>Comprobación</h3><div id="c-out"><p class="tenue chico">Al guardar, el panel prueba el token, busca todas tus cuentas y revisa la cuenta, el medio de pago, el píxel y la página de cada producto.</p></div></div></div>
+    ${c.conectado ? `<h2 style="margin-top:28px">Paso 2 · Qué cuenta usa cada producto</h2><p class="sub">Elegí de la lista: son las cuentas, píxeles y páginas que ve tu token${E.activos && E.activos.fecha ? " (buscadas el " + esc(E.activos.fecha.replace("T", " ")) + ")" : ""}. <button class="boton" id="c-buscar" style="padding:4px 12px;margin-left:6px">Volver a buscar</button></p>
+      <div id="c-cuentas" class="dos"></div>
+      <h2 style="margin-top:28px">Tus cuentas en Meta</h2><div id="c-lista"></div>` : ""}</section>`;
+  if (c.conectado) pintarCuentas();
+  const pinta = ch => $("#c-out").innerHTML = `<ul class="lista">${ch.map(x => `<li><span class="etiqueta ${x.ok ? "bien" : "mal"}">${x.ok ? "OK" : "falta"}</span> ${esc(x.texto)}</li>`).join("")}</ul>`;
+  $("#c-ok").onclick = async () => {
+    const d = {}; ["token", "cuenta", "pagina", "pixel", "instagram", "telegram_token", "telegram_chat"].forEach(k => d[k] = $("#c-" + k).value.trim());
+    $("#c-out").innerHTML = `<p class="tenue">Comprobando…</p>`;
+    try { const r = await api("/api/conectar", d); E = await api("/api/estado"); pintarNav(); conectar(); pinta(r.chequeo); } catch (e) { $("#c-out").innerHTML = `<p style="color:#E89A86">${esc(e.message)}</p>`; }
+  };
+  if ($("#c-buscar")) $("#c-buscar").onclick = async () => { $("#c-lista").innerHTML = `<p class="tenue">Buscando en Meta…</p>`; try { E.activos = (await api("/api/descubrir", {})).activos; pintarCuentas(); avisar("Cuentas actualizadas"); } catch (e) { $("#c-lista").innerHTML = `<p style="color:#E89A86">${esc(e.message)}</p>`; } };
+  if ($("#c-probar")) $("#c-probar").onclick = async () => { $("#c-out").innerHTML = `<p class="tenue">Comprobando…</p>`; try { pinta((await api("/api/comprobar", {})).chequeo); } catch (e) { $("#c-out").innerHTML = esc(e.message); } };
+}
+
+function pintarCuentas() {
+  const A = E.activos || {cuentas: [], paginas: []};
+  if (!A.cuentas.length) { $("#c-cuentas").innerHTML = `<div class="vacio">Todavía no busqué tus cuentas. Tocá "Volver a buscar".</div>`; $("#c-lista").innerHTML = ""; return; }
+  const opc = (lista, sel, vacio) => `<option value="">${vacio}</option>` + lista.map(x => `<option value="${esc(x.id)}" ${x.id === sel ? "selected" : ""}>${esc(x.txt)}</option>`).join("");
+  const pixDe = cu => { const c = A.cuentas.find(x => x.id === cu); return c ? c.pixeles.map(p => ({id: p.id, txt: `${p.nombre} · último evento ${p.ultimo || "nunca"}`})) : []; };
+  const cuentas = A.cuentas.map(c => ({id: c.id, txt: `${c.nombre} (${c.moneda})${c.activa ? "" : " · NO activa"}`}));
+  const paginas = A.paginas.map(p => ({id: p.id, txt: p.nombre + (p.instagram_usuario ? " · @" + p.instagram_usuario : "")}));
+  $("#c-cuentas").innerHTML = E.reglas.length ? E.reglas.map(r => `<div class="tarjeta" data-r="${esc(r.id)}"><h3>${esc(r.nombre)}</h3>
+      <label>Cuenta publicitaria</label><select data-k="cuenta">${opc(cuentas, r.cuenta, "Elegí la cuenta…")}</select>
+      <label>Píxel</label><select data-k="pixel">${opc(pixDe(r.cuenta), r.pixel, r.cuenta ? "Elegí el píxel…" : "Primero elegí la cuenta")}</select>
+      <label>Página (y su Instagram)</label><select data-k="pagina">${opc(paginas, r.pagina, "Elegí la página…")}</select>
+      <div class="fila" style="margin-top:14px"><button class="boton lleno" data-guardar>Guardar</button><span class="tenue chico" data-out></span></div></div>`).join("")
+    : `<div class="vacio">Todavía no hay productos con reglas. Armalos en Claude con /configurar-anuncios.</div>`;
+  document.querySelectorAll("#c-cuentas [data-r]").forEach(t => {
+    const sel = k => t.querySelector(`[data-k=${k}]`);
+    sel("cuenta").onchange = () => { sel("pixel").innerHTML = opc(pixDe(sel("cuenta").value), "", "Elegí el píxel…"); };
+    t.querySelector("[data-guardar]").onclick = async () => {
+      const pag = A.paginas.find(p => p.id === sel("pagina").value);
+      const d = {regla: t.dataset.r, cuenta: sel("cuenta").value, pixel: sel("pixel").value, pagina: sel("pagina").value, instagram: pag && pag.instagram || ""};
+      const out = t.querySelector("[data-out]"); out.textContent = "Guardando…";
+      try { await api("/api/asignar", d); E = await api("/api/estado"); out.textContent = "Guardado."; avisar("Listo: " + t.querySelector("h3").textContent); } catch (e) { out.textContent = e.message; }
+    };
+  });
+  $("#c-lista").innerHTML = `<div class="dos">${A.cuentas.map(c => `<div class="tarjeta"><h3>${esc(c.nombre)}</h3><p class="tenue chico">${esc(c.id)} · ${esc(c.moneda)}${c.activa ? "" : " · NO activa"}</p>
+      <ul class="lista">${c.pixeles.length ? c.pixeles.map(p => `<li>Píxel <b>${esc(p.nombre)}</b> <span class="tenue chico">${esc(p.id)} · último evento ${esc(p.ultimo || "nunca")}</span></li>`).join("") : `<li class="tenue">Sin píxeles</li>`}</ul></div>`).join("")}
+    ${A.paginas.map(p => `<div class="tarjeta"><h3>${esc(p.nombre)}</h3><p class="tenue chico">Página ${esc(p.id)}${p.instagram_usuario ? " · Instagram @" + esc(p.instagram_usuario) : " · sin Instagram vinculado"}</p></div>`).join("")}</div>`;
+}
+
+/* ---------- utilidades ---------- */
+async function trabajo(ruta, datos, dondeSel) {
+  const donde = $(dondeSel);
+  donde.innerHTML = `<div class="salida">Trabajando… (puede tardar si hay videos que subir)</div>`;
+  try {
+    const {trabajo: id} = await api(ruta, datos);
+    for (;;) {
+      await new Promise(r => setTimeout(r, 2000));
+      const t = await api("/api/trabajo/" + id);
+      if (t.estado !== "corriendo") { donde.innerHTML = `<div class="salida" style="${t.estado === "error" ? "border-color:#6E3426" : ""}">${esc(t.salida || "Listo.")}</div>`; return t; }
+    }
+  } catch (e) { if (e.message !== "sesion") donde.innerHTML = `<div class="salida" style="border-color:#6E3426">${esc(e.message)}</div>`; }
+}
+function confirmar(titulo, texto, boton, fn) {
+  modal(`<h3>${esc(titulo)}</h3><p class="tenue">${esc(texto)}</p><div class="fila" style="margin-top:16px"><button class="boton lleno" id="cf-si">${esc(boton)}</button><button class="boton" onclick="cerrarModal()">Cancelar</button></div>`);
+  $("#cf-si").onclick = () => { cerrarModal(); fn(); };
+}
+
+arrancar();
+</script>
+</body>
+</html>

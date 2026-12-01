@@ -1,0 +1,7 @@
+.mcp.json
+crudos/*
+!crudos/.gitkeep
+editados/*
+!editados/.gitkeep
+estudio/
+.sinapsis/

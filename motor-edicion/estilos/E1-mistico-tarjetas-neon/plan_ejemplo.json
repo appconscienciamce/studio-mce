@@ -1,0 +1,15 @@
+{"inicio": 1.30, "fin": 71.42, "subs": "santiago", "y_subs": 1260, "salida": "final_v4_9x16.mp4",
+ "cortes": [[33.80, 36.10], [41.95, 43.10], [45.07, 45.78], [62.33, 63.93], [67.55, 68.74]],
+ "claves": ["claude", "imágenes", "egipto", "iniciaci", "hecho", "espiritualidad", "conciencia", "pirámides", "tanga"],
+ "medianas": [[4.7, 7.0], [12.0, 13.6], [26.7, 30.5], [38.2, 40.4], [68.7, 71.5]],
+ "blancas": [[40.6, 43.95]],
+ "sfx_extra": [["pop-loud", 43.1, 0.14]],
+ "tarjetas": [
+  {"img": "01-ia-cosmos.png", "de": 13.5, "a": 17.6, "cx": 540, "abajo": 540, "w": 350, "sfx": "pop-bell", "vol": 0.16},
+  {"img": "02-egipto.png", "de": 23.3, "a": 26.75, "cx": 320, "abajo": 540, "w": 340, "sfx": "whoosh", "vol": 0.18},
+  {"img": "03-recorrido.png", "de": 26.75, "a": 30.4, "cx": 760, "abajo": 540, "w": 340},
+  {"img": "04-iniciacion.png", "de": 31.0, "a": 33.75, "cx": 540, "abajo": 540, "w": 350, "sfx": "intro-rev", "vol": 0.16},
+  {"img": "06-conciencia.png", "de": 52.0, "a": 57.5, "cx": 820, "abajo": 930, "w": 340, "sfx": "crystal-bell", "vol": 0.16},
+  {"img": "07-piramides-noche.png", "de": 58.1, "a": 61.3, "cx": 260, "abajo": 1000, "w": 340, "sfx": "whoosh", "vol": 0.18},
+  {"censura": true, "de": 61.7, "a": 67.5, "cx": 820, "abajo": 930, "w": 340, "sfx": "glitch", "vol": 0.22}
+ ]}
