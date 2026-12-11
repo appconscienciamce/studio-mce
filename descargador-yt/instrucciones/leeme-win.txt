@@ -1,0 +1,56 @@
+DESCARGADOR YT · CÓMO INSTALARLO EN WINDOWS
+===========================================
+
+Baja videos, audio (MP3) y portadas de YouTube, Instagram, TikTok y Pinterest,
+y transcribe audios a texto. Todo pasa en tu compu: no se sube nada a internet.
+
+Necesitás Windows 10 u 11 de 64 bits. No hace falta instalar nada más.
+
+
+INSTALAR
+--------
+1. Antes de descomprimir: clic derecho sobre el .zip > Propiedades. Abajo de todo,
+   si aparece la casilla "Desbloquear", marcala y tocá Aceptar.
+   (Así Windows no te frena cada vez. Si no aparece, seguí igual.)
+
+2. Clic derecho sobre el .zip > "Extraer todo..." > elegí dónde (por ejemplo,
+   Documentos) > Extraer.
+   Importante: no lo abras desde adentro del .zip, tiene que estar descomprimido.
+
+3. Entrá a la carpeta "Descargador YT" y abrí "Descargador YT.exe".
+
+4. Si aparece "Windows protegió tu PC": tocá "Más información" y después
+   "Ejecutar de todos modos". Pasa solo la primera vez: la app no está firmada
+   por Microsoft, pero es segura.
+
+5. Para tenerlo a mano: clic derecho sobre "Descargador YT.exe" >
+   (en Windows 11: "Mostrar más opciones") > Enviar a > Escritorio (crear acceso directo).
+   No muevas el .exe solo: tiene que quedar siempre junto a la carpeta "app".
+
+Si el antivirus lo bloquea: abrí Seguridad de Windows > Protección contra virus
+y amenazas > Historial de protección, buscá el aviso de "Descargador YT" y
+tocá "Permitir".
+
+Si la app se abre en el navegador en vez de en su propia ventana: a tu Windows
+le falta el componente WebView2 de Microsoft. Funciona igual. Si querés la
+ventana propia, buscá en Google "WebView2 Runtime", instalalo desde la página de
+Microsoft y abrí la app de nuevo. En el modo navegador, para cerrar la app usá
+"Apagar el descargador" abajo de todo.
+
+
+USARLO
+------
+- Pegá uno o varios links, elegí Video, Audio o Portada y tocá Descargar.
+- Los archivos quedan en Descargas > YT Descargas (lo podés cambiar con "Cambiar").
+- Transcribir: la primera vez baja el motor de transcripción (550 MB, una sola
+  vez). En Windows usa el procesador, así que tarda un poco más que en una Mac.
+- Si algo que antes bajaba bien ahora da error, tocá "Actualizar" abajo de todo.
+- Si YouTube o Instagram piden iniciar sesión, elegí abajo de todo el navegador
+  donde tenés tu cuenta abierta. En Windows el que mejor funciona es Firefox.
+
+
+DESINSTALAR
+-----------
+Borrá la carpeta "Descargador YT". Si querés borrar también sus datos (el motor
+de transcripción y la configuración), escribí %APPDATA% en la barra de
+direcciones del Explorador y borrá la carpeta "Descargador YT".

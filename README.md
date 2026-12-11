@@ -24,6 +24,7 @@ en su propio servidor.
 | [`skills-claude/`](skills-claude/) | Skills de Claude Code para elegir y aplicar formatos de edición | Claude Code |
 | [`landing/`](landing/) | Landing del ecosistema (versión corta `index.html` y larga `larga.html`) | Estático |
 | [`maqueta-app-estudio/`](maqueta-app-estudio/) | Maqueta navegable (sin backend) del flujo completo de la app: marca → subir → corte → terminado → Órbita | Estático |
+| [`descargador-yt/`](descargador-yt/) | **Descargador YT**: app de escritorio que baja videos, audio y portadas de YouTube, Instagram, TikTok y Pinterest, y transcribe audios a texto con whisper. Incluye los scripts para armar las versiones de Mac (chip Apple e Intel) y Windows | PC del usuario (Mac 12+ o Windows 10/11) |
 
 ## Cómo encaja todo (el embudo)
 

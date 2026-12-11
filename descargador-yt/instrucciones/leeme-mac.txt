@@ -1,0 +1,50 @@
+DESCARGADOR YT · CÓMO INSTALARLO EN MAC
+=======================================
+
+Baja videos, audio (MP3) y portadas de YouTube, Instagram, TikTok y Pinterest,
+y transcribe audios a texto. Todo pasa en tu Mac: no se sube nada a internet.
+
+Necesitás macOS 12 (Monterey) o más nuevo.
+Esta versión es para Mac con __ARCH__.
+(Para saber cuál tenés: menú Apple  > Acerca de esta Mac. Si dice "Chip Apple M…"
+es chip Apple; si dice "Procesador … Intel" es Intel.)
+
+
+INSTALAR
+--------
+1. Arrastrá "Descargador YT" a la carpeta Aplicaciones.
+
+2. Abrilo con doble clic. La primera vez la Mac te va a avisar que no puede
+   verificar la app. Es normal: no está en la App Store. Tocá "Listo" (u "OK").
+
+3. Abrí Configuración del Sistema > Privacidad y seguridad. Bajá hasta el final:
+   vas a ver un aviso sobre "Descargador YT". Tocá "Abrir igualmente" y
+   confirmá con tu contraseña o Touch ID.
+   (En macOS 12, 13 o 14 también sirve: clic derecho sobre la app > Abrir > Abrir.)
+
+4. Listo. Desde ahora se abre normal, con doble clic.
+
+Si la Mac dice que la app "está dañada" o no aparece "Abrir igualmente":
+abrí la app Terminal, pegá esta línea y apretá Enter:
+
+    xattr -cr "/Applications/Descargador YT.app"
+
+Después abrila de nuevo con doble clic.
+
+
+USARLO
+------
+- Pegá uno o varios links, elegí Video, Audio o Portada y tocá Descargar.
+- Los archivos quedan en Descargas > YT Descargas (lo podés cambiar con "Cambiar").
+- Transcribir: la primera vez baja el motor de transcripción (550 MB, una sola vez).
+- Si algo que antes bajaba bien ahora da error, tocá "Actualizar" abajo de todo.
+- Si YouTube o Instagram piden iniciar sesión, elegí abajo de todo el navegador
+  donde tenés tu cuenta abierta. La primera vez la Mac pide permiso: tocá
+  "Permitir siempre".
+
+
+DESINSTALAR
+-----------
+Borrá "Descargador YT" de Aplicaciones. Si querés borrar también sus datos
+(el motor de transcripción y la configuración), borrá esta carpeta:
+~/Library/Application Support/Descargador YT
