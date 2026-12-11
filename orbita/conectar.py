@@ -80,6 +80,21 @@ def conectar(archivo, tok=None):
         pags, url = [], "me/accounts"
         j = graph(url, fields="id,name,access_token,instagram_business_account{id,username}", limit=100, access_token=larga)
         pags += j.get("data", [])
+        # páginas concedidas que me/accounts no devuelve (p. ej. páginas de un portfolio comercial): pedirlas una por una
+        try:
+            dbg = graph("debug_token", input_token=larga, access_token=ENV["META_APP_ID"] + "|" + ENV["META_APP_SECRET"])["data"]
+            ids = set()
+            for g in dbg.get("granular_scopes", []):
+                if g.get("scope") in ("pages_show_list", "pages_manage_posts", "pages_read_engagement"):
+                    ids.update(g.get("target_ids") or [])
+            ya = {x["id"] for x in pags}
+            for pid in ids - ya:
+                try:
+                    pags.append(graph(pid, fields="id,name,access_token,instagram_business_account{id,username}", access_token=larga))
+                except RuntimeError:
+                    pass
+        except (RuntimeError, KeyError):
+            pass
     except RuntimeError as e:
         salir({"ok": False, "motivo": f"Meta no aceptó el token: {e}"})
     h = pb()

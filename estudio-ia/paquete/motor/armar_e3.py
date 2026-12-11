@@ -6,7 +6,10 @@ Requiere Node.js 22+ (npx) ademas de lo del Estudio. La primera vez baja HyperFr
 plan_e3.json  (TODOS los tiempos en segundos del CORTE, igual que recepcion/palabras_bruto.json)
 {
   "marca": {"acento": "#D9A441", "acento_luz": "#F2C879", "fondo": "#2a1f14", "negro": "#0B0B0D", "texto": "#EDE6D8",
-            "nombre": "TU NOMBRE", "cierre": "Seguime para mas contenido"},
+            "nombre": "TU NOMBRE | @tuusuario", "cierre": "Seguime para mas contenido",
+            "fondo_claro": false,        # true si graba contra pared clara: titulos en tarjeta beige y letras con contorno
+            "tipografia_titulos": "Playfair Display", "tipografia_texto": "Inter"},   # cualquier letra de Google Fonts
+            # "nombre" con " | " -> el @ va en una segunda linea de la placa final
   "marcos": [[6.1, 12.7]],         # el presentador se achica a una tarjeta y abre lugar a un panel (lista/linea/comparacion/formula)
   "claves": ["identidad"],         # palabras de los subtitulos que van en color de acento
   "correcciones": {"ejenplo": "Ejemplo"},   # como escribio mal el transcriptor -> como va
@@ -24,6 +27,8 @@ plan_e3.json  (TODOS los tiempos en segundos del CORTE, igual que recepcion/pala
     {"tipo": "foto", "de": 0.1, "a": 2.9, "img": "imagenes/persona.png", "etiqueta": "Dra. Ejemplo", "x": 1360, "y": 250},   # donde APUNTA
     {"tipo": "letras", "de": 36.2, "a": 38.1, "texto": "TDAH", "detras": true, "y": 40},       # letras gigantes DETRAS de la cabeza
     {"tipo": "dato", "de": 0.2, "a": 6.0, "numero": 13600, "desde": 140, "abajo": "SEGUIDORES", "detras": true},
+    {"tipo": "ventana", "de": 20.0, "a": 24.0, "video": "clips/playa.mp4", "desde": 3.0, "x": 60, "y": 980, "ancho": 460, "alto": 300},
+       # video chico SIN sonido sobre la presentadora (esquinas redondeadas, borde de marca, entra con rebote). x/y: donde NO tape la cara
     {"tipo": "placa_final", "de": 83.9, "a": 86.9}
   ],
   "musica": "musica-1.mp3", "volumen": 0.34, "subida": 63.0
@@ -63,13 +68,28 @@ m = plan.get("marca", {})
 NEGRO, TXT = m.get("negro", "#0B0B0D"), m.get("texto", "#EDE6D8")
 AC, AC2, FONDO = m.get("acento", "#D9A441"), m.get("acento_luz", "#F2C879"), m.get("fondo", "#2a1f14")
 AC_OSC = m.get("acento_oscuro", "#8a5f1e")
+CLARO = bool(m.get("fondo_claro"))
+# (Blanca 2026-11-30) tipografias propias de la marca (nombres de Google Fonts)
+F_TIT = m.get("tipografia_titulos") or "Playfair Display"
+F_TXT = m.get("tipografia_texto") or "Inter"
+def fuentes(t):
+    return t.replace("'Playfair Display'", f"'{F_TIT}'").replace("font-family:Inter", f"font-family:'{F_TXT}'")
+_extra = [f for f in {F_TIT, F_TXT} if f not in ("Playfair Display", "Inter")]
+FUENTES_EXTRA = "".join(f'\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={f.replace(" ", "+")}&display=block">' for f in _extra)   # (Blanca 2026-12-01) pared clara: los titulos dorados no se leen
+MARRON = m.get("texto_oscuro", "#4a3420")
+_l = [int(FONDO.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+FONDO_LUZ = 0.2126 * _l[0] + 0.7152 * _l[1] + 0.0722 * _l[2] > 0.55   # fondo de la marca claro: el subtitulo del marco va oscuro
 rgb = lambda h: ",".join(str(int(h.lstrip("#")[i:i + 2], 16)) for i in (0, 2, 4))
 ACR = rgb(AC)
 # medidas segun orientacion
-PANEL = "left:60px;right:60px;top:150px" if V else "left:70px;top:150px;width:760px"
+PANEL = "left:60px;right:60px;top:195px" if V else "left:70px;top:150px;width:760px"   # vertical: con zoom 1.3 arranca en y~250 (Instagram tapa arriba)
 MARCO = ('scale:.46,x:0,y:490' if V else 'scale:.56,x:360,y:30')
-SUB_Y = 330 if V else 70
-SUB_MARCO = ("left:0px", "bottom:110px") if V else ("left:1000px", f"bottom:{SUB_Y}px")
+# (Blanca 2026-11-30) margenes seguros de Reels: abajo Instagram tapa ~420 px (texto, botones) y a los costados ~120 px
+SUB_Y = 470 if V else 70
+SUB_PAD = 150 if V else 60
+# subtitulo durante un marco: en vertical va en el hueco entre el panel y la tarjeta del presentador, nunca encima de la cara
+TARJ_TOP = H / 2 + 490 - H * 0.46 / 2   # borde de arriba de la tarjeta (MARCO scale .46, y 490)
+SUB_MARCO = ("left:0px", f"bottom:{round(H - TARJ_TOP + 24)}px") if V else ("left:1000px", f"bottom:{SUB_Y}px")
 
 os.makedirs(os.path.join(P, "compositions"), exist_ok=True)
 os.makedirs(os.path.join(P, "assets"), exist_ok=True)
@@ -84,13 +104,17 @@ BASE_CSS = f"""#root{{position:absolute;inset:0;}}
 .row{{display:flex;align-items:center;gap:22px;font-size:36px;font-weight:700;padding:16px 0;border-bottom:1px solid rgba(237,230,216,.08)}}
 .chk{{flex:none;width:48px;height:48px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:28px;background:{AC};color:{NEGRO};font-weight:900}}
 .no{{background:transparent;border:2px solid #b2453a;color:#d86a5c}}"""
+if CLARO:  # tarjeta beige translucida con letras marrones (lo que le funciono a Blanca)
+    BASE_CSS += (f"\n.vtit{{background:rgba(245,236,220,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);"
+                 f"border-radius:28px;padding:26px 34px;box-shadow:0 10px 40px rgba(0,0,0,.18)}}"
+                 f"\n.vtit .tit{{color:{MARRON}}}\n.vtit .tit em{{color:{AC_OSC}}}\n.vtit .over{{color:{AC_OSC}}}")
 if V:  # en vertical todo se ve en un celular: paneles, titulos y fichas un 30% mas grandes
     BASE_CSS += "\n.panel,.chip,.vtit{zoom:1.3}"
 SC = []  # (cid, a, b, z)
 
 
 def escena(cid, a, b, body, css="", js="", z=6):
-    open(os.path.join(P, "compositions", f"{cid}.html"), "w", encoding="utf-8").write(f"""<template>
+    open(os.path.join(P, "compositions", f"{cid}.html"), "w", encoding="utf-8").write(fuentes(f"""<template>
 <style>{BASE_CSS}
 {css}</style>
 <div id="root" data-composition-id="{cid}" data-width="{W}" data-height="{H}">
@@ -101,7 +125,7 @@ const tl = gsap.timeline({{ paused: true }});
 {js}
 window.__timelines["{cid}"] = tl;
 </script>
-</template>""")
+</template>"""))
     SC.append((cid, a, b, z))
 
 
@@ -113,12 +137,18 @@ def salida(sel, d):
     return f'tl.to("{sel}",{{opacity:0,duration:.28,ease:"power2.in"}},{max(0.1, d - 0.35):.2f});'
 
 
+# (Blanca 2026-11-30) el degradado terminaba en acento_oscuro y la ultima linea no se leia sobre gris: degradado claro + sombra oscura.
+# Con fondo claro: arena con contorno marron (el contorno se pinta por debajo del relleno).
+LETRAS_CSS = ("color:#EAD9B8;-webkit-text-stroke:6px #3b2a18;paint-order:stroke fill;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))" if CLARO else
+              f"background:linear-gradient(180deg,{AC2},{AC2} 35%,{AC} 100%);-webkit-background-clip:text;background-clip:text;color:transparent;"
+              f"filter:drop-shadow(0 4px 6px rgba(0,0,0,.85)) drop-shadow(0 0 26px rgba(0,0,0,.55)) drop-shadow(0 0 30px rgba({ACR},.3))")
 letras_cortes = []
+ventanas_html, ventanas_js = [], []
 for n, e in enumerate(plan.get("escenas", [])):
     t, a, b = e["tipo"], float(e["de"]), float(e["a"]); d = b - a; cid = f"e{n}"
     over = html.escape(e.get("arriba", "")); tit = e.get("texto", "")
     if t == "titulo":
-        escena(cid, a, b, f'<div id="{cid}-w" class="vtit" style="position:absolute;left:{46 if V else 90}px;top:{200 if V else 300}px;width:{740 if V else 640}px">'
+        escena(cid, a, b, f'<div id="{cid}-w" class="vtit" style="position:absolute;left:{60 if V else 90}px;top:{195 if V else 300}px;width:{640 if V else 640}px">'
                           f'<div class="over">{over}</div><div class="tit" style="margin-top:12px">{tit}</div></div>', "",
                f'tl.fromTo("#{cid}-w",{{opacity:0,y:30}},{{opacity:1,y:0,duration:.5,ease:"power3.out"}},0.1);' + salida(f"#{cid}-w", d))
     elif t == "lista":
@@ -204,21 +234,42 @@ for n, e in enumerate(plan.get("escenas", [])):
         if es_dato:
             js += (f'const o{n}={{v:{e.get("desde", 0)}}};tl.to(o{n},{{v:{e["numero"]},duration:{min(2.6, d - .8):.2f},ease:"power2.out",'
                    f'onUpdate:()=>{{document.querySelector("#{cid}-n").textContent=Math.round(o{n}.v).toLocaleString("es-AR")}}}},0.35);')
-        sub = (f'<div style="font-family:Montserrat;font-weight:700;letter-spacing:.3em;font-size:34px;color:{TXT};margin-top:-10px">'
+        sub = (f'<div style="font-family:Montserrat;font-weight:700;letter-spacing:.3em;font-size:34px;color:{MARRON if CLARO else TXT};margin-top:-10px;'
+               f'text-shadow:{"none" if CLARO else "0 2px 10px rgba(0,0,0,.85)"}">'
                f'{html.escape(e["abajo"])}</div>') if e.get("abajo") else ""
         escena(cid, a, b, f'<div id="{cid}-w" style="position:absolute;top:{e.get("y", 500 if V else 40)}px;left:0;right:0;text-align:center">'
-                          f'<div style="font-family:\'Playfair Display\';font-weight:900;font-size:{size}px;line-height:1;background:linear-gradient(180deg,{AC2},{AC} 55%,{AC_OSC});'
-                          f'-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba({ACR},.35))"><span id="{cid}-n">{txt}</span></div>{sub}</div>',
+                          f'<div style="font-family:\'Playfair Display\';font-weight:900;font-size:{size}px;line-height:1;{LETRAS_CSS}"><span id="{cid}-n">{txt}</span></div>{sub}</div>',
                "", js + salida(f"#{cid}-w", d), z=3 if e.get("detras") else 6)
         if e.get("detras"):
             letras_cortes.append((n, a, b))
+    elif t == "ventana":
+        # (Blanca 2026-12-01) B-roll chico: ventanita de video sin sonido sobre la presentadora
+        src = os.path.join(D, e["video"]); nombre = f"v{n}{os.path.splitext(src)[1]}"
+        os.makedirs(os.path.join(P, "assets", "clips"), exist_ok=True); shutil.copy(src, os.path.join(P, "assets", "clips", nombre))
+        an, al = e.get("ancho", 460 if V else 560), e.get("alto", 300 if V else 340)
+        x, y = e.get("x", 60), e.get("y", 980 if V else 120)
+        ventanas_html.append(f'<video id="vent{n}" class="clip" src="assets/clips/{nombre}" data-start="{a:.2f}" data-duration="{d:.2f}" '
+                             f'data-media-start="{float(e.get("desde", 0)):.2f}" muted data-layout-allow-occlusion style="position:absolute;left:{x}px;top:{y}px;'
+                             f'width:{an}px;height:{al}px;object-fit:cover;border-radius:28px;border:4px solid {AC};'
+                             f'box-shadow:0 0 34px rgba({ACR},.45),0 18px 50px rgba(0,0,0,.55);z-index:7;transform-origin:50% 50%"></video>')
+        ventanas_js += [f'tl.fromTo("#vent{n}",{{opacity:0,scale:.4,rotation:-6}},{{opacity:1,scale:1,rotation:0,duration:.5,ease:"back.out(2)"}},{a:.2f});',
+                        f'tl.to("#vent{n}",{{opacity:0,scale:.7,duration:.3,ease:"power2.in"}},{max(a + .1, b - .35):.2f});']
     elif t == "placa_final":
-        escena(cid, a, b, f'<div id="{cid}-bg" style="position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba({rgb(FONDO)},.94),rgba(11,11,13,.99) 70%)"></div>'
+        # (Blanca 2026-11-30) "Nombre | @usuario" con espaciado .3em se salia de la pantalla en vertical
+        nom, _, arroba = m.get("nombre", "").partition("|"); nom, arroba = nom.strip(), arroba.strip()
+        ancho = (W - 2 * SUB_PAD) if V else W * 0.8
+        esp = .3 if len(nom) <= 12 else .14
+        tam_n = max(48 if V else 56, min(64 if V else 76, int(ancho / max(1, len(nom) * (0.62 + esp)))))   # si no entra en una linea, baja a dos
+        nombre_html = (f'<div id="{cid}-n" style="font-family:Montserrat;font-weight:800;font-size:{tam_n}px;letter-spacing:{esp}em;color:{MARRON if FONDO_LUZ else TXT};'
+                       f'padding:0 {SUB_PAD}px;line-height:1.15">{html.escape(nom)}'
+                       + (f'<div style="font-family:Inter;font-weight:700;font-size:{min(44, tam_n)}px;letter-spacing:.04em;color:{AC_OSC if FONDO_LUZ else AC2};margin-top:18px">'
+                          f'{html.escape(arroba)}</div>' if arroba else "") + '</div>')
+        escena(cid, a, b, f'<div id="{cid}-bg" style="position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgb({rgb(FONDO)}),rgb(11,11,13) 70%)"></div>'
                           f'<div style="position:absolute;top:{720 if V else 330}px;left:0;right:0;text-align:center">'
-                          f'<div id="{cid}-n" style="font-family:Montserrat;font-weight:800;font-size:{64 if V else 76}px;letter-spacing:.3em;color:{TXT}">{html.escape(m.get("nombre", ""))}</div>'
+                          f'{nombre_html}'
                           f'<div id="{cid}-b" style="display:inline-block;margin-top:56px;padding:24px 60px;border-radius:60px;background:{AC};color:{NEGRO};'
                           f'font-family:Inter;font-weight:900;font-size:38px">{html.escape(m.get("cierre", "Seguime para mas contenido"))}</div></div>', "",
-               f'tl.fromTo("#{cid}-bg",{{opacity:0}},{{opacity:1,duration:.5}},0);tl.fromTo("#{cid}-n",{{opacity:0,scale:1.12}},{{opacity:1,scale:1,duration:.6}},0.25);'
+               f'tl.fromTo("#{cid}-bg",{{opacity:0}},{{opacity:1,duration:.35}},0);tl.fromTo("#{cid}-n",{{opacity:0,scale:1.12}},{{opacity:1,scale:1,duration:.6}},0.25);'
                f'tl.fromTo("#{cid}-b",{{opacity:0,scale:.8}},{{opacity:1,scale:1,duration:.4,ease:"back.out(2)"}},0.95);', z=9)
     else:
         sys.exit(f"Tipo de escena desconocido: {t}")
@@ -254,14 +305,27 @@ for w, t, _ in words:
 if cur:
     chunks.append(cur)
 ch_html, ch_js = [], []
+fin_marco = lambda t: next((b for a, b in MARCOS if a <= t < b), None)
 for i, ch in enumerate(chunks):
     a = ch[0][1]; nxt = chunks[i + 1][0][1] if i + 1 < len(chunks) else DUR
-    lado, alto = SUB_MARCO if en_marco(a) else ("left:0px", f"bottom:{SUB_Y}px")
-    sp = "".join(f'<span id="w{i}_{j}" style="color:{AC2 if es_clave(r) else TXT}">{html.escape(w)}</span> ' for j, (w, _, r) in enumerate(ch))
-    ch_html.append(f'<div id="cap{i}" class="clip cap" data-start="{a:.2f}" data-duration="{max(.25, min(nxt - a, 2.0)):.2f}" style="{lado};{alto}">{sp}</div>')
+    # (Blanca 2026-11-30) en_marco solo miraba el inicio: un bloque que arrancaba poco antes del final del marco quedaba encima
+    # de la cara cuando el presentador volvia a pantalla completa. Ahora: si arranca en la transicion va en la posicion normal,
+    # y si arranca dentro del marco se corta 0,3 s antes de que termine.
+    fm = fin_marco(a)
+    if fm is not None and a < fm - 0.6:
+        lado, alto = SUB_MARCO
+        nxt = min(nxt, fm - 0.3)
+    else:
+        lado, alto = ("left:0px", f"bottom:{SUB_Y}px")
+    marco_v = fm is not None and a < fm - 0.6 and V
+    _txt = MARRON if (FONDO_LUZ and fm is not None and a < fm - 0.6 and V) else TXT
+    _cla = AC_OSC if _txt == MARRON else AC2
+    sp = "".join(f'<span id="w{i}_{j}" style="color:{_cla if es_clave(r) else _txt}">{html.escape(w)}</span> ' for j, (w, _, r) in enumerate(ch))
+    extra = f";color:{MARRON};text-shadow:none" if (marco_v and FONDO_LUZ) else ""
+    ch_html.append(f'<div id="cap{i}" class="clip cap" data-start="{a:.2f}" data-duration="{max(.25, min(nxt - a, 2.0)):.2f}" style="{lado};{alto}{extra}">{sp}</div>')
     ch_js += [f'tl.fromTo("#w{i}_{j}",{{opacity:0,y:10}},{{opacity:1,y:0,duration:.14,ease:"power2.out"}},{t:.2f});' for j, (_, t, _) in enumerate(ch)]
 escena("subs", 0, DUR, "\n".join(ch_html),
-       f".cap{{position:absolute;right:0;text-align:center;padding:0 60px;font-family:Inter;font-weight:700;font-size:{56 if V else 50}px;"
+       f".cap{{position:absolute;right:0;text-align:center;padding:0 {SUB_PAD}px;font-family:Inter;font-weight:700;font-size:{56 if V else 50}px;"
        f"color:{TXT};text-shadow:0 3px 14px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9)}} .cap span{{display:inline-block}}", "\n".join(ch_js), z=8)
 
 # ---------- raiz ----------
@@ -278,6 +342,7 @@ for i, (a, b) in enumerate(MARCOS):
 open(os.path.join(P, "index.html"), "w", encoding="utf-8").write(f"""<!doctype html>
 <html><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&family=Montserrat:wght@700;800&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=block">
+{FUENTES_EXTRA}
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script></head>
 <body style="margin:0;background:{NEGRO}">
 <div id="root" data-composition-id="main" data-start="0" data-duration="{DUR}" data-width="{W}" data-height="{H}">
@@ -287,15 +352,41 @@ open(os.path.join(P, "index.html"), "w", encoding="utf-8").write(f"""<!doctype h
   <div id="cam-frame" style="position:absolute;inset:0;border:5px solid {AC};border-radius:44px;opacity:0;box-shadow:inset 0 0 40px rgba({ACR},.25)"></div>
  </div>
  {cortes_html}
+ {"".join(ventanas_html)}
  {"".join(host(*s) for s in SC)}
 </div>
 <script>
 const tl = gsap.timeline({{ paused: true }});
-{chr(10).join(cam)}
+{chr(10).join(cam + ventanas_js)}
 window.__timelines["main"] = tl;
 </script>
 </body></html>""")
 print(f"proyecto E3 armado: {len(SC) - 1} escenas, {len(chunks)} bloques de subtitulos, {len(MARCOS)} marcos -> {P}")
+# (Blanca 2026-12-01) aviso si un titulo cae sobre un tramo con zoom: la cara sube y el titulo la puede tapar
+_zf = os.path.join(R, "zooms.json")
+ZOOMS = json.load(open(_zf)) if os.path.exists(_zf) else []
+for e in plan.get("escenas", []):
+    if e["tipo"] in ("titulo", "letras", "dato", "foto", "fichas", "ventana") and not en_marco(float(e["de"])):
+        z = next(((za, zb) for za, zb in ZOOMS if za < float(e["a"]) and zb > float(e["de"])), None)
+        if z:
+            print(f"AVISO: '{e['tipo']}' de {e['de']}-{e['a']} s cae sobre un tramo con zoom ({z[0]}-{z[1]} s): la cara queda mas arriba. "
+                  f"Sacá un snapshot en {float(e['de']) + .8:.1f} s y, si tapa la cara, bajalo (y) o movelo de tramo.")
+# (Blanca 2026-12-01) memoria de escenas: que no se repitan los mismos recursos de un video a otro
+_base = os.path.dirname(os.path.dirname(D)) if os.path.basename(os.path.dirname(D)) == "proyectos" else os.path.dirname(D)
+_mf = os.path.join(_base, "escenas_usadas.json")
+try:
+    memo = json.load(open(_mf, encoding="utf-8")) if os.path.exists(_mf) else {}
+except Exception:
+    memo = {}
+usadas = sorted({e["tipo"] + (f": {re.sub('<[^>]+>', '', e.get('arriba') or '')}" if e.get("arriba") else "") for e in plan.get("escenas", [])
+                 if e["tipo"] != "placa_final"})
+otros = [v for k, v in sorted(memo.items(), key=lambda kv: kv[1].get("fecha", "")) if k != os.path.basename(D)][-3:]
+rep_ = sorted({t.split(":")[0] for t in usadas} & set.intersection(*[{t.split(":")[0] for t in o.get("escenas", [])} for o in otros])) if len(otros) >= 2 else []
+if rep_:
+    print(f"AVISO: estos recursos ya salieron en los ultimos {len(otros)} videos: {', '.join(rep_)}. Si la alumna quiere variedad, cambialos.")
+import datetime as _dt
+memo[os.path.basename(D)] = {"fecha": _dt.date.today().isoformat(), "escenas": usadas}
+json.dump(memo, open(_mf, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 if "--solo-armar" in sys.argv:
     sys.exit(0)
 
@@ -304,16 +395,23 @@ SIN = os.path.join(D, "_e3_sin_musica.mp4")
 print("renderizando con HyperFrames...", flush=True)
 sh(NPX, "-y", HF, "render", P, "-o", SIN, "--quality", "draft" if "--borrador" in sys.argv else "looks", "--workers", WORKERS)
 SAL = os.path.join(D, "final_e3.mp4")
+placa = [float(e["de"]) for e in plan.get("escenas", []) if e["tipo"] == "placa_final"]
+ult = max([t for _, t, _ in words if t < DUR] or [0]) + 0.6   # la ultima palabra dura ~0,6 s
+CALLA = max(placa[0], ult) if placa and max(placa[0], ult) < DUR - 0.2 else None
+VOZ_F = f"afade=t=out:st={CALLA:.2f}:d={min(0.5, DUR - CALLA):.2f}" if CALLA else "anull"
 mus = plan.get("musica")
 if mus:
     mus = mus if os.path.isabs(mus) else os.path.join(D, mus)
     vol, s = plan.get("volumen", 0.34), plan.get("subida", DUR + 1)
     sh("ffmpeg", "-y", "-v", "error", "-i", SIN, "-stream_loop", "-1", "-i", mus, "-filter_complex",
        f"[1:a]atrim=0:{DUR:.2f},asetpts=PTS-STARTPTS,afade=t=in:d=0.6,volume='if(gte(t,{s:.2f}),{vol * 1.35:.3f},{vol:.3f})':eval=frame,"
-       f"afade=t=out:st={max(0, DUR - 2.6):.2f}:d=2.6[mus];[0:a]asplit[voz][vk];"
+       f"afade=t=out:st={max(0, DUR - 2.6):.2f}:d=2.6[mus];[0:a]{VOZ_F},asplit[voz][vk];"
        "[mus][vk]sidechaincompress=threshold=0.06:ratio=3.5:attack=30:release=500:makeup=1[musd];"
        "[voz][musd]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11[a]",
        "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", SAL)
+    os.remove(SIN)
+elif CALLA:
+    sh("ffmpeg", "-y", "-v", "error", "-i", SIN, "-af", VOZ_F, "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", SAL)
     os.remove(SIN)
 else:
     os.replace(SIN, SAL)

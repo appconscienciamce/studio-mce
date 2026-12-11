@@ -3,7 +3,7 @@ Uso (VPS, venv-wx): python corte_bruto.py <carpeta> [--ancho 1920 --alto 1080 --
 Salida: <carpeta>/recepcion/bruto.mp4 (voz limpia, sin efectos) y control.md (APROBADO / FRENADO con motivos).
 - fundido de audio de 30 ms en cada unión (sin "clic")
 - zoom alternado SOLO en tramos de 2,5 s o más (los micro-cortes no saltan)
-- control: re-transcribe con WhisperX; frena si hay 3+ palabras repetidas cerca, palabras partidas en una unión,
+- control (sin volver a escuchar: usa las palabras de la recepción corridas a cada tramo); frena si hay 3+ palabras repetidas cerca, palabras partidas en una unión,
   o si el texto final se aleja del texto elegido."""
 import json, os, re, subprocess, sys, unicodedata
 from difflib import SequenceMatcher
@@ -57,6 +57,7 @@ MIR = []
 # ---------- corte ----------
 os.makedirs(os.path.join(R, "_t"), exist_ok=True)
 lista, z, uniones, acc = [], 1.0, [], 0.0
+TRAMOS = []   # (desde, hasta en el crudo, dónde arranca en el bruto): para pasar las palabras sin volver a escuchar
 for i, (a, b) in enumerate(keep):
     d = b - a
     if i and d >= 2.5: z = 1.14 if z == 1.0 else 1.0
@@ -83,6 +84,7 @@ for i, (a, b) in enumerate(keep):
        "-vf", f"{vf}scale={W}:{H},crop={cw}:{ch}:{cx}:{cy},scale={W}:{H},fps=30,setsar=1",
        "-af", f"afade=t=in:d=0.03,afade=t=out:st={max(0, d-0.03):.3f}:d=0.03",
        "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-c:a", "pcm_s16le", "-ar", "48000", f)
+    TRAMOS.append((a, b, acc))
     lista.append(f"file '{os.path.basename(f)}'"); acc += d; uniones.append(round(acc, 2))
 open(os.path.join(R, "_t", "lista.txt"), "w").write("\n".join(lista) + "\n")
 # limpieza de voz SUAVE (Alex 2026-11-25: la fuerte "se escucha medio feo"; reduce ruido sin sonar a robot)
@@ -121,13 +123,17 @@ for c_ in COBERTURAS: print("tapar en efectos:", c_)
 for l_ in MIR: print(l_)
 
 # ---------- control ----------
-import whisperx
-audio = whisperx.load_audio(BR)
-m = whisperx.load_model("medium", device="cpu", compute_type="int8", language="es")
-r = m.transcribe(audio, batch_size=8, language="es")
-am, meta = whisperx.load_align_model(language_code="es", device="cpu")
-al = whisperx.align(r["segments"], am, meta, audio, "cpu", return_char_alignments=False)
-ws = [x for x in al["word_segments"] if x.get("start") is not None]
+# (Alex 2026-12-11, velocidad) ya NO se vuelve a escuchar el video entero: las palabras del bruto son las de la recepción
+# (ya alineadas) corridas al lugar donde quedó cada tramo. Es exacto (el corte no cambia la velocidad) y ahorra una escucha
+# completa con su carga de modelo. Una palabra que el corte toca por la mitad queda marcada como "cortada".
+PW = json.load(open(os.path.join(R, "palabras.json"), encoding="utf-8"))
+ws = []
+for a_, b_, off in TRAMOS:
+    for x in PW:
+        if x.get("a") is None or x.get("b") is None: continue
+        if x["b"] > a_ + 0.03 and x["a"] < b_ - 0.03:
+            ws.append({"word": x["w"], "start": round(off + max(x["a"], a_) - a_, 3), "end": round(off + min(x["b"], b_) - a_, 3),
+                       "score": x.get("s"), "cortada": x["a"] < a_ - 0.06 or x["b"] > b_ + 0.06})
 json.dump([[x["word"], round(x["start"], 2), round(x["end"], 2)] for x in ws], open(os.path.join(R, "palabras_bruto.json"), "w", encoding="utf-8"), ensure_ascii=False)
 def norm(s):
     s = unicodedata.normalize("NFD", s.lower()); s = "".join(c for c in s if unicodedata.category(c) != "Mn")
@@ -147,10 +153,9 @@ for u in uniones[:-1]:                  # 1b) misma palabra pegada a los dos lad
     for p_, q_ in zip(lado, lado[1:]):
         if norm(p_["word"]) == norm(q_["word"]) and len(norm(p_["word"])) > 3 and q_["start"] - p_["end"] < 1.0:
             prob.append(f"REPETICIÓN EN EL CORTE '{p_['word']}' en {u:.2f}s")
-for u in uniones[:-1]:                  # 2) palabra partida en una unión: palabra muy corta pegada al corte o con puntaje bajo
-    for x in ws:
-        if x["start"] - 0.05 <= u <= x["end"] + 0.05 and (x["end"] - x["start"] < 0.09 or (x.get("score") or 1) < 0.25) and len(norm(x["word"])) > 2:
-            prob.append(f"POSIBLE PALABRA CORTADA '{x['word']}' en la unión {u:.2f}s")
+for x in ws:                            # 2) palabra partida: el corte la toca por la mitad
+    if x["cortada"] and len(norm(x["word"])) > 2:
+        prob.append(f"POSIBLE PALABRA CORTADA '{x['word']}' cerca de {x['start']:.2f}s")
 elegido = [norm(f["txt"]) for f in json.load(open(os.path.join(R, "frases.json"), encoding="utf-8")) if f["estado"] == "QUEDA"]
 ref = " ".join(elegido).split(); hyp = [t[0] for t in tok]
 sm = SequenceMatcher(None, ref, hyp, autojunk=False); sim = sm.ratio()       # 3) palabra por palabra contra el texto elegido

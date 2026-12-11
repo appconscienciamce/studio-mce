@@ -214,6 +214,6 @@ else:
     fc.append(voz); fc.append("[voz]loudnorm=I=-14:TP=-1.5:LRA=11[a]")
 
 sh(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", ";".join(fc), "-map", "[v]", "-map", "[a]",
-    "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-r", str(FPS),
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-r", str(FPS),
     "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-map_metadata", "-1", OUT])
 print(f"listo {OUT} · {MODO} · {total:.1f} s · {'vertical' if vertical else 'horizontal'} · {len(cortes)} insertos · {len(grupos)} subtítulos")

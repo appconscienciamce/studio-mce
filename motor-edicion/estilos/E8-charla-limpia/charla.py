@@ -127,6 +127,6 @@ if MUS:
 else:
     af = f";{voz};[voz]loudnorm=I=-14:TP=-1.5:LRA=11[a]"
 sh(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", vf + af, "-map", "[v]", "-map", "[a]",
-    "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-r", "30",
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-r", "30",
     "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", f"{dur:.3f}", OUT])
 print(f"listo {OUT} · {dur:.1f} s · {'vertical' if vertical else 'horizontal en 4:3'} · {len(grupos)} subtítulos")

@@ -17,7 +17,7 @@ from pathlib import Path
 KIT = Path(__file__).resolve().parent
 PLANTILLA = KIT / "cerebro"
 HOST_DEF = "estudio.TU-DOMINIO.com"
-DE_SINAPSIS = ["conocimiento", ".claude/commands"]          # se renuevan
+DE_SINAPSIS = ["conocimiento", ".claude/commands", ".claude/skills"]   # se renuevan (archivo por archivo: no borra skills propias del dueño)
 DEL_DUENO = ["marca", "ideas", "guiones", "crudos", "editados", "publicaciones", "aprendizajes"]
 SOLO_SI_FALTA = ["HOT.md", ".gitignore"]
 INI, FIN = "<!-- PERFIL:INICIO", "<!-- PERFIL:FIN -->"

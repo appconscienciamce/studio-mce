@@ -1,7 +1,9 @@
-"""SINAPSIS · Tu marca: la IA del servidor (Claude vía ApiMart, cuenta del servidor).
+"""SINAPSIS · Tu marca: arma los pedidos a Claude. Desde 2026-12-08 cada alumno usa SU llave de Claude en SU navegador:
+el servidor solo arma el pedido ("preparar") y transcribe videos (CPU, sin tokens). Solo el admin puede usar la IA del servidor (ApiMart).
 Lo llama el hook /opt/sinapsis/pb_hooks/marca.pb.js. Siempre imprime UNA línea JSON al final.
 
-  python3 marca_ia.py ia USERID PEDIDO.json        asistente / guion / adn / ideas (respuesta inmediata)
+  python3 marca_ia.py preparar USERID PEDIDO.json  devuelve {sistema, mensajes, json, max_tokens} para que lo ejecute el navegador
+  python3 marca_ia.py ia USERID PEDIDO.json        (solo admin) asistente / guion / adn / ideas con la IA del servidor
   python3 marca_ia.py desarmar USERID FICHAID      baja el video, lo transcribe y arma la ficha (en segundo plano)
 
 Topes diarios por alumno (el admin no tiene tope): LIMITES abajo.
@@ -185,26 +187,22 @@ ACCIONES_GUION = {
     "desde_cero": "Escribí el guion completo desde cero con el título/idea de la pieza.",
 }
 
-def cmd_ia(uid, ruta):
-    u = usuario(uid)
-    if not tiene_acceso(u):
-        salir({"ok": False, "motivo": "Tu plan todavía no incluye Tu marca."})
-    p = json.load(open(ruta, encoding="utf-8"))
+def armar(u, p):
+    """Arma el pedido a Claude (sin llamarlo). Devuelve dict o sale con motivo."""
     tipo = p.get("tipo") or "asistente"
+    if tipo == "ficha":
+        return armar_ficha(u, p)
+    if tipo == "adaptacion":
+        return armar_adaptacion(u, p)
     if tipo not in LIMITES or tipo == "desarmar":
         salir({"ok": False, "motivo": "Pedido desconocido."})
-    if not gastar(u, tipo):
-        salir({"ok": False, "motivo": f"Llegaste al tope de hoy ({LIMITES[tipo]}). Mañana se renueva."})
     ctx = contexto(u, con_piezas=(tipo != "adn"))
-
     if tipo == "asistente":
         hist = [m for m in (p.get("mensajes") or []) if (m.get("texto") or "").strip()][-16:]
         msgs = [{"role": "user" if m.get("rol") == "yo" else "assistant", "content": m["texto"][:6000]} for m in hist]
         if not msgs or msgs[-1]["role"] != "user":
             salir({"ok": False, "motivo": "Escribí tu pregunta."})
-        txt = llm(SIS_ASISTENTE + "\n\nCONTEXTO DEL ALUMNO:\n" + ctx, msgs)
-        salir({"ok": True, "texto": txt})
-
+        return {"tipo": tipo, "sistema": SIS_ASISTENTE + "\n\nCONTEXTO DEL ALUMNO:\n" + ctx, "mensajes": msgs, "json": False, "max_tokens": 3000, "temp": 0.6}
     if tipo == "guion":
         acc = ACCIONES_GUION.get(p.get("accion") or "", None)
         libre = (p.get("pedido") or "").strip()[:2000]
@@ -212,16 +210,12 @@ def cmd_ia(uid, ruta):
             salir({"ok": False, "motivo": "Elegí qué hacer con el guion."})
         pedido = (f"PIEZA: {p.get('titulo') or ''} ({p.get('tipo_pieza') or 'Reel'})\nGUION ACTUAL:\n{(p.get('guion') or '(vacío)')[:12000]}\n\n"
                   f"TAREA: {acc or libre}\nDevolvé solo el texto final (sin explicaciones antes ni después), listo para pegar.")
-        txt = llm(SIS_ASISTENTE + "\n\nCONTEXTO DEL ALUMNO:\n" + ctx, [{"role": "user", "content": pedido}])
-        salir({"ok": True, "texto": txt})
-
+        return {"tipo": tipo, "sistema": SIS_ASISTENTE + "\n\nCONTEXTO DEL ALUMNO:\n" + ctx, "mensajes": [{"role": "user", "content": pedido}], "json": False, "max_tokens": 3000, "temp": 0.6}
     if tipo == "ideas":
         pedido = ("Dame 6 ideas de reels nuevas para esta marca, basadas en su ADN, en lo que mejor le funcionó y en lo replicable de la competencia. "
                   'Devolvé SOLO JSON: {"ideas":[{"titulo":"...","gancho":"tipo de gancho (Negativo|Curiosidad|Promesa|Transformación|Historia|Polémica|Pregunta|Lista)",'
                   '"guion":"GANCHO: ...\\n\\nVALOR:\\n...\\n\\nCTA: Comentá PALABRA y te mando ...","palabra":"PALABRA","por_que":"una línea"}]}')
-        r = llm_json(SIS_ASISTENTE + "\n\nCONTEXTO DEL ALUMNO:\n" + ctx, [{"role": "user", "content": pedido}], 5000, 0.8)
-        salir({"ok": True, "ideas": r.get("ideas", [])[:8]})
-
+        return {"tipo": tipo, "sistema": SIS_ASISTENTE + "\n\nCONTEXTO DEL ALUMNO:\n" + ctx, "mensajes": [{"role": "user", "content": pedido}], "json": True, "max_tokens": 5000, "temp": 0.8}
     if tipo == "adn":
         texto = (p.get("texto") or "").strip()[:15000]
         if len(texto) < 40:
@@ -232,8 +226,31 @@ def cmd_ia(uid, ruta):
                   "Escribí cada campo en primera persona del alumno, concreto, 1-4 oraciones (listas separadas por comas donde aplique). "
                   "Si algo no se puede deducir, dejalo como cadena vacía (no inventes logros, cifras ni clientes). "
                   f"Devolvé SOLO JSON válido (sin comillas dobles dentro de los textos; para citar usá « ») con estas claves: {claves}.\n\nLO QUE CONTÓ:\n{texto}\n\nLO QUE YA TENÍA:\n{ctx}")
-        r = llm_json("Sos estratega de marca personal. " + ESTILO, [{"role": "user", "content": pedido}], 5000, 0.4)
+        return {"tipo": tipo, "sistema": "Sos estratega de marca personal. " + ESTILO, "mensajes": [{"role": "user", "content": pedido}], "json": True, "max_tokens": 5000, "temp": 0.4, "claves": [k for k, _ in CAMPOS_ADN]}
+
+def cmd_preparar(uid, ruta):
+    u = usuario(uid)
+    if not tiene_acceso(u):
+        salir({"ok": False, "motivo": "Tu plan todavía no incluye Tu marca."})
+    spec = armar(u, json.load(open(ruta, encoding="utf-8")))
+    spec.pop("temp", None)
+    salir({"ok": True, **spec})
+
+def cmd_ia(uid, ruta):
+    """IA del servidor (cuenta de Alex): SOLO para el admin. Los alumnos usan su propia llave desde el navegador."""
+    u = usuario(uid)
+    if not u.get("es_admin"):
+        salir({"ok": False, "llave": True, "motivo": "Conectá tu llave de Claude para usar la IA."})
+    spec = armar(u, json.load(open(ruta, encoding="utf-8")))
+    tipo = spec["tipo"]
+    if not spec["json"]:
+        salir({"ok": True, "texto": llm(spec["sistema"], spec["mensajes"], spec["max_tokens"], spec["temp"])})
+    r = llm_json(spec["sistema"], spec["mensajes"], spec["max_tokens"], spec["temp"])
+    if tipo == "ideas":
+        salir({"ok": True, "ideas": r.get("ideas", [])[:8]})
+    if tipo == "adn":
         salir({"ok": True, "adn": {k: str(r.get(k) or "") for k, _ in CAMPOS_ADN}})
+    salir({"ok": True, "json": r})
 
 # ---------------- desarme de un reel ----------------
 SIS_FICHA = ("Sos analista de contenido corto. Desarmás un reel de la competencia para que el alumno replique la ESTRUCTURA (nunca el texto ni la marca ajena) "
@@ -268,6 +285,28 @@ Devolvé SOLO JSON con esta forma:
 Sé breve: estructura de 4 a 7 pasos de una línea; cada lista de 3 a 5 ítems cortos. Si la transcripción está vacía, trabajá con el texto que pegó.
 IMPORTANTE: JSON válido. Dentro de los textos NO uses comillas dobles: para citar usá « » o comillas simples."""
 
+def ficha_de(u, fid):
+    f = pb("GET", f"/api/collections/marca_fichas/records/{fid}")
+    if f["user"] != u["id"]:
+        salir({"ok": False, "motivo": "Esa ficha no es tuya."})
+    return f
+
+def armar_ficha(u, p):
+    f = ficha_de(u, str(p.get("ficha") or ""))
+    trans = f.get("transcripcion") or ""
+    pedido = PEDIDO_FICHA.format(link=f.get("link") or "-", vistas=f.get("vistas") or "-", likes=f.get("likes") or "-",
+                                 comentarios=f.get("comentarios") or "-", dur="-",
+                                 texto=(f.get("texto") or "-")[:6000], trans=(trans or "-")[:15000])
+    return {"tipo": "ficha", "sistema": SIS_FICHA + "\n\nADN DEL ALUMNO:\n" + contexto(u, con_piezas=False), "mensajes": [{"role": "user", "content": pedido}], "json": True, "max_tokens": 6000, "temp": 0.4}
+
+def armar_adaptacion(u, p):
+    r = p.get("analisis") or {}
+    pedido2 = ("Este es el desarme de un reel de la competencia:\n" + json.dumps(r, ensure_ascii=False)[:8000] +
+               "\n\nEscribí la versión del ALUMNO: el MISMO esqueleto (gancho del mismo tipo, misma estructura y mismo tipo de CTA) "
+               "pero con su tema, su avatar, su oferta y su lenguaje (ADN abajo). Nada copiado del texto original. "
+               'Devolvé SOLO JSON válido: {"titulo":"...","palabra":"PALABRA","guion":"GANCHO: ...\\n\\nVALOR:\\n1) ...\\n\\nCTA: Comentá PALABRA y te mando ..."}')
+    return {"tipo": "adaptacion", "sistema": SIS_FICHA + "\n\nADN DEL ALUMNO:\n" + contexto(u, con_piezas=False), "mensajes": [{"role": "user", "content": pedido2}], "json": True, "max_tokens": 3000, "temp": 0.6}
+
 def transcribir(video):
     py = "/opt/creativos/venv/bin/python"
     # el audio se saca con ffmpeg (el av de la venv no acepta los archivos directo) y entra como PCM
@@ -284,7 +323,7 @@ def transcribir(video):
     j = json.loads(lineas[-1])
     return j["t"], j["d"]
 
-def cmd_desarmar(uid, fid):
+def cmd_desarmar(uid, fid, solo_transcribir=False):
     u = usuario(uid)
     f = pb("GET", f"/api/collections/marca_fichas/records/{fid}")
     if f["user"] != uid:
@@ -313,6 +352,9 @@ def cmd_desarmar(uid, fid):
         if not trans and not (f.get("texto") or "").strip():
             marcar(estado="error", error="No pude bajar el video desde el link (Instagram suele bloquearlo). Subí el archivo del video o pegá el texto del reel y probá de nuevo.")
             return
+        if solo_transcribir:
+            marcar(estado="transcripta", transcripcion=trans or "", error="")
+            return
         pedido = PEDIDO_FICHA.format(link=f.get("link") or "-", vistas=f.get("vistas") or "-", likes=f.get("likes") or "-",
                                      comentarios=f.get("comentarios") or "-", dur=f"{dur} s" if dur else "-",
                                      texto=(f.get("texto") or "-")[:6000], trans=(trans or "-")[:15000])
@@ -331,7 +373,7 @@ def cmd_desarmar(uid, fid):
     except Exception as e:
         marcar(estado="error", error="Se trabó el análisis: " + str(e)[:300])
 
-def cmd_desarmar_inicio(uid, fid):
+def cmd_desarmar_inicio(uid, fid, modo="navegador"):
     """Lo llama el hook: valida, gasta 1 del tope, marca 'procesando' y lanza el trabajo en segundo plano."""
     u = usuario(uid)
     if not tiene_acceso(u):
@@ -345,7 +387,8 @@ def cmd_desarmar_inicio(uid, fid):
         salir({"ok": False, "motivo": f"Llegaste al tope de hoy ({LIMITES['desarmar']} desarmes). Mañana se renueva."})
     pb("PATCH", f"/api/collections/marca_fichas/records/{fid}", {"estado": "procesando", "error": ""})
     log = open(os.path.join(AQUI, "desarmes.log"), "a")
-    subprocess.Popen([sys.executable, os.path.abspath(__file__), "desarmar", uid, fid], stdout=log, stderr=log,
+    servidor = modo == "servidor" and u.get("es_admin")   # solo el admin puede gastar la IA del servidor
+    subprocess.Popen([sys.executable, os.path.abspath(__file__), "desarmar" if servidor else "transcribir", uid, fid], stdout=log, stderr=log,
                      start_new_session=True, cwd=AQUI)
     salir({"ok": True})
 
@@ -354,10 +397,14 @@ if __name__ == "__main__":
         c = sys.argv[1]
         if c == "ia":
             cmd_ia(sys.argv[2], sys.argv[3])
+        elif c == "preparar":
+            cmd_preparar(sys.argv[2], sys.argv[3])
         elif c == "desarmar-inicio":
-            cmd_desarmar_inicio(sys.argv[2], sys.argv[3])
+            cmd_desarmar_inicio(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else "navegador")
         elif c == "desarmar":
             cmd_desarmar(sys.argv[2], sys.argv[3])
+        elif c == "transcribir":
+            cmd_desarmar(sys.argv[2], sys.argv[3], solo_transcribir=True)
         else:
             salir({"ok": False, "motivo": "comando desconocido"})
     except SystemExit:

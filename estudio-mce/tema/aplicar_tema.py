@@ -23,7 +23,6 @@ HTML = [
     ("<title>Tu Editor Consciente</title>", "<title>Studio MCE · Consciencia MCE</title>", 1),
     ('<link rel="icon" href="logo.svg">', '<link rel="icon" href="icono.ico"><link rel="icon" type="image/png" sizes="192x192" href="icono-192.png">', 1),
     ('content="Editor Consciente"', 'content="Studio MCE"', 1),
-    ('<meta name="theme-color" content="#070908">', '<meta name="theme-color" content="#080808">', 1),
     # marca (login y barra lateral)
     ('<div class="marca"><img src="logo.svg" alt=""><div><span class="pre">Tu Editor</span><b>CONSCIENTE</b><span class="by">BY SINAPSIS</span></div></div>', MARCA, 2),
     ('<div class="caja">\n    <div class="marca">', '<div class="caja">\n    <img class="sello" src="atlas-sticker.webp" alt="">\n    <div class="marca">', 1),
@@ -74,12 +73,24 @@ def main():
     shutil.copytree(SRC, OUT, ignore=ign)
     web = OUT / "web"
 
+    # (Alex 12-11) el fondo de partículas (cerebro, planeta, luces) es ORIGINAL de la marca SINAPSIS: no va en Consciencia MCE
+    (web / "particulas.js").unlink(missing_ok=True)
+
     h = (SRC / "web/index.html").read_text(encoding="utf-8")
+    h, n = re.subn(r'<script src="https://cdnjs\.cloudflare\.com/ajax/libs/three\.js/[^"]*"></script>\n<script>\n/\* partículas:.*?</script>\n<script src="/?particulas\.js[^"]*"></script>\n?', "", h, flags=re.S)
+    if n != 1: sys.exit("FRENO: no encontré el bloque de partículas en index.html (fondo de la marca SINAPSIS: no va en MCE)")
     # fuentes y hoja de estilo completas
-    h, n = re.subn(r'<link href="https://fonts\.googleapis\.com/css2\?[^"]+" rel="stylesheet">', FUENTES, h)
-    if n != 1: sys.exit("FRENO: no encontré el link de fuentes")
+    # (12-11) el editor ahora trae 2 links de fuentes (estética V5): el 1ro se cambia por las de MCE y el resto se saca
+    links = re.findall(r'<link href="https://fonts\.googleapis\.com/css2\?[^"]+" rel="stylesheet">\n?', h)
+    if not links: sys.exit("FRENO: no encontré el link de fuentes")
+    h = h.replace(links[0], FUENTES + ("\n" if links[0].endswith("\n") else ""), 1)
+    for l in links[1:]:
+        h = h.replace(l, "", 1)
     h, n = re.subn(r"<style>.*?</style>", lambda m: "<style>\n" + (AQUI / "tema.css").read_text(encoding="utf-8") + "</style>", h, flags=re.S)
     if n != 1: sys.exit("FRENO: no encontré el bloque <style>")
+    # (12-11) color de la barra del navegador: el editor lo cambia con cada estética, se reemplaza el que haya
+    h, n = re.subn(r'<meta name="theme-color" content="#[0-9a-fA-F]{3,8}">', '<meta name="theme-color" content="#080808">', h)
+    if n != 1: sys.exit("FRENO: no encontré el theme-color")
     h = aplicar(h, HTML, "index.html")
     (web / "index.html").write_text(h, encoding="utf-8")
 

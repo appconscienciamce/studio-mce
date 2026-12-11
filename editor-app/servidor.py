@@ -9,7 +9,7 @@ Dos modos:
 - CLIENTE (servidor propio del cliente, lo arma instalar.sh): existe /opt/editor-consciente/config.json con "modo":"cliente";
   llaves locales, motor compilado y LICENCIA (sin licencia activa no edita).
 """
-import datetime, hashlib, json, os, pathlib, queue, re, secrets, shutil, subprocess, threading, time
+import asyncio, datetime, hashlib, json, os, pathlib, queue, re, secrets, shutil, subprocess, sys, threading, time
 
 import uvicorn
 from starlette.applications import Starlette
@@ -41,6 +41,8 @@ except Exception:
 FORMATOS = {**ESTILOS_IA, "basica": "Corte limpio", "E8": "Charla limpia", "E5": "Cine con frase fija",
             "E9": "Factos", "E10": "Calavera", "E12": "Horizontal en vertical"}
 MECANICOS = {"E9": "facto", "E10": "calavera", "E12": "horizontal"}
+import recursos as _rec
+BIBLIO = _rec.Biblioteca(BASE, PY, getattr(formatos_ia, "llm_vision", None) if formatos_ia else None)
 PASOS = ["Subido", "Escuchando el video", "Revisá el corte", "Sacando retomas y silencios", "Aplicando el formato", "Listo"]
 SCRIPTS = {"recepcion": "recepcion.py", "corte_bruto": "corte_bruto.py",
            "cine": "estilos/E5-cine/cine.py", "charla": "estilos/E8-charla-limpia/charla.py",
@@ -53,6 +55,10 @@ def script(nombre):
 
 
 def licencia_ok():
+    if LOCAL:                                  # en la compu: constancia de activación de ESTA compu (sin red)
+        import licencia_compu
+        ok, d = licencia_compu.leer(RAIZ_LOCAL)
+        return (True, "") if ok else (False, d)
     return (True, "") if not CLIENTE else LIC.ok()
 
 
@@ -102,7 +108,7 @@ def escribir(t):
 def publico(t):
     return {k: t.get(k) for k in ("id", "nombre", "formato", "formato_nombre", "titulo", "cta", "estado", "paso", "pasos",
                                   "creado", "terminado", "duracion", "aviso", "error", "posicion", "revisar",
-                                  "audio_ia", "seg_audio", "seg_maquina")}
+                                  "audio_ia", "seg_audio", "seg_maquina", "origen", "indicaciones", "version", "recursos", "usados")}
 
 
 DEEPFILTER = CONF.get("deepfilter", "/opt/creativos/audio/deep-filter")
@@ -132,6 +138,75 @@ def limpiar_audio(d, log):
         shutil.rmtree(a, ignore_errors=True)
 
 
+MUSICA = BASE / "datos" / "musica"; MUSICA.mkdir(parents=True, exist_ok=True)
+VOL_MUSICA = {"suave": 0.12, "media": 0.20, "fuerte": 0.30}
+EXT_MUSICA = (".mp3", ".m4a", ".wav", ".aac", ".ogg", ".flac")
+
+
+def pista_musica(dueno, mid):
+    """Ruta de una música subida por la persona (solo las suyas)."""
+    if not mid or not re.fullmatch(r"[a-f0-9]{12}", mid):
+        return None
+    return next((p for p in (MUSICA / dueno).glob(mid + ".*") if p.suffix.lower() in EXT_MUSICA), None)
+
+
+def mezclar_musica(final, pista, vol, log):
+    """(Alex 2026-12-11) Música de fondo elegida por la persona, en cualquier estilo: baja sola cuando se habla
+    (sidechain), entra y sale con fundido y se repite si es más corta que el video. Si falla, queda el video sin música."""
+    dur = duracion(final) or 0
+    if dur <= 0:
+        return False
+    v = VOL_MUSICA.get(vol, VOL_MUSICA["media"]); salida = final.with_name("final_musica.mp4")
+    filtro = (f"[1:a]atrim=0:{dur:.2f},asetpts=PTS-STARTPTS,afade=t=in:d=0.8,"
+              f"afade=t=out:st={max(0, dur - 2.5):.2f}:d=2.5,volume={v}[mus];"
+              "[0:a]asplit[voz][vk];"
+              "[mus][vk]sidechaincompress=threshold=0.03:ratio=8:attack=25:release=420:makeup=1[musd];"
+              "[voz][musd]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11[a]")
+    try:
+        correr(["ffmpeg", "-v", "error", "-y", "-i", str(final), "-stream_loop", "-1", "-i", str(pista),
+                "-filter_complex", filtro, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                "-movflags", "+faststart", str(salida)], str(final.parent), log)
+        final.with_name("final_sin_musica.mp4").unlink(missing_ok=True)
+        final.rename(final.with_name("final_sin_musica.mp4")); salida.rename(final)
+        return True
+    except Cancelado:
+        raise
+    except Exception as e:
+        with open(log, "a", encoding="utf-8") as lf:
+            lf.write(f"\n[musica] no se pudo mezclar, queda sin música: {str(e)[-300:]}\n")
+        salida.unlink(missing_ok=True)
+        return False
+
+
+MARCAS = BASE / "datos" / "marcas"; MARCAS.mkdir(parents=True, exist_ok=True)
+CAMPOS_MARCA = {"nombre": 80, "tonos": 200, "siempre": 300, "nunca": 300, "firma": 140, "publico": 300, "frases": 600}
+
+
+def marca_de(dueno):
+    f = MARCAS / f"{dueno}.json"
+    try:
+        return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    except Exception:
+        return {}
+
+
+def extra_ia(t):
+    """lo que la IA que planifica tiene que saber además de la transcripción: la marca y lo que pidió la persona"""
+    m = marca_de(t.get("dueno", "")); partes = []
+    if m.get("nombre"): partes.append(f"Marca: {m['nombre']}.")
+    if m.get("publico"): partes.append(f"Le habla a: {m['publico']}.")
+    if m.get("tonos"): partes.append(f"Tono: {m['tonos']}.")
+    if m.get("siempre"): partes.append(f"Palabras que usa: {m['siempre']}.")
+    if m.get("nunca"): partes.append(f"Palabras que NO usa nunca en títulos ni textos: {m['nunca']}.")
+    txt = ""
+    if partes:
+        txt += "Identidad de la persona (respetala en títulos y textos):\n" + " ".join(partes)
+    if t.get("indicaciones"):
+        txt += ("\n\n" if txt else "") + ("Indicaciones de la persona para esta edición (aplicá todo lo que se pueda hacer con este estilo; "
+                                            "lo que no, ignoralo): " + t["indicaciones"])
+    return txt
+
+
 COLA = queue.Queue()
 
 
@@ -155,6 +230,40 @@ def correr(cmd, cwd, log):
         raise Cancelado()
     if r.returncode:
         raise RuntimeError(pathlib.Path(log).read_text(encoding="utf-8", errors="ignore")[-600:])
+
+
+def transcribir_con_capcut(t, d, log, escribir):
+    """(Alex 2026-12-11) Modos de transcripcion. rapida = CapCut solo; calidad = WhisperX + CapCut + Claude en los
+    desacuerdos. Solo en la compu de la persona y con CapCut instalado; si algo falla sigue con WhisperX (el video sale igual).
+    Devuelve los argumentos extra para recepcion.py."""
+    modo = t.get("transcripcion", "whisperx")
+    if modo not in ("rapida", "calidad") or not LOCAL or (d / "recepcion" / "palabras.json").exists():
+        return []
+    import transcripcion
+    if not transcripcion.capcut_disponible():
+        t["transcribio"] = "whisperx"; return []
+    (d / "recepcion").mkdir(exist_ok=True)
+    cc = d / "recepcion" / "palabras_capcut.json"
+    t["aviso"] = "CapCut está transcribiendo tu video: no toques el mouse ni el teclado por un minuto."; escribir(t)
+    try:
+        ok = transcripcion.con_capcut(PY, next(d.glob("crudo.*")), cc, log)
+    except Exception as e:
+        ok = False
+        open(log, "a", encoding="utf-8").write(f"\n[capcut] fallo: {e}\n")
+    t["aviso"] = None; escribir(t)
+    if not ok:
+        open(log, "a", encoding="utf-8").write("\n[capcut] no se pudo: sigue con WhisperX\n")
+        t["transcribio"] = "whisperx"; return []
+    if modo == "rapida":
+        shutil.copy(cc, d / "recepcion" / "palabras.json")
+        t["transcribio"] = "rapida"; return ["--rapida"]
+    correr([*script("recepcion"), str(d), "--solo-palabras"], MOTOR, log)       # 1ro WhisperX, despues se combina
+    try:
+        n = transcripcion.calidad(str(d / "recepcion"), formatos_ia.llm, str(log))
+        open(log, "a", encoding="utf-8").write(f"\n[calidad] {n} desacuerdos resueltos con Claude\n")
+    except Exception as e:
+        open(log, "a", encoding="utf-8").write(f"\n[calidad] no se pudo combinar ({e}): queda WhisperX\n")
+    t["transcribio"] = "calidad"; return []
 
 
 def dimensiones(f):
@@ -191,21 +300,25 @@ def procesar(tid):
         ok, motivo = licencia_ok()
         if not ok:
             raise PermissionError(motivo)
+        # "Mi video ya viene editado" (sin_corte): la recepción corre con --respetar (Romina 2026-12-11): no corta nada,
+        # el bruto es el crudo entero, pero se escucha igual para los subtítulos y los estilos. Sin pantalla de revisar.
+        respetar = ["--respetar"] if t.get("sin_corte") else []
         if t.get("fase", "recepcion") == "recepcion":
             paso(1)
             if t.get("audio_ia") and not t.get("audio_hecho"):
                 ta = time.time()
                 t["audio_hecho"] = limpiar_audio(d, log)
                 t["seg_audio"] = round(time.time() - ta)
-            correr([*script("recepcion"), str(d)], MOTOR, log)
-            if t.get("revisar", True):
+            extra_rec = transcribir_con_capcut(t, d, log, escribir)       # rapida / calidad (solo en la compu, con CapCut)
+            correr([*script("recepcion"), str(d), *respetar, *extra_rec], MOTOR, log)
+            if t.get("revisar", True) and not respetar:
                 t["seg_maquina"] = round(t.get("seg_maquina", 0) + time.time() - T0)
                 t["fase"] = "corte"; paso(2, "revisar"); return       # espera que la persona apruebe el corte
             t["fase"] = "corte"
         else:
             if (d / "recepcion_ajustes.json").exists() and t.get("ajustado"):
                 paso(3)
-                correr([*script("recepcion"), str(d)], MOTOR, log)     # rehace los tramos con lo que tildó la persona
+                correr([*script("recepcion"), str(d), *(["--rapida"] if t.get("transcribio") == "rapida" else [])], MOTOR, log)     # rehace los tramos con lo que tildó la persona
         paso(3)
         if not (t.get("reusa") and (d / "recepcion" / "bruto.mp4").exists()):   # "otro estilo" reusa el corte ya hecho
             w, h = dimensiones(next(d.glob("crudo.*")))
@@ -218,7 +331,11 @@ def procesar(tid):
         paso(4)
         bruto = d / "recepcion" / "bruto.mp4"; final = d / "final.mp4"
         if t["formato"] in ESTILOS_IA:
-            formatos_ia.run(t["formato"], str(d), str(bruto), str(final), t.get("titulo", ""), t.get("cta", ""), str(log))
+            props = BIBLIO.para_editar(t["dueno"], t["recursos"]) if t.get("recursos") else []
+            formatos_ia.run(t["formato"], str(d), str(bruto), str(final), t.get("titulo", ""), t.get("cta", ""), str(log),
+                            extra=extra_ia(t), recursos=props)
+            if (d / "recursos_usados.json").exists():
+                t["usados"] = json.loads((d / "recursos_usados.json").read_text(encoding="utf-8"))
         elif t["formato"] in MECANICOS:
             cmd = [*script("mecanicos"), MECANICOS[t["formato"]], str(bruto), str(final)]
             if t.get("titulo"): cmd += ["--titulo", t["titulo"]]
@@ -231,6 +348,11 @@ def procesar(tid):
                 if t.get("titulo"): cmd += ["--titulo", t["titulo"]]
                 if t.get("cta"): cmd += ["--cta", t["cta"]]
             correr(cmd, str(d), log)
+        pista = pista_musica(t.get("dueno", ""), t.get("musica"))
+        if pista:
+            t["musica_ok"] = mezclar_musica(final, pista, t.get("vol_musica", "media"), log)
+            if not t["musica_ok"]:
+                t["aviso"] = "No se pudo poner la música (el archivo puede estar dañado). El video salió sin música."
         t["duracion"] = duracion(final)
         t["terminado"] = datetime.datetime.now().isoformat(timespec="seconds")
         t["seg_maquina"] = round(t.get("seg_maquina", 0) + time.time() - T0)
@@ -318,9 +440,14 @@ async def subir(req):
     if n < 10000:
         shutil.rmtree(d, ignore_errors=True)
         return JSONResponse({"error": "El archivo llegó vacío."}, 400)
+    sin_corte = q.get("sin_corte") == "1" or pide_sin_corte(q.get("indicaciones") or "")
     t = {"id": tid, "dueno": huella(k), "alumno": v["alumno"], "nombre": nombre, "formato": formato,
          "formato_nombre": FORMATOS[formato], "titulo": (q.get("titulo") or "")[:140], "cta": (q.get("cta") or "")[:80],
-         "revisar": q.get("revisar", "1") != "0", "audio_ia": q.get("audio", "1") != "0", "fase": "recepcion",
+         "revisar": q.get("revisar", "1") != "0" and not sin_corte, "sin_corte": sin_corte, "audio_ia": q.get("audio", "1") != "0", "fase": "recepcion",
+         "indicaciones": (q.get("indicaciones") or "").strip()[:1200], "version": 1, "recursos": album_pedido(q.get("recursos")),
+         "transcripcion": q.get("transcripcion") if q.get("transcripcion") in ("rapida", "calidad") else "whisperx",
+         "musica": q.get("musica") if pista_musica(huella(k), q.get("musica")) else None,
+         "vol_musica": q.get("vol_musica") if q.get("vol_musica") in VOL_MUSICA else "media",
          "estado": "en cola", "paso": 0, "pasos": PASOS, "creado": datetime.datetime.now().isoformat(timespec="seconds"), "bytes": n}
     escribir(t); COLA.put(tid)
     return JSONResponse(publico(t))
@@ -434,6 +561,60 @@ async def otro_estilo(req):
     formato = q.get("formato", "")
     if formato not in FORMATOS:
         return JSONResponse({"error": "formato"}, 400)
+    rec = album_pedido(q["recursos"]) if "recursos" in q else t.get("recursos", "")
+    return JSONResponse(publico(derivar(t, formato, q.get("titulo"), q.get("cta"), (q.get("indicaciones") or "").strip()[:1200], recursos=rec)))
+
+
+async def cambios(req):
+    """Pedí cambios: misma edición, mismo estilo, con lo que la persona escribió o dictó -> versión nueva (la anterior queda)"""
+    t = propio(req)
+    if not t or t.get("estado") != "listo" or not (TRAB / t["id"] / "recepcion" / "bruto.mp4").exists():
+        return JSONResponse({"error": "Este video todavía no está listo."}, 400)
+    ok, motivo = licencia_ok()
+    if not ok:
+        return JSONResponse({"error": motivo}, 402)
+    try:
+        pedido = ((await req.json()).get("pedido") or "").strip()[:1200]
+    except Exception:
+        pedido = ""
+    if len(pedido) < 3:
+        return JSONResponse({"error": "Escribí o dictá qué querés cambiar."}, 400)
+    previas = (t.get("indicaciones") + " · " if t.get("indicaciones") else "")
+    titulo = "" if re.search(r"t[ií]tulo|gancho|frase de arriba", pedido, re.I) else t.get("titulo")   # si pide otro título, lo escribe la IA
+    n = derivar(t, t["formato"], titulo, t.get("cta"), (previas + pedido)[-1200:], version=(t.get("version") or 1) + 1,
+                recursos=t.get("recursos", ""))
+    return JSONResponse(publico(n))
+
+
+def raiz(t):
+    """el trabajo original (el que se subió) de una cadena de versiones"""
+    vistos = set()
+    while t.get("origen") and t["origen"] not in vistos:
+        vistos.add(t["origen"]); o = leer(t["origen"])
+        if not o:
+            break
+        t = o
+    return t
+
+
+def album_pedido(v):
+    """qué parte de Mis fotos y videos usa una edición: '' = nada, '*' = todo, o el nombre de un álbum"""
+    v = str(v or "").strip()
+    return "*" if v in ("*", "todos", "1") else _rec.limpiar_album(v) if v and v != "0" else ""
+
+
+SIN_CORTE_RE = re.compile(
+    r"\b(no|sin|ni)\b[^.,;\n]{0,25}\b(cort|recort)|"                # no cortes / sin cortar / no hagas ningun recorte
+    r"\bya\b[^.,;\n]{0,25}\b(cortad|editad|cortes|recortad|montad)|"  # ya tiene los cortes / ya viene editado
+    r"\b(dejalo|dejá|deja|dejar)\b[^.\n]{0,15}\b(entero|completo|como esta|como está)", re.I)
+
+
+def pide_sin_corte(texto):
+    """True si en las indicaciones la persona pide que no se corte (Alex 12-10: lo escribio y el editor corto igual)"""
+    return bool(SIN_CORTE_RE.search(texto or ""))
+
+
+def derivar(t, formato, titulo, cta, indicaciones, version=1, recursos=""):
     o = TRAB / t["id"]
     tid = datetime.datetime.now().strftime("%m%d-%H%M%S-") + secrets.token_hex(3)
     d = TRAB / tid; d.mkdir(parents=True)
@@ -446,12 +627,370 @@ async def otro_estilo(req):
     if (o / "recepcion_ajustes.json").exists():
         shutil.copy2(o / "recepcion_ajustes.json", d)
     n = {"id": tid, "dueno": t["dueno"], "alumno": t.get("alumno"), "nombre": t["nombre"], "formato": formato,
-         "formato_nombre": FORMATOS[formato], "titulo": (q.get("titulo") or "")[:140], "cta": (q.get("cta") or "")[:80],
-         "revisar": False, "fase": "corte", "reusa": True, "origen": t["id"],
-         "estado": "en cola", "paso": 3, "pasos": PASOS, "creado": datetime.datetime.now().isoformat(timespec="seconds"),
-         "bytes": t.get("bytes")}
+         "formato_nombre": FORMATOS[formato], "titulo": (titulo or "")[:140], "cta": (cta or "")[:80],
+         "revisar": False, "fase": "corte", "reusa": True, "origen": raiz(t)["id"], "indicaciones": indicaciones or "",
+         "musica": t.get("musica"), "vol_musica": t.get("vol_musica", "media"),   # otro estilo / versión 2: misma música
+         "version": version, "recursos": recursos or "", "estado": "en cola", "paso": 3, "pasos": PASOS,
+         "creado": datetime.datetime.now().isoformat(timespec="seconds"), "bytes": t.get("bytes")}
     escribir(n); COLA.put(tid)
-    return JSONResponse(publico(n))
+    return n
+
+
+async def portada(req):
+    """foto del video terminado (o del original) para la Biblioteca; se hace una vez y queda guardada"""
+    t = propio(req)
+    if not t:
+        return PlainTextResponse("no", 404)
+    d = TRAB / t["id"]; jpg = d / "portada.jpg"
+    if not jpg.exists():
+        src = d / "final.mp4" if (d / "final.mp4").exists() else next(d.glob("crudo.*"), None)
+        if not src:
+            return PlainTextResponse("no", 404)
+        dur = duracion(src) or 4
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{min(dur * 0.35, 8):.2f}", "-i", str(src), "-frames:v", "1",
+                        "-vf", "scale=360:-2", "-q:v", "4", str(jpg)], capture_output=True)
+        if not jpg.exists():
+            return PlainTextResponse("no", 404)
+    return FileResponse(jpg, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
+
+
+# ---------- ajustes (solo en la compu de la persona: su propia llave de ApiMart) ----------
+LOCAL = os.environ.get("EDITOR_HOST", "").startswith("127.0.0.1") or CONF.get("modo") == "local"
+RAIZ_LOCAL = pathlib.Path(os.environ.get("EDITOR_RAIZ") or os.getcwd())
+APIMART_TXT = RAIZ_LOCAL / "datos" / "apimart.txt"
+
+
+def apimart_actual():
+    try:
+        return APIMART_TXT.read_text(encoding="utf-8").strip()
+    except Exception:
+        return os.environ.get("APIMART_KEY", "").strip()
+
+
+async def ajustes(req):
+    k, v = exigir(req)
+    if not LOCAL:
+        return JSONResponse({"local": False})
+    if not v:
+        return JSONResponse({"error": "llave", "local": True}, 401)
+    if req.method == "POST":
+        try:
+            q = await req.json()
+        except Exception:
+            return JSONResponse({"error": "datos"}, 400)
+        if "codigo" in q:                      # activar esta compu con el código de licencia
+            import licencia_compu
+            ok, msg = await asyncio.to_thread(licencia_compu.activar, RAIZ_LOCAL, str(q.get("codigo") or ""))
+            if not ok:
+                return JSONResponse({"ok": False, "error": msg}, 400)
+            return JSONResponse({**estado_ajustes(), "mensaje": msg})
+        nueva = str(q.get("apimart") or "").strip()
+        if nueva and (len(nueva) < 20 or re.search(r"\s", nueva)):
+            return JSONResponse({"ok": False, "error": "Esa llave no parece completa. Copiala entera desde ApiMart."}, 400)
+        APIMART_TXT.parent.mkdir(parents=True, exist_ok=True)
+        APIMART_TXT.write_text(nueva, encoding="utf-8")
+        os.environ["APIMART_KEY"] = nueva            # sin reiniciar: los estilos con IA la usan desde el próximo video
+        if "apimart" in sys.modules:
+            sys.modules["apimart"].KEY = nueva
+    return JSONResponse(estado_ajustes())
+
+
+def estado_ajustes():
+    import licencia_compu
+    c = apimart_actual()
+    ok, d = licencia_compu.leer(RAIZ_LOCAL)
+    try:
+        import transcripcion
+        capcut = transcripcion.capcut_disponible()
+    except Exception:
+        capcut = False
+    return {"ok": True, "local": True, "capcut": capcut, "apimart": bool(c), "apimart_fin": c[-4:] if c else "",
+            "licencia": ok, "licencia_cliente": d.get("cliente") if ok else "", "licencia_motivo": "" if ok else d}
+
+
+async def marca(req):
+    k, v = exigir(req)
+    if not v:
+        return JSONResponse({"error": "llave"}, 401)
+    h = huella(k)
+    if req.method == "POST":
+        try:
+            q = await req.json()
+        except Exception:
+            return JSONResponse({"error": "datos"}, 400)
+        m = {c: str(q.get(c) or "").strip()[:n] for c, n in CAMPOS_MARCA.items()}
+        (MARCAS / f"{h}.json").write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding="utf-8")
+        return JSONResponse({"ok": True, **m})
+    return JSONResponse(marca_de(h))
+
+
+def transcripcion(d):
+    f = d / "recepcion" / "frases.json"
+    if not f.exists():
+        return ""
+    fr = json.loads(f.read_text(encoding="utf-8"))
+    return " ".join(x["txt"] for x in fr if x.get("estado") == "QUEDA")[:6000]
+
+
+REDES = {"instagram": "Instagram (reel): descripción de 3 a 6 líneas cortas con un cierre que invite a comentar o guardar; 5 hashtags.",
+         "tiktok": "TikTok: descripción de 1 o 2 líneas, directa; 4 hashtags.",
+         "youtube": "YouTube Shorts: un título de hasta 70 caracteres en la primera línea y debajo una descripción de 2 a 3 líneas; "
+                    "en 'hashtags' van etiquetas separadas por comas."}
+
+
+async def textos(req):
+    """Textos para publicar: descripción, hashtags y 3 títulos alternativos, con la voz de la persona y su marca"""
+    t = propio(req)
+    if not t or t.get("estado") != "listo":
+        return JSONResponse({"error": "no"}, 404)
+    try:
+        q = await req.json()
+    except Exception:
+        q = {}
+    red = q.get("red") if q.get("red") in REDES else "instagram"
+    d = TRAB / t["id"]; cache = d / "textos.json"
+    todo = json.loads(cache.read_text(encoding="utf-8")) if cache.exists() else {}
+    if red in todo and not q.get("otra"):
+        return JSONResponse(todo[red])
+    tx = transcripcion(d) or transcripcion(TRAB / (t.get("origen") or t["id"]))
+    if not tx or not formatos_ia:
+        return JSONResponse({"error": "Todavía no tengo la transcripción de este video."}, 400)
+    m = marca_de(t["dueno"])
+    sis = ("Escribís los textos para publicar el video de un creador de contenido, en español rioplatense neutro (voseo), "
+           "con SU voz: auténtico, sin humo, sin promesas exageradas, sin emojis de más (máximo 2). No inventes datos que no dijo. "
+           "Respondé SOLO un JSON.")
+    ped = (f"Transcripción del video: {tx}\n\nRed: {REDES[red]}\n"
+           + (f"Marca: {json.dumps(m, ensure_ascii=False)}\n" if m else "")
+           + (f"Terminá la descripción con su frase de cierre, tal cual: {m['firma']}\n" if m.get("firma") else "")
+           + (f"Que sea distinto a esta versión anterior: {json.dumps(todo.get(red), ensure_ascii=False)}\n" if q.get("otra") and todo.get(red) else "")
+           + 'Devolvé {"descripcion": "...", "hashtags": "#a #b ...", "titulos": ["título de portada 1", "2", "3"]} '
+             "(títulos de portada de 3 a 7 palabras, distintos entre sí).")
+    import asyncio
+    try:
+        r = await asyncio.to_thread(formatos_ia.llm, sis, ped, str(d / "registro.txt"), "")
+        out = {"descripcion": str(r.get("descripcion", "")).strip(), "hashtags": str(r.get("hashtags", "")).strip(),
+               "titulos": [str(x).strip() for x in (r.get("titulos") or [])][:3]}
+    except Exception:
+        return JSONResponse({"error": "No pude escribirlos ahora. Probá de nuevo en un momento."}, 502)
+    todo[red] = out
+    cache.write_text(json.dumps(todo, ensure_ascii=False, indent=1), encoding="utf-8")
+    return JSONResponse(out)
+
+
+CARRUSELES = BASE / "datos" / "carruseles"; CARRUSELES.mkdir(parents=True, exist_ok=True)
+
+
+def carruseles_de(h):
+    f = CARRUSELES / f"{h}.json"
+    try:
+        return json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
+    except Exception:
+        return []
+
+
+async def carruseles(req):
+    """GET: los carruseles guardados de la persona. POST: guarda cambios de uno (textos editados, diseño) o lo borra."""
+    k, v = exigir(req)
+    if not v:
+        return JSONResponse({"error": "llave"}, 401)
+    h = huella(k); todos = carruseles_de(h)
+    if req.method == "POST":
+        try:
+            q = await req.json()
+        except Exception:
+            return JSONResponse({"error": "datos"}, 400)
+        c = next((x for x in todos if x["id"] == q.get("id")), None)
+        if not c:
+            return JSONResponse({"error": "no"}, 404)
+        if q.get("borrar"):
+            todos.remove(c)
+        else:
+            if isinstance(q.get("slides"), list):
+                c["slides"] = [{"titulo": str(s.get("titulo", ""))[:140], "texto": str(s.get("texto", ""))[:420],
+                                **({"sticker": str(s.get("sticker") or "")[:160]} if s.get("sticker") else {}),
+                                **({"foto": str(s.get("foto"))} if re.fullmatch(r"-|[\w-]{4,40}", str(s.get("foto") or "")) else {})}
+                               for s in q["slides"][:12] if isinstance(s, dict)]
+            if isinstance(q.get("diseno"), dict):
+                c["diseno"] = {a: str(b)[:40] for a, b in q["diseno"].items()}
+            if "caption" in q:
+                c["caption"] = str(q.get("caption") or "")[:2200]
+        (CARRUSELES / f"{h}.json").write_text(json.dumps(todos, ensure_ascii=False, indent=1), encoding="utf-8")
+        return JSONResponse({"ok": True})
+    return JSONResponse(todos)
+
+
+async def carrusel(req):
+    """Carrusel para Instagram: de una idea/guion o de lo que dijo la persona en un video, con su marca.
+    La IA escribe las placas; el diseño se dibuja en el navegador (sin costo de imágenes)."""
+    k, v = exigir(req)
+    if not v:
+        return JSONResponse({"error": "llave"}, 401)
+    h = huella(k)
+    try:
+        q = await req.json()
+    except Exception:
+        return JSONResponse({"error": "datos"}, 400)
+    hist = q.get("tipo") == "historias"
+    n = max(3, min(7, int(q.get("placas") or 5))) if hist else max(4, min(10, int(q.get("placas") or 7)))
+    texto = str(q.get("texto") or "").strip()[:6000]; origen = ""
+    if q.get("tid"):
+        tid = str(q["tid"])
+        t = leer(tid) if re.fullmatch(r"[\w-]{6,40}", tid) else None
+        if not t or t.get("dueno") != h:
+            return JSONResponse({"error": "No encontré ese video."}, 404)
+        texto = transcripcion(TRAB / t["id"]) or transcripcion(TRAB / (t.get("origen") or t["id"]))
+        origen = t.get("nombre", "")
+        if not texto:
+            return JSONResponse({"error": "Todavía no tengo lo que dijiste en ese video."}, 400)
+    if len(texto) < 12:
+        return JSONResponse({"error": "Contame la idea con un poco más de detalle."}, 400)
+    if not formatos_ia:
+        return JSONResponse({"error": "La IA no está disponible en este momento."}, 503)
+    m = marca_de(h)
+    sis = ("Escribís carruseles para Instagram de un creador de contenido, en español rioplatense neutro (voseo), con SU voz: "
+           "auténtico, claro, sin humo ni promesas exageradas, sin emojis. No inventes datos ni cifras que no estén en el material. "
+           "En cada 'titulo' marcá entre asteriscos la palabra o las 2-3 palabras de más peso (ej.: 'El marketing tradicional *quedó obsoleto*'); "
+           "en 'texto' marcá como mucho una. El diseño las resalta con un recuadro de color. "
+           "Respondé SOLO un JSON.")
+    if hist:
+        cuerpo = (f"Armá una secuencia de {n} HISTORIAS de Instagram (9:16) que se lean en 2 o 3 segundos cada una:\n"
+                  "- Historia 1 = GANCHO: una pregunta o frase que identifique al que mira, en 'titulo' (máx. 9 palabras); 'texto' de máx. 12 palabras.\n"
+                  f"- Historias 2 a {n - 1} = una idea corta por historia: 'titulo' de 2 a 7 palabras y 'texto' de máx. 22 palabras.\n"
+                  f"- Historia {n} = ACCIÓN: 'titulo' (máx. 8 palabras) que invite a actuar y 'texto' = el llamado en máx. 5 palabras "
+                  "(ej.: 'Respondé QUIERO', 'Tocá el link'), va dentro de un botón.\n"
+                  "- En cada historia, 'sticker' = el sticker de Instagram que conviene poner y con qué texto "
+                  "(encuesta, pregunta, deslizador, cuestionario o link; ej.: 'Encuesta: ¿Te pasa? Sí / Todo el tiempo'). "
+                  "No en todas: 2 o 3 en total, el resto vacío.\n")
+    else:
+        cuerpo = ""
+    ped = (f"Material (idea, guion o lo que dijo en un video):\n{texto}\n\n" + cuerpo
+           + ("" if hist else f"Armá un carrusel de {n} placas que se lea solo, sin el video:\n"
+           "- Placa 1 = PORTADA: un gancho que frene el scroll (máx. 9 palabras) en 'titulo' y una bajada corta en 'texto' (máx. 12 palabras).\n"
+           f"- Placas 2 a {n - 1} = DESARROLLO: una idea por placa; 'titulo' de 2 a 7 palabras y 'texto' de 12 a 38 palabras. "
+           "Que cada placa deje ganas de pasar a la siguiente.\n"
+           f"- Placa {n} = CIERRE: una conclusión o invitación (guardar, compartir, comentar) en 'titulo' (máx. 8 palabras) y 'texto' (máx. 22 palabras).\n")
+           + (f"Marca: {json.dumps(m, ensure_ascii=False)}\n" if m else "")
+           + (f"La placa final puede usar su frase de cierre: {m['firma']}\n" if m.get("firma") else "")
+           + (f"Indicaciones de la persona: {str(q.get('indicaciones'))[:600]}\n" if q.get("indicaciones") else "")
+           + ('Devolvé {"tema": "tema en 3 a 6 palabras", "slides": [{"titulo": "...", "texto": "...", "sticker": ""}]}' if hist else
+              'Devolvé {"tema": "tema en 3 a 6 palabras", "slides": [{"titulo": "...", "texto": "..."}], '
+              '"caption": "descripción para publicar de 3 a 6 líneas cortas + 5 hashtags al final"}'))
+    import asyncio
+    log = CARRUSELES / f"{h}.log"
+    try:
+        r = await asyncio.to_thread(formatos_ia.llm, sis, ped, str(log), "")
+        slides = [{"titulo": str(s.get("titulo", "")).strip()[:140], "texto": str(s.get("texto", "")).strip()[:420],
+                   **({"sticker": str(s.get("sticker")).strip()[:160]} if hist and s.get("sticker") else {})}
+                  for s in (r.get("slides") or []) if isinstance(s, dict)][:12]
+        if len(slides) < 3:
+            raise ValueError("pocas placas")
+    except Exception:
+        return JSONResponse({"error": "No pude escribir el carrusel ahora. Probá de nuevo en un momento."}, 502)
+    c = {"id": secrets.token_hex(5), "tipo": "historias" if hist else "carrusel", "creado": datetime.datetime.now().isoformat(timespec="seconds"),
+         "tema": str(r.get("tema") or "").strip()[:80] or slides[0]["titulo"][:60], "origen": origen,
+         "slides": slides, "caption": "" if hist else str(r.get("caption") or "").strip()[:2200],
+         "diseno": {a: str(b)[:40] for a, b in (q.get("diseno") or {}).items()} if isinstance(q.get("diseno"), dict) else {}}
+    todos = [c] + carruseles_de(h)
+    (CARRUSELES / f"{h}.json").write_text(json.dumps(todos[:60], ensure_ascii=False, indent=1), encoding="utf-8")
+    return JSONResponse(c)
+
+
+# ---------- MIS FOTOS Y VIDEOS ----------
+async def recursos_lista(req):
+    k, v = exigir(req)
+    if not v:
+        return JSONResponse({"error": "llave"}, 401)
+    h = huella(k)
+    items = [{c: it.get(c) for c in ("id", "tipo", "nombre", "album", "etiqueta", "estado", "dur", "orient", "creado")}
+             for it in BIBLIO.indice(h)]
+    return JSONResponse({"items": items, "albumes": BIBLIO.albumes(h), "ocupado": BIBLIO.ocupado(h), "tope": _rec.TOPE_BYTES,
+                         "estilos": list(getattr(formatos_ia, "ESTILOS_PROPIOS", ()))})
+
+
+async def musica_subir(req):
+    """(Alex 2026-12-11) la persona sube su música de fondo (mp3, m4a, wav...). Queda guardada para sus videos.
+    Más adelante entra acá también la música bajada desde un link (YouTube, Instagram) con la app de descargas."""
+    k, v = exigir(req)
+    if not v:
+        return JSONResponse({"error": "llave"}, 401)
+    h = huella(k); nombre = (req.query_params.get("nombre") or "musica.mp3")[:120]
+    ext = os.path.splitext(nombre)[1].lower()
+    if ext not in EXT_MUSICA:
+        return JSONResponse({"error": "Subí la música en mp3, m4a, wav, aac, ogg o flac."}, 400)
+    mid = secrets.token_hex(6); carpeta = MUSICA / h; carpeta.mkdir(parents=True, exist_ok=True)
+    dest = carpeta / (mid + ext); n = 0
+    with open(dest, "wb") as f:
+        async for trozo in req.stream():
+            n += len(trozo)
+            if n > 60 * 1024 ** 2:
+                f.close(); dest.unlink(missing_ok=True)
+                return JSONResponse({"error": "La música pesa más de 60 MB."}, 413)
+            f.write(trozo)
+    if n < 2000:
+        dest.unlink(missing_ok=True)
+        return JSONResponse({"error": "El archivo de música llegó vacío."}, 400)
+    (carpeta / (mid + ".nombre")).write_text(nombre, encoding="utf-8")
+    return JSONResponse({"ok": True, "id": mid, "nombre": nombre})
+
+
+async def recursos_subir(req):
+    """un archivo por pedido (el navegador manda varios en fila): foto o video, al álbum indicado"""
+    k, v = exigir(req)
+    if not v:
+        return JSONResponse({"error": "llave"}, 401)
+    h = huella(k); q = req.query_params
+    nombre = (q.get("nombre") or "archivo")[:120]
+    album = _rec.limpiar_album(q.get("album"))
+    rid, dest, tipo, err = BIBLIO.nuevo(h, nombre, album)
+    if err:
+        return JSONResponse({"error": err}, 400)
+    tope = _rec.MAX_FOTO if tipo == "foto" else _rec.MAX_VIDEO
+    n = 0
+    with open(dest, "wb") as f:
+        async for trozo in req.stream():
+            n += len(trozo)
+            if n > tope:
+                f.close(); dest.unlink(missing_ok=True)
+                return JSONResponse({"error": f"«{nombre}» pesa demasiado (máximo {tope // 1024 ** 2} MB)."}, 413)
+            f.write(trozo)
+    if n < 2000:
+        dest.unlink(missing_ok=True)
+        return JSONResponse({"error": f"«{nombre}» llegó vacío."}, 400)
+    it = BIBLIO.registrar(h, rid, nombre, album, tipo, dest)
+    return JSONResponse({c: it.get(c) for c in ("id", "tipo", "nombre", "album", "estado")})
+
+
+async def recurso_uno(req):
+    """POST: cambiar la descripción o el álbum, o borrarlo"""
+    k, v = exigir(req)
+    if not v:
+        return JSONResponse({"error": "llave"}, 401)
+    h = huella(k); rid = req.path_params["rid"]
+    if not re.fullmatch(r"r[0-9a-f]{8}", rid) or not BIBLIO.uno(h, rid):
+        return JSONResponse({"error": "no"}, 404)
+    try:
+        q = await req.json()
+    except Exception:
+        return JSONResponse({"error": "datos"}, 400)
+    if q.get("borrar"):
+        BIBLIO.borrar(h, rid)
+        return JSONResponse({"ok": True})
+    it = BIBLIO.editar(h, rid, q.get("etiqueta"), q.get("album"))
+    return JSONResponse({"ok": True, "etiqueta": it.get("etiqueta"), "album": it.get("album")})
+
+
+async def recurso_archivo(req):
+    """la miniatura (?mini=1) o el archivo para verlo; con ?k= porque lo pide un <img>/<video>"""
+    k, v = exigir(req)
+    rid = req.path_params["rid"]
+    if not v or not re.fullmatch(r"r[0-9a-f]{8}", rid):
+        return PlainTextResponse("no", 404)
+    mini = bool(req.query_params.get("mini"))
+    f = BIBLIO.archivo(huella(k), rid, mini=mini)
+    if not f:
+        return PlainTextResponse("no", 404)
+    return FileResponse(f, media_type="image/jpeg" if f.suffix == ".jpg" else "video/mp4",
+                        headers={"Cache-Control": "private, max-age=604800"})
 
 
 async def borrar(req):
@@ -505,6 +1044,18 @@ app = Starlette(routes=[
     Route("/api/trabajos/{tid}/borrar", R(borrar), methods=["POST"]),
     Route("/api/trabajos/{tid}/cancelar", R(cancelar), methods=["POST"]),
     Route("/api/trabajos/{tid}/otro-estilo", R(otro_estilo), methods=["POST"]),
+    Route("/api/trabajos/{tid}/cambios", R(cambios), methods=["POST"]),
+    Route("/api/trabajos/{tid}/textos", R(textos), methods=["POST"]),
+    Route("/api/trabajos/{tid}/portada", R(portada)),
+    Route("/api/marca", R(marca), methods=["GET", "POST"]),
+    Route("/api/ajustes", R(ajustes), methods=["GET", "POST"]),
+    Route("/api/carrusel", R(carrusel), methods=["POST"]),
+    Route("/api/carruseles", R(carruseles), methods=["GET", "POST"]),
+    Route("/api/recursos", R(recursos_lista)),
+    Route("/api/recursos/subir", R(recursos_subir), methods=["POST"]),
+    Route("/api/musica/subir", R(musica_subir), methods=["POST"]),
+    Route("/api/recursos/{rid}", R(recurso_uno), methods=["POST"]),
+    Route("/api/recursos/{rid}/archivo", R(recurso_archivo)),
     Route("/api/trabajos/{tid}/video", R(video)),
     Route("/api/trabajos/{tid}/crudo", R(crudo)),
     Route("/descargar/windows", R(instalador)),

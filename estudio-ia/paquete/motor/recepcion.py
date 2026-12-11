@@ -13,10 +13,13 @@ import numpy as np
 
 D = sys.argv[1]
 MODELO = sys.argv[sys.argv.index("--modelo") + 1] if "--modelo" in sys.argv else "medium"
-IDIOMA = sys.argv[sys.argv.index("--idioma") + 1] if "--idioma" in sys.argv else "es"
 OUT = os.path.join(D, "recepcion"); os.makedirs(OUT, exist_ok=True)
+IDIOMA = sys.argv[sys.argv.index("--idioma") + 1] if "--idioma" in sys.argv else "es"
 CRUDO = next(os.path.join(D, f) for f in sorted(os.listdir(D)) if f.lower().startswith("crudo."))
-GAP_FRASE, PAUSA_MAX, PAUSA_QUEDA = 0.55, 0.45, 0.22
+GAP_FRASE, PAUSA_MAX, PAUSA_QUEDA = 0.55, 1.0, 0.22
+PAUSA_NATURAL = 1.0   # (Romina/Alex 2026-12-10) pausas de menos de 1 s NO se cortan: en plano fijo el corte hace saltar la imagen
+# murmullo = sonido de relleno, no una palabra con sentido ("eh", "mmm", "iiiim"); "Yo", "todo", "un lugar" se quedan
+RELLENO = re.compile(r"^(e+h*|e+m+|m+|h+m+|a+h+|a+|u+h*m*|u+m+|i+m*|o+h+|ajam|aja|eeh)$")
 M_ANTES, M_DESPUES = 0.10, 0.16
 
 # ---------- 1. transcripción + alineación forzada ----------
@@ -54,7 +57,7 @@ def inicio_real(t, tope):
     """desde t hacia atrás: último tramo de 0,2 s en silencio antes de que arranque la voz"""
     i, top = int(t * 100), max(20, int(tope * 100))
     while i > top:
-        if (RMS[i - 20:i] < UMBRAL).all(): return i / 100 - 0.06
+        if (RMS[i - 20:i] < UMBRAL).all(): return i / 100 - 0.14   # margen antes de la 1ra consonante ("qu", "p", "s" arrancan bajo el umbral)
         i -= 1
     return silencio_cerca(t, max(t - 0.35, tope), t + 0.03)   # sin silencio claro: el punto más bajo cercano
 def silencio_cerca(t, lo, hi):
@@ -81,8 +84,9 @@ for f in frases:
     while cambio:
         cambio = False
         for k in range(len(t) - 3):
-            for m2 in range(k + 3, len(t) - 2):
-                if t[k:k + 3] == t[m2:m2 + 3]:
+            for m2 in range(k + 3, min(len(t) - 2, k + 9)):   # retoma interna = cerca; repetir lejos es estilo ("es tu momento... es tu momento")
+                # "no es un viaje de turismo, no es un viaje común": si el 1er intento cierra con coma/punto (no "...") es estructura, se queda
+                if t[k:k + 3] == t[m2:m2 + 3] and not any(re.search(r"[.,;:!?]$", f["pal"][q]["w"]) and not f["pal"][q]["w"].endswith("...") for q in range(k, m2)):
                     # si la frase se abandonó con "..." entre k y m2, la retoma arranca después del abandono (ej. "...Y una historia única que venimos")
                     ab = next((q + 1 for q in range(k, m2) if f["pal"][q]["w"].endswith("...")), m2)
                     f["pal"] = f["pal"][:k] + f["pal"][ab:]; t = t[:k] + t[ab:]
@@ -94,7 +98,17 @@ for f in frases:
 # ---------- 3. retomas: quedarse con la última toma completa ----------
 def prefijo_igual(p, q, n):
     return len(p) >= n and len(q) >= n and p[:n] == q[:n]
+def cubre(p, q):
+    """qué parte de p vuelve a decirse en q (0..1). Una retoma REPITE lo dicho; dos frases que solo arrancan
+    igual ("en el mismo agua..." / "en el gran río Nilo") son contenido distinto (Romina 2026-12-10, Nilo día 3)"""
+    if not p: return 0
+    return sum(b.size for b in SequenceMatcher(None, p, q, autojunk=False).get_matching_blocks()) / len(p)
+CONECT = {"que", "y", "o", "pero", "como", "porque", "entonces", "este", "es", "de", "en", "a", "el", "la"}
+for f in frases:   # palabra suelta abandonada ("que...", "y...") entre pausas = arranque que no siguió
+    if len(f["tok"]) == 1 and f["tok"][0] in CONECT and f["txt"].rstrip().endswith("..."):
+        f["estado"], f["motivo"] = "RETOMA", "palabra suelta abandonada"
 for i, fi in enumerate(frases):
+    if fi["estado"] != "QUEDA": continue
     for fj in frases[i + 1:]:
         if fj["a"] - fi["b"] > 45: break
         p, q = fi["tok"], fj["tok"]
@@ -102,12 +116,14 @@ for i, fi in enumerate(frases):
         if len(q) < 4 and len(p) > len(q) + 2: continue   # un "pero bueno" suelto no reemplaza una frase entera (Alex 2026-11-17)
         k = min(len(p), len(q))
         sim = SequenceMatcher(None, p[:k], q[:k]).ratio()
-        if prefijo_igual(p, q, 2) or (k >= 3 and sim >= 0.72) or (k >= 4 and p[0] == q[0] and sim >= 0.55) or (len(p) <= 3 and " ".join(p) in " ".join(q)):
+        cov = cubre(p, q)
+        arranque = len(p) <= 3 and q[:len(p)] == p and fi["txt"].rstrip().endswith(("...", "-", ","))   # "hoy te..." -> "hoy te voy a contar"
+        if arranque or (cov >= 0.6 and (prefijo_igual(p, q, 2) or (k >= 3 and sim >= 0.72) or (k >= 4 and p[0] == q[0] and sim >= 0.55))):
             fi["estado"], fi["motivo"] = "RETOMA", f"se repite en {fj['a']:.1f}s"; break
         # la toma nueva arranca a mitad de esta frase ("...conectado a su integridad" -> "sino algo profundamente integrado...")
         if len(q) >= 3:
             for pos in range(1, len(p) - 2):
-                if p[pos:pos + 3] == q[:3]:
+                if p[pos:pos + 3] == q[:3] and cubre(p[pos:], q) >= 0.6:
                     fi["corta_en"] = pos; fi["motivo"] = f"se retoma desde '{' '.join(q[:3])}' en {fj['a']:.1f}s"; break
             if "corta_en" in fi: break
 for f in frases:      # correcciones dentro de la misma frase: "...con su conocimiento, no, uniendo su..."
@@ -116,39 +132,53 @@ for f in frases:      # correcciones dentro de la misma frase: "...con su conoci
         if t[pos] in ("no", "perdon", "mejor") and pos + 3 < len(t):
             nxt = t[pos + 1:pos + 3]
             for k in range(0, pos - 1):
+                if k > 0 and t[k - 1] == t[pos]: continue   # "no es tu ego, no es tu mente" es estructura, no corrección
                 if t[k:k + 2] == nxt:
                     f["corrige"] = (k, pos + 1); f["motivo"] += f" corrección '{' '.join(t[k:pos+1])}' -> se saca"; break
 
 # charla fuera de cámara (para revisar): frases cortas con pregunta o respuestas sueltas
 DIALOGO = ["lo dijiste", "queda mal", "no ya se", "por que", "no era asi", "te parece", "esta bien asi", "lo hago de nuevo", "otra vez", "corta", "arranco de nuevo"]
+# (Blanca 2026-12-01) una pregunta retorica dentro del guion va pegada a lo que sigue; la charla con alguien fuera de camara
+# queda suelta, con pausa larga antes y despues. Las preguntas solo cuentan si la frase esta aislada.
+def aislada(f, gap=1.2):
+    k = frases.index(f)
+    antes = f["a"] - frases[k - 1]["b"] if k > 0 else 99
+    despues = frases[k + 1]["a"] - f["b"] if k + 1 < len(frases) else 99
+    return antes >= gap and despues >= gap
 for f in frases:
     j = " ".join(f["tok"]); preg = f["txt"].count("?")
-    if f["estado"] == "QUEDA" and (preg >= 2 or sum(d in j for d in DIALOGO) >= 2):
+    if f["estado"] == "QUEDA" and ((preg >= 2 and aislada(f)) or sum(d in j for d in DIALOGO) >= 2):
         f["estado"], f["motivo"] = "REVISAR", "parece charla fuera de cámara (preguntas/diálogo) -> se saca"
 for f in frases:
-    if f["estado"] == "QUEDA" and len(f["tok"]) <= 4 and (re.search(r"[¿?]", f["txt"]) or f["tok"][:2] in (["no", "ya"], ["bueno", "asi"], ["si", "si"])):
+    if f["estado"] == "QUEDA" and len(f["tok"]) <= 4 and ((re.search(r"[¿?]", f["txt"]) and aislada(f)) or f["tok"][:2] in (["no", "ya"], ["bueno", "asi"], ["si", "si"])):
         f["estado"], f["motivo"] = "REVISAR", "posible charla fuera de cámara"
 
 for k in range(1, len(frases)):   # lo que sigue pegado a una charla fuera de cámara también es charla
     f, prev = frases[k], frases[k - 1]
     if prev["estado"] == "REVISAR" and f["estado"] == "QUEDA" and f["a"] - prev["b"] < 2.5 and len(f["tok"]) <= 6:
         f["estado"], f["motivo"] = "REVISAR", "sigue a una charla fuera de cámara -> se saca"
-for f in frases:   # murmullos sueltos: muy cortos y de 1-2 palabras
-    if f["estado"] == "QUEDA" and len(f["tok"]) <= 2 and f["b"] - f["a"] < 0.5:
-        f["estado"], f["motivo"] = "REVISAR", "murmullo suelto (muy corto) -> se saca"
+for f in frases:   # murmullos sueltos: solo sonidos de relleno o algo que el transcriptor casi no reconoció
+    if f["estado"] == "QUEDA" and len(f["tok"]) <= 2 and f["b"] - f["a"] < 0.8:
+        relleno = all(RELLENO.match(x) for x in f["tok"] if x)
+        dudoso = sum(x["s"] for x in f["pal"]) / max(1, len(f["pal"])) < 0.3 and f["b"] - f["a"] < 0.5
+        if relleno or dudoso:
+            f["estado"], f["motivo"] = "REVISAR", "murmullo suelto (muy corto) -> se saca"
 aj = os.path.join(D, "recepcion_ajustes.json")
 if os.path.exists(aj):
     for k, v in json.load(open(aj, encoding="utf-8")).get("forzar", {}).items():
         frases[int(k)]["estado"] = v; frases[int(k)]["motivo"] += " (ajuste manual)"
 
 # ---------- 4. tramos a conservar, cortando en el silencio ----------
-keep = []
+keep, fuera = [], []   # fuera = tramos de voz descartados: una pausa corta solo se conserva si no esconde nada de esto
 for f in frases:
-    if f["estado"] != "QUEDA": continue
+    if f["estado"] != "QUEDA":
+        fuera.append((f["a"], f["b"])); continue
     pal = f["pal"]
     if "corta_en" in f: pal = pal[:f["corta_en"]]
     if "corrige" in f:
         k, e = f["corrige"]; pal = pal[:k] + pal[e:]
+    ids = {id(x) for x in pal}
+    fuera += [(x["a"], x["b"]) for x in F[f["i"]] if id(x) not in ids]   # F = la frase entera antes de sacarle retomas
     if not pal: continue
     # dentro de la frase: acortar pausas largas
     seg = [[pal[0]["a"], pal[0]["b"]]]
@@ -164,19 +194,27 @@ for f in frases:
         keep.append([round(a2, 3), round(b2, 3), f["i"]])
 keep.sort()
 fus = []
+def limpio(x0, x1):
+    return not any(fa < x1 and fb > x0 for fa, fb in fuera)
 for a, b, i in keep:
-    if fus and a - fus[-1][1] < PAUSA_QUEDA: fus[-1][1] = max(fus[-1][1], b)
+    if fus and (a - fus[-1][1] < PAUSA_QUEDA or (a - fus[-1][1] < PAUSA_NATURAL and limpio(fus[-1][1], a))):
+        fus[-1][1] = max(fus[-1][1], b)
     else: fus.append([a, b, i])
 # ---------- 4b. segunda escucha, tramo por tramo: tartamudeos / retomas que el transcriptor no escribió ----------
 from faster_whisper import WhisperModel
 fw = WhisperModel(MODELO, device="cpu", compute_type="int8", cpu_threads=os.cpu_count() or 4)
 VAC = {"que", "de", "la", "el", "en", "a", "los", "las", "un", "una", "su", "lo", "es", "se", "con", "por", "mi", "tu"}
+ENFASIS = {"chau", "si", "no", "muy", "mucho", "mucha", "muchas", "muchos", "gracias", "dale", "bueno", "ya", "hola", "nunca", "siempre", "todo"}
 nuevos, log2 = [], []
-for a, b, fi in fus:
+RESPETAR = "--respetar" in sys.argv   # (Blanca 2026-12-01) video que ya viene editado: no se corta nada
+for a, b, fi in ([] if RESPETAR else fus):
     seg = A[int(a * 16000):int(b * 16000)]
     r2, _ = fw.transcribe(np.concatenate([np.zeros(4000, np.float32), seg]), language=IDIOMA, word_timestamps=True,
                           condition_on_previous_text=False, vad_filter=False, beam_size=5)
-    ww = [(norm(x.word), a + x.start - 0.25, a + x.end - 0.25) for q in r2 for x in q.words if norm(x.word)]
+    ww = [(norm(x.word), a + x.start - 0.25, a + x.end - 0.25, x.word.strip()) for q in r2 for x in q.words if norm(x.word)]
+    # (Romina 2026-12-10) repetir A PROPÓSITO no es tartamudear: "no dudes. No dudes", "muchísima abundancia, muchísima
+    # abundancia", "chau chau". Si la primera copia cierra con puntuación (no "...") es énfasis y se queda.
+    def adrede(k): return bool(re.search(r"[.,;:!?]$", ww[k][3])) and not ww[k][3].endswith("...")
     cortes = []
     i = 0
     while i < len(ww) - 1:
@@ -186,13 +224,18 @@ for a, b, fi in fus:
             # y solo coinciden 2 palabras ("este video DE prueba ... este video LO esta") NO es retoma (Alex 2026-11-17)
             dos = (j + 1 < len(ww) and j > i + 1 and ww[i][0] == ww[j][0] and ww[i + 1][0] == ww[j + 1][0]
                    and (ww[i][0] not in VAC or ww[i + 1][0] not in VAC)
-                   and (j - i <= 3 or (j + 2 < len(ww) and ww[i + 2][0] == ww[j + 2][0])))
-            uno = j == i + 1 and ww[i][0] == ww[j][0] and ww[i][0] not in VAC
+                   and (j - i <= 2 or (j + 2 < len(ww) and ww[i + 2][0] == ww[j + 2][0]))   # "a nivel X, a nivel Y" = estructura, se queda
+                   and not any(adrede(k) for k in range(i, j)))
+            uno = j == i + 1 and ww[i][0] == ww[j][0] and ww[i][0] not in VAC and ww[i][0] not in ENFASIS and not adrede(i)
             if dos or uno:
                 cortes.append((ww[i][1], ww[j][1])); log2.append(f"tartamudeo '{' '.join(w[0] for w in ww[i:j])}' en {ww[i][1]:.1f}s -> se saca")
                 i = j; hecho = True; break
         if not hecho: i += 1
     p_ini = ww[0][1] if ww else a; p_fin = ww[-1][2] if ww else b
+    # la 2da escucha a veces no oye la 1ra o la última palabra ("Lo dejo con esta..."): el corte final recorta hasta
+    # donde termina la voz, así que se toma lo más amplio entre las dos transcripciones (Romina 2026-12-10)
+    wa = [x for x in W if x["a"] >= a - 0.05 and x["b"] <= b + 0.05]
+    if wa: p_ini = min(p_ini, wa[0]["a"]); p_fin = max(p_fin, wa[-1]["b"])
     ini = a
     for c0, c1 in cortes:
         x0 = silencio_cerca(c0, c0 - 0.15, c0 + 0.03); x1 = silencio_cerca(c1, c1 - 0.15, c1 + 0.03)
@@ -200,6 +243,11 @@ for a, b, fi in fus:
         ini = x1; p_ini = c1
     nuevos.append([ini, b, fi, p_ini, p_fin])
 fus = [x for x in nuevos if x[1] - x[0] > 0.2]
+if RESPETAR:
+    fin = round(len(A) / 16000, 3)
+    # la "voz" va de punta a punta: corte_bruto no recorta silencios ni la cola con musica (aviso de Alex 2026-12-11)
+    fus = [[0.0, fin, 0, 0.0, fin]]
+    for f in frases: f["estado"], f["motivo"] = "QUEDA", "video ya editado (--respetar): no se corta nada"
 json.dump([[round(x[0], 3), round(x[1], 3), round(x[3], 3), round(x[4], 3)] for x in fus], open(os.path.join(OUT, "voz.json"), "w"))   # tramo + donde arranca/termina la voz
 if log2:
     print("segunda escucha:")

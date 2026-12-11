@@ -37,5 +37,8 @@ Se usa en TODAS las ediciones (básica, E1, E3, E4) para que cada video salga co
 - Básica: `--color` y `--borde` de `subtitulos`, y `--titulo` según su tono.
 - E1: `color` y `color2` del plan = `neon`.
 - E3: `marca` del plan = acento, acento_luz, acento_oscuro, fondo, nombre y cierre.
+  - Si graba contra una **pared clara**: `"fondo_claro": true` (títulos en tarjeta beige con letras marrones, letras grandes con contorno).
+  - Tipografías propias: `"tipografia_titulos"` y `"tipografia_texto"` con el nombre exacto de una letra de Google Fonts (ej. "Lora", "Poppins"). Si no las pide, quedan Playfair Display e Inter.
+  - Nombre con usuario: `"nombre": "Nombre Apellido | @usuario"` → el @ va en una segunda línea de la placa final.
 - E4: `marca` del plan = acento, nombre y cierre (el fondo crema y la tinta quedan por defecto salvo que pida otros).
 - Música: la descripción de `musica` es la base del pedido a `generar.py musica`, adaptada a la emoción de cada video.

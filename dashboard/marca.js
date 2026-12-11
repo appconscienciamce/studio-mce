@@ -17,10 +17,10 @@ if (!document.getElementById('marca-css')) {
   st.textContent = `
   .mk-cab{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:6px}
   .mk-kan{display:grid;grid-template-columns:repeat(6,minmax(210px,1fr));gap:12px;overflow-x:auto;padding-bottom:10px}
-  .mk-col{background:rgba(11,9,7,.45);border:1px solid var(--linea);border-radius:16px;padding:10px;min-height:320px;display:flex;flex-direction:column;gap:8px;transition:.15s}
-  .mk-col.sobre{border-color:var(--oro);background:rgba(217,164,65,.06)}
+  .mk-col{background:rgba(6,10,8,.45);border:1px solid var(--linea);border-radius:16px;padding:10px;min-height:320px;display:flex;flex-direction:column;gap:8px;transition:.15s}
+  .mk-col.sobre{border-color:var(--oro);background:rgba(177,140,255,.06)}
   .mk-col h4{font-family:var(--ancha);font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--hueso2);display:flex;justify-content:space-between;padding:4px 4px 8px;border-bottom:1px solid var(--linea)}
-  .mk-tar{background:linear-gradient(160deg,rgba(38,29,18,.9),rgba(16,12,9,.95));border:1px solid rgba(217,164,65,.18);border-radius:12px;padding:10px 12px;cursor:grab;text-align:left;width:100%}
+  .mk-tar{background:linear-gradient(160deg,rgba(24,18,46,.9),rgba(8,14,11,.95));border:1px solid rgba(177,140,255,.18);border-radius:12px;padding:10px 12px;cursor:grab;text-align:left;width:100%}
   .mk-tar:hover{border-color:var(--oro)}
   .mk-tar b{display:block;font-weight:500;font-size:13.5px;line-height:1.35;margin:4px 0}
   .mk-tar small{color:var(--tenue);font-size:11px}
@@ -34,28 +34,28 @@ if (!document.getElementById('marca-css')) {
   .mk-guion{min-height:420px;font-size:15px;line-height:1.7;resize:vertical}
   .mk-ia button{display:block;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--linea);border-radius:12px;margin-bottom:8px;font-size:13px}
   .mk-ia button:hover{border-color:var(--oro);color:var(--oro2)}
-  .mk-res{white-space:pre-wrap;font-size:14px;line-height:1.65;background:rgba(11,9,7,.5);border:1px solid var(--linea);border-radius:12px;padding:14px;max-height:420px;overflow:auto}
+  .mk-res{white-space:pre-wrap;font-size:14px;line-height:1.65;background:rgba(6,10,8,.5);border:1px solid var(--linea);border-radius:12px;padding:14px;max-height:420px;overflow:auto}
   .mk-chat{display:grid;grid-template-columns:240px 1fr;gap:16px;min-height:70vh}
   .mk-msgs{display:flex;flex-direction:column;gap:12px;overflow:auto;max-height:58vh;padding-right:6px}
   .mk-msg{max-width:85%;padding:12px 16px;border-radius:16px;line-height:1.6;white-space:pre-wrap}
-  .mk-msg.yo{align-self:flex-end;background:rgba(217,164,65,.14);border:1px solid var(--oroOsc)}
-  .mk-msg.ia{align-self:flex-start;background:rgba(11,9,7,.55);border:1px solid var(--linea)}
+  .mk-msg.yo{align-self:flex-end;background:rgba(177,140,255,.14);border:1px solid var(--oroOsc)}
+  .mk-msg.ia{align-self:flex-start;background:rgba(6,10,8,.55);border:1px solid var(--linea)}
   .mk-sug{display:flex;gap:8px;flex-wrap:wrap}
   .mk-sug button{padding:8px 14px;border:1px solid var(--linea);border-radius:30px;font-size:12.5px;color:var(--hueso2)}
   .mk-sug button:hover{border-color:var(--oro);color:var(--oro2)}
   .mk-esp{display:grid;grid-template-columns:260px 1fr;gap:16px}
   .mk-comp{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--linea);border-radius:12px;margin-bottom:8px;width:100%;text-align:left}
   .mk-comp.on,.mk-comp:hover{border-color:var(--oro)}
-  .mk-ava{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,var(--oro2),var(--oro));color:#1a1206;font-weight:700;flex:none}
+  .mk-ava{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,var(--oro2),var(--oro));color:#120b22;font-weight:700;flex:none}
   .mk-fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
   .mk-ficha{text-align:left;padding:14px}
   .mk-sec{margin-top:16px}
   .mk-sec h4{font-family:var(--ancha);font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--oro);margin-bottom:8px}
   .mk-lista li{margin:4px 0 4px 18px}
   .mk-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-  .mk-cal .d{min-height:92px;border:1px solid var(--linea);border-radius:10px;padding:6px;font-size:11px;background:rgba(11,9,7,.35)}
+  .mk-cal .d{min-height:92px;border:1px solid var(--linea);border-radius:10px;padding:6px;font-size:11px;background:rgba(6,10,8,.35)}
   .mk-cal .d.hoy{border-color:var(--oro)}
-  .mk-cal .d i{display:block;font-style:normal;margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(217,164,65,.12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+  .mk-cal .d i{display:block;font-style:normal;margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(177,140,255,.12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
   .mk-tabla{width:100%;border-collapse:collapse;font-size:13px}
   .mk-tabla th{font-family:var(--ancha);font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--tenue);text-align:left;padding:8px;border-bottom:1px solid var(--linea)}
   .mk-tabla td{padding:9px 8px;border-bottom:1px solid rgba(58,46,28,.5)}
@@ -82,11 +82,94 @@ async function cargarTodo(forzar) {
   if (forzar || !M.ventas) tareas.push(traer('marca_ventas', '-fecha').then(r => M.ventas = r));
   await Promise.all(tareas);
 }
-async function ia(cuerpo) {
-  const r = await fetch('/api/marca/ia', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: S().pb.authStore.token }, body: JSON.stringify(cuerpo) });
-  const j = await r.json().catch(() => ({ ok: false, motivo: 'La IA no respondió.' }));
-  if (!j.ok) throw new Error(j.motivo || 'La IA no respondió.');
+/* ---------- IA: cada alumno con SU llave de Claude (desde 2026-12-08). Costo para SINAPSIS: 0 ----------
+   El servidor solo ARMA el pedido (/api/marca/preparar, con el ADN y las piezas del alumno) y el navegador lo manda a Claude.
+   La llave vive solo en este navegador (la misma que usa Tu landing). El admin sin llave sigue usando la IA del servidor. */
+const LLAVE = 'sinapsis_claude_llave', MODELO = 'sinapsis_claude_modelo';
+const tieneLlave = () => !!localStorage.getItem(LLAVE);
+async function postJSON(url, cuerpo) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: S().pb.authStore.token }, body: JSON.stringify(cuerpo || {}) });
+  const j = await r.json().catch(() => ({ ok: false, motivo: 'El servidor no respondió.' }));
+  if (!j.ok) throw new Error(j.motivo || 'El servidor no respondió.');
   return j;
+}
+function pedirLlave() {
+  return new Promise(res => {
+    const m = S().modal(`<div class="eyebrow">Tu Claude</div><h2 style="margin:8px 0">Conectá tu <em>llave</em> de Claude</h2>
+      <p class="muted" style="font-size:13.5px">La IA de Tu marca trabaja con <b>tu propia cuenta de Claude</b>. Sacá tu llave en <b>console.anthropic.com</b> → API Keys y cargá crédito: con USD 5 tenés para cientos de guiones e ideas.</p>
+      <p class="muted" style="font-size:13px;margin-top:6px">Se guarda <b>solo en este navegador</b>. SINAPSIS nunca la ve ni la guarda. Es la misma llave que usa Tu landing.</p>
+      <div class="mk-campo" style="margin-top:12px"><input id="ll-v" type="password" placeholder="sk-ant-..." autocomplete="off"></div>
+      <div class="fila" style="justify-content:flex-end;gap:8px"><button class="btn linea" data-cerrar>Ahora no</button><button class="btn oro" id="ll-ok">Conectar</button></div>`, 520);
+    let listo = false;
+    m.querySelector('#ll-ok').onclick = () => {
+      const v = m.querySelector('#ll-v').value.trim();
+      if (!/^sk-ant-/.test(v)) return S().toast('Eso no parece una llave de Claude (empieza con sk-ant-).');
+      localStorage.setItem(LLAVE, v); listo = true; m.remove(); S().toast('Llave conectada. Queda solo en este navegador.'); res(true);
+    };
+    new MutationObserver((_, o) => { if (!document.body.contains(m)) { o.disconnect(); if (!listo) res(false); } }).observe(document.body, { childList: true, subtree: true });
+  });
+}
+let SDK = null;
+async function claudeLlave(spec) {
+  const llave = localStorage.getItem(LLAVE); if (!llave) throw new Error('Conectá tu llave de Claude.');
+  if (!SDK) SDK = (await import('https://esm.sh/@anthropic-ai/sdk')).default;
+  const cli = new SDK({ apiKey: llave, dangerouslyAllowBrowser: true });
+  let msg;
+  try {
+    msg = await cli.beta.messages.stream({ model: localStorage.getItem(MODELO) || 'claude-sonnet-5-5', max_tokens: Math.max(spec.max_tokens || 0, 12000),
+      output_config: { effort: 'medium' }, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+      system: spec.sistema, messages: spec.mensajes }).finalMessage();
+  } catch (e) {
+    const st = e?.status;
+    if (st === 401) { localStorage.removeItem(LLAVE); throw new Error('Tu llave de Claude no es válida: la saqué. Volvé a intentar y conectá una nueva.'); }
+    if (st === 402 || /credit|balance/i.test(e?.message || '')) throw new Error('Tu cuenta de Claude no tiene crédito. Cargá saldo en console.anthropic.com.');
+    if (st === 429) throw new Error('Claude está saturado para tu cuenta. Esperá un minuto y probá de nuevo.');
+    throw new Error('Claude no respondió: ' + (e?.message || e));
+  }
+  if (msg.stop_reason === 'refusal') throw new Error('Claude no quiso responder esto. Probá con otras palabras.');
+  return msg.content.filter(b => b.type === 'text').map(b => b.text).join('').trim();
+}
+function jsonDe(txt) {
+  const t = String(txt || '').replace(/```(json)?/g, ''), i = t.indexOf('{'), j = t.lastIndexOf('}');
+  if (i < 0 || j < i) throw new Error('La respuesta de Claude vino incompleta. Probá de nuevo.');
+  try { return JSON.parse(t.slice(i, j + 1)); } catch (e) { throw new Error('La respuesta de Claude vino rota. Probá de nuevo.'); }
+}
+async function conClaude(cuerpo) {   // pide el pedido armado al servidor y lo corre con la llave del alumno
+  const spec = await postJSON('/api/marca/preparar', cuerpo);
+  const txt = await claudeLlave(spec);
+  return spec.json ? jsonDe(txt) : txt;
+}
+async function ia(cuerpo) {
+  if (!tieneLlave()) {
+    if (S().esAdmin()) return postJSON('/api/marca/ia', cuerpo);   // el admin sin llave: IA del servidor
+    if (!(await pedirLlave())) throw new Error('Conectá tu llave de Claude para usar la IA.');
+  }
+  const r = await conClaude(cuerpo);
+  if (cuerpo.tipo === 'ideas') return { ok: true, ideas: (r.ideas || []).slice(0, 8) };
+  if (cuerpo.tipo === 'adn') return { ok: true, adn: Object.fromEntries(CAMPOS.map(k => [k, String(r[k] || '')])) };
+  return { ok: true, texto: r };
+}
+/* Espía: el servidor baja y transcribe (estado 'transcripta'); el análisis lo hace el Claude del alumno. */
+const analizando = new Set();
+async function terminarFicha(f) {
+  if (analizando.has(f.id) || !tieneLlave()) return;
+  analizando.add(f.id);
+  try {
+    const r = await conClaude({ tipo: 'ficha', ficha: f.id });
+    try { r.adaptacion = await conClaude({ tipo: 'adaptacion', analisis: r }); }
+    catch (e) { r.adaptacion = { titulo: '', palabra: '', guion: '(No se pudo armar tu versión: ' + e.message + ' Tocá «Volver a analizar».)' }; }
+    const nf = await col('marca_fichas').update(f.id, { estado: 'lista', analisis: r, error: '' });
+    M.fichas = (M.fichas || []).map(x => x.id === f.id ? nf : x);
+  } catch (e) { S().toast(e.message); f._fallo = e.message; }
+  finally { analizando.delete(f.id); }
+  const sub = location.hash.slice(1).split('/');
+  if (sub[0] === 'espia') sub[1] ? pintarFicha() : pintarEspia();
+}
+function terminarPendientes() { (M.fichas || []).filter(f => f.estado === 'transcripta').forEach(terminarFicha); }
+async function arrancarDesarme(id) {
+  if (!tieneLlave() && !S().esAdmin() && !(await pedirLlave())) return { ok: false, motivo: 'Conectá tu llave de Claude para analizar reels.' };
+  const modo = (!tieneLlave() && S().esAdmin()) ? '?modo=servidor' : '';
+  return (await fetch('/api/marca/desarmar/' + id + modo, { method: 'POST', headers: { Authorization: S().pb.authStore.token } })).json().catch(() => ({ ok: false, motivo: 'No pude arrancar el análisis.' }));
 }
 const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>');
 
@@ -334,13 +417,14 @@ function pintarEspia() {
   const comp = M.comps.find(x => x.id === M.compSel);
   $('#esp-fichas').innerHTML = (comp ? `<div class="card" style="margin-bottom:12px"><div class="fila" style="gap:12px"><div class="mk-ava" style="width:46px;height:46px;font-size:18px">${esc(comp.nombre[0].toUpperCase())}</div><div style="flex:1"><h3>${esc(comp.nombre)}</h3><small class="tenue">${esc(comp.usuario || '')}${comp.seguidores ? ' · ' + fmt(comp.seguidores) + ' seguidores' : ''}</small></div></div>${comp.nota_marca || comp.nota_contenido ? `<p class="muted" style="margin-top:10px;font-size:13px">${esc(comp.nota_marca)} ${esc(comp.nota_contenido)}</p>` : ''}</div>` : '') +
     (fs.length ? `<div class="mk-fichas">${fs.map(f => { const a = f.analisis || {}; const cp = M.comps.find(x => x.id === f.competidor);
-      return `<button class="card mk-ficha" data-fi="${f.id}"><div class="fila" style="justify-content:space-between"><span class="mk-chip ${f.estado === 'lista' ? 'oro' : ''}">${f.estado === 'lista' ? (a.gancho?.tipo || 'Lista') : f.estado === 'procesando' ? '<span class="mk-spin"></span> Analizando' : f.estado === 'error' ? 'Revisar' : 'Pendiente'}</span><small class="tenue">${cp ? esc(cp.nombre) : ''}</small></div>
+      return `<button class="card mk-ficha" data-fi="${f.id}"><div class="fila" style="justify-content:space-between"><span class="mk-chip ${f.estado === 'lista' ? 'oro' : ''}">${f.estado === 'lista' ? (a.gancho?.tipo || 'Lista') : (f.estado === 'procesando' || analizando.has(f.id)) ? '<span class="mk-spin"></span> Analizando' : f.estado === 'transcripta' ? 'Falta tu Claude' : f.estado === 'error' ? 'Revisar' : 'Pendiente'}</span><small class="tenue">${cp ? esc(cp.nombre) : ''}</small></div>
         <p style="margin:10px 0 6px;font-size:13.5px;line-height:1.45">${esc((a.gancho?.texto || f.texto || f.link || 'Reel').slice(0, 140))}</p>
         <small class="tenue">${f.vistas ? fmt(f.vistas) + ' vistas · ' : ''}${f.comentarios ? fmt(f.comentarios) + ' coment. · ' : ''}${a.cta?.tipo ? 'CTA ' + esc(a.cta.tipo) : ''}</small></button>`; }).join('')}</div>`
       : `<div class="card"><h3>Todavía no desarmaste ningún reel${comp ? ' de ' + esc(comp.nombre) : ''}</h3><p class="muted" style="margin-top:6px">Pegá el link de un reel que esté funcionando (o subí el video) y en un par de minutos tenés la ficha completa con tu versión adaptada.</p><button class="btn oro" style="margin-top:12px" id="fi-nueva2">+ Desarmar un reel</button></div>`);
   $$('[data-fi]').forEach(b => b.onclick = () => S().ir('espia/' + b.dataset.fi));
   const n2 = $('#fi-nueva2'); if (n2) n2.onclick = nuevaFicha;
-  if (fs.some(f => f.estado === 'procesando')) esperarFichas();
+  if (fs.some(f => f.estado === 'procesando' || f.estado === 'pendiente')) esperarFichas();
+  terminarPendientes();
 }
 let tEspera;
 function esperarFichas() {
@@ -369,7 +453,7 @@ function nuevaFicha() {
       [['vistas', '#nf-vi'], ['likes', '#nf-li'], ['comentarios', '#nf-co']].forEach(([k, s]) => { const v = f.querySelector(s).value; if (v) fd.append(k, v); });
       const c = f.querySelector('#nf-c').value; if (c) fd.append('competidor', c); if (vid) fd.append('video', vid);
       const r = await col('marca_fichas').create(fd);
-      const j = await (await fetch('/api/marca/desarmar/' + r.id, { method: 'POST', headers: { Authorization: S().pb.authStore.token } })).json().catch(() => ({ ok: false, motivo: 'No pude arrancar el análisis.' }));
+      const j = await arrancarDesarme(r.id);
       if (!j.ok) S().toast(j.motivo);
       M.fichas = await traer('marca_fichas'); f.remove(); S().ir('espia/' + r.id);
     } catch (er) { S().toast(er.message); b.disabled = false; b.textContent = 'Desarmar'; }
@@ -384,8 +468,15 @@ function pintarFicha() {
     <p style="margin-top:6px">${f.link ? `<a href="${esc(f.link)}" target="_blank" rel="noopener">Abrir el reel ↗</a>` : ''}${f.vistas ? ' · ' + fmt(f.vistas) + ' vistas' : ''}${f.likes ? ' · ' + fmt(f.likes) + ' likes' : ''}${f.comentarios ? ' · ' + fmt(f.comentarios) + ' comentarios' : ''}${f.vistas && f.comentarios ? ` · <b>${(f.comentarios / f.vistas * 100).toFixed(2)}%</b> comentan` : ''}</p></div>
     <div class="fila" style="gap:8px"><button class="btn linea chico" id="fi-re">Volver a analizar</button><button class="btn linea chico" id="fi-del">Borrar</button></div></div></div>`;
   if (f.estado !== 'lista') {
+    if (f.estado === 'transcripta' && !analizando.has(f.id)) {
+      r.innerHTML = cab + `<div class="card"><h3>Reel transcripto ✓</h3><p class="muted" style="margin-top:6px">${f._fallo ? esc(f._fallo) : tieneLlave() ? 'Falta que tu Claude arme la ficha.' : 'Para terminar la ficha conectá tu llave de Claude (queda solo en este navegador).'}</p><button class="btn oro" style="margin-top:12px" id="fi-term">${tieneLlave() ? 'Terminar el análisis' : 'Conectar mi Claude'}</button></div>`;
+      enlazarFicha(f);
+      $('#fi-term').onclick = async () => { if (!tieneLlave() && !(await pedirLlave())) return; delete f._fallo; terminarFicha(f); pintarFicha(); };
+      if (tieneLlave() && !f._fallo) { terminarFicha(f); pintarFicha(); }
+      return;
+    }
     r.innerHTML = cab + (f.estado === 'error' ? `<div class="card"><h3>No se pudo analizar</h3><p class="muted" style="margin-top:6px">${esc(f.error)}</p><p class="muted" style="margin-top:6px">Podés borrar esta ficha y crear otra subiendo el video o pegando el texto.</p></div>`
-      : `<div class="card"><h3><span class="mk-spin"></span> Analizando el reel…</h3><p class="muted" style="margin-top:6px">Bajando el video, transcribiendo y armando la ficha. Tarda 1 a 3 minutos; podés seguir usando SINAPSIS.</p></div>`);
+      : `<div class="card"><h3><span class="mk-spin"></span> Analizando el reel…</h3><p class="muted" style="margin-top:6px">${f.estado === 'transcripta' ? 'Tu Claude está armando la ficha y tu versión. Tarda menos de un minuto.' : 'Bajando el video, transcribiendo y armando la ficha. Tarda 1 a 3 minutos; podés seguir usando SINAPSIS.'}</p></div>`);
     enlazarFicha(f); if (f.estado === 'procesando' || f.estado === 'pendiente') esperarFichas(); return;
   }
   const a = f.analisis || {}, q = a.preguntas || {}, ad = a.adaptacion || {};
@@ -417,7 +508,7 @@ function pintarFicha() {
 function enlazarFicha(f) {
   $('#fi-del').onclick = async () => { if (!confirm('¿Borrar esta ficha?')) return; await col('marca_fichas').delete(f.id); M.fichas = M.fichas.filter(x => x.id !== f.id); S().ir('espia'); };
   $('#fi-re').onclick = async () => {
-    const j = await (await fetch('/api/marca/desarmar/' + f.id, { method: 'POST', headers: { Authorization: S().pb.authStore.token } })).json().catch(() => ({ ok: false, motivo: 'No pude arrancar.' }));
+    const j = await arrancarDesarme(f.id);
     if (!j.ok) return S().toast(j.motivo); f.estado = 'procesando'; pintarFicha();
   };
 }
@@ -569,7 +660,15 @@ window.__MARCA = {
     }
   },
   // resumen para el Inicio
-  resumen() { return { adn: pctADN() }; },
+  resumen() {
+    const ps = M.piezas || [], sem = Date.now() - 7 * 864e5;
+    const n = e => ps.filter(p => p.estado === e).length;
+    return { adn: pctADN(), cargado: !!M.piezas, ideas: n('idea'), guion: n('guion'), grabado: n('grabado'), editando: n('editando'), listo: n('listo'),
+      publicadasSemana: ps.filter(p => p.estado === 'publicado' && Date.parse(p.updated) > sem).length,
+      conGuion: ps.filter(p => p.estado !== 'idea' && (p.guion || '').trim()).length,
+      proxima: ps.find(p => p.estado === 'guion' && (p.guion || '').trim()) || ps.find(p => p.estado === 'grabado') || null };
+  },
+  precargar() { return M.piezas ? Promise.resolve(false) : cargarTodo(false).then(() => true).catch(() => false); },
   limpiar() { Object.assign(M, { piezas: null, comps: null, fichas: null, ventas: null, chats: null, chatSel: null, ideas: null }); }
 };
 })();

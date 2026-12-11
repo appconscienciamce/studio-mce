@@ -68,6 +68,13 @@ cara = os.path.join(AQUI, "modelos", "face_landmarker.task")
 ok("modelo de la cara") if os.path.exists(cara) and os.path.getsize(cara) > 1_000_000 else falla("modelo de la cara", "correr: python instalar.py")
 hf = os.path.join(os.environ.get("HF_HOME", os.path.join(os.path.expanduser("~"), ".cache", "huggingface")), "hub")
 ok("modelo de voz") if os.path.isdir(hf) and any("faster-whisper-medium" in d for d in os.listdir(hf)) else falla("modelo de voz", "correr: python instalar.py")
+df = os.path.join(AQUI, "herramientas", "deep-filter.exe" if os.name == "nt" else "deep-filter")
+if os.path.exists(df) and os.path.getsize(df) > 1_000_000:
+    r3 = subprocess.run([df, "--version"], capture_output=True, text=True) if os.access(df, os.X_OK) or os.name == "nt" else None
+    if r3 is not None and r3.returncode == 0: ok("limpiador de voz con IA")
+    else: aviso("el limpiador de voz con IA no arranca en esta compu: se usa la limpieza simple (el video sale igual)")
+else:
+    aviso("sin limpiador de voz con IA: se usa la limpieza simple (para sumarlo: python instalar.py)")
 fu = os.path.join(AQUI, "fuentes")
 ok("tipografias") if os.path.isdir(fu) and any(f.endswith(".ttf") for f in os.listdir(fu)) else falla("tipografias", "volver a bajar el motor")
 

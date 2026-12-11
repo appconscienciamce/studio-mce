@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Descargá Tu Editor Consciente · SINAPSIS</title>
+<style>
+  :root { --fondo:#0b0716; --tarjeta:#15102a; --borde:#2c2350; --texto:#ece8ff; --suave:#a79fcf; --violeta:#8b5cf6; --rosa:#d946ef; --cian:#22d3ee; --rojo:#fb7185; --verde:#34d399; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--texto);
+    background: radial-gradient(900px 500px at 15% -10%, #3b1d7a55, transparent 60%), radial-gradient(800px 500px at 110% 10%, #0e749033, transparent 60%), var(--fondo);
+    display:flex; justify-content:center; padding:48px 18px; }
+  main { width:100%; max-width:620px; }
+  .marca { font-size:13px; letter-spacing:.18em; text-transform:uppercase; color:var(--suave); margin-bottom:14px; }
+  h1 { font-size:34px; line-height:1.15; margin:0 0 10px;
+    background:linear-gradient(90deg, #c4b5fd, var(--rosa) 55%, var(--cian)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub { color:var(--suave); margin:0 0 28px; font-size:17px; line-height:1.5; }
+  .tarjeta { background:var(--tarjeta); border:1px solid var(--borde); border-radius:18px; padding:26px; margin-bottom:18px; }
+  label { display:block; font-size:14px; color:var(--suave); margin-bottom:8px; }
+  input { width:100%; font-size:19px; letter-spacing:.06em; padding:14px 16px; border-radius:12px; border:1px solid var(--borde);
+    background:#0e0a1f; color:var(--texto); text-transform:uppercase; outline:none; }
+  input:focus { border-color:var(--violeta); }
+  button { width:100%; margin-top:14px; font-size:18px; font-weight:600; padding:16px; border:0; border-radius:12px; cursor:pointer; color:#fff;
+    background:linear-gradient(90deg, var(--violeta), var(--rosa)); box-shadow:0 8px 30px #8b5cf640; }
+  button:disabled { opacity:.6; cursor:wait; }
+  .msj { margin-top:12px; font-size:15px; min-height:20px; }
+  .msj.err { color:var(--rojo); } .msj.ok { color:var(--verde); }
+  ol { margin:0; padding-left:22px; line-height:1.65; }
+  ol li { margin-bottom:10px; }
+  b { color:#fff; }
+  .chico { font-size:14px; color:var(--suave); line-height:1.6; }
+  .aviso { display:none; border-color:#7c2d12; background:#2a1410; }
+  a { color:#c4b5fd; }
+  .alt { margin-top:10px; font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="marca">SINAPSIS · Tu Editor Consciente</div>
+  <h1>Instalá tu editor en tu compu</h1>
+  <p class="sub">Bajás un solo archivo, le das doble clic y el editor se instala solo. Al terminar te queda el ícono en el escritorio.</p>
+
+  <div class="tarjeta aviso" id="noWin">
+    <b>Abrí esta página desde tu compu con Windows.</b>
+    <p class="chico" style="margin:6px 0 0">El editor se instala en Windows 10 u 11 (64 bits). Copiá este link y abrilo en la compu donde vas a editar.</p>
+  </div>
+
+  <div class="tarjeta">
+    <label for="cod">Tu código de licencia</label>
+    <input id="cod" placeholder="SNP-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+    <button id="btn">Descargar el instalador</button>
+    <div class="msj" id="msj"></div>
+  </div>
+
+  <div class="tarjeta">
+    <ol>
+      <li><b>Descargá el instalador</b> con el botón de arriba. Si el navegador pregunta, elegí <b>Conservar</b>.</li>
+      <li><b>Abrilo con doble clic</b> (está en tu carpeta Descargas). Si Windows muestra un aviso azul, tocá <b>Más información</b> y después <b>Ejecutar de todas formas</b>.</li>
+      <li><b>Dejá la ventana abierta</b> hasta que diga <b>LISTO</b>. Tarda entre 10 y 30 minutos según tu internet. Se hace una sola vez.</li>
+      <li>Abrí el editor con el ícono <b>Tu Editor Consciente</b> de tu escritorio.</li>
+    </ol>
+  </div>
+
+  <p class="chico">Necesitás Windows 10 u 11 de 64 bits, 8 GB de memoria y 10 GB libres en el disco. Tu licencia se puede activar en hasta 2 compus.<br>
+  ¿Algo no anduvo? Escribinos por <a href="https://wa.me/5492974016745" target="_blank" rel="noopener">WhatsApp</a> con una captura de la pantalla.</p>
+</main>
+<script>
+  const cod = document.getElementById("cod"), btn = document.getElementById("btn"), msj = document.getElementById("msj");
+  const q = new URLSearchParams(location.search).get("c"); if (q) cod.value = q.toUpperCase();
+  if (!/Windows/i.test(navigator.userAgent)) document.getElementById("noWin").style.display = "block";
+  function decir(t, cl) { msj.textContent = t; msj.className = "msj " + (cl || ""); }
+  btn.onclick = async () => {
+    const c = cod.value.trim().toUpperCase();
+    if (!/^SNP(-[A-Z0-9]{4}){4}$/.test(c)) return decir("Revisá el código: tiene la forma SNP-XXXX-XXXX-XXXX-XXXX.", "err");
+    btn.disabled = true; decir("Revisando tu código...");
+    try {
+      const r = await fetch("/descargar/ok?c=" + encodeURIComponent(c)); const j = await r.json();
+      if (!j.ok) { decir(j.error, "err"); return; }
+      decir("¡Hola " + j.cliente + "! Tu descarga empezó. Abrí el archivo cuando termine de bajar.", "ok");
+      location.href = "/descargar/instalador?c=" + encodeURIComponent(c);
+    } catch (e) { decir("No pude conectarme. Revisá tu internet y probá de nuevo.", "err"); }
+    finally { btn.disabled = false; }
+  };
+  cod.addEventListener("keydown", e => { if (e.key === "Enter") btn.click(); });
+</script>
+</body>
+</html>

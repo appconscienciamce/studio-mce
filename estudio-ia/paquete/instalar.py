@@ -2,7 +2,7 @@
 Uso: python instalar.py [--gpu]
 - Crea un entorno propio (.venv) dentro de esta carpeta: no toca el resto de la computadora.
 - Instala la version LIVIANA (solo procesador) del transcriptor. --gpu solo si la PC tiene placa NVIDIA.
-- Baja el modelo de la cara y el modelo de voz (una sola vez).
+- Baja el modelo de la cara, el modelo de voz y el limpiador de voz con IA (una sola vez).
 Requisitos previos: Python 3.10 a 3.12 y ffmpeg instalados (el Claude del alumno los instala si faltan)."""
 import os
 import platform
@@ -18,6 +18,11 @@ GPU = "--gpu" in sys.argv
 TORCH = ["torch==2.8.0", "torchaudio==2.8.0", "torchvision==0.23.0"]
 RESTO = ["whisperx==3.8.6", "faster-whisper==1.2.1", "mediapipe==1.2.3", "opencv-python-headless", "numpy", "pillow"]
 CARA_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+# limpiador de voz con IA (DeepFilterNet, licencia MIT/Apache): binario oficial de GitHub segun el sistema
+DF_VER = "0.5.6"
+DF_ARCH = {("Windows", "AMD64"): "x86_64-pc-windows-msvc.exe", ("Darwin", "arm64"): "aarch64-apple-darwin",
+           ("Darwin", "x86_64"): "x86_64-apple-darwin", ("Linux", "x86_64"): "x86_64-unknown-linux-musl",
+           ("Linux", "aarch64"): "aarch64-unknown-linux-gnu"}
 
 
 def paso(t):
@@ -60,5 +65,22 @@ if not os.path.exists(cara):
 paso("Bajando el modelo de voz (una sola vez, puede tardar unos minutos)")
 run(PY, "-c", "import whisperx; whisperx.load_model('medium', device='cpu', compute_type='int8', language='es'); "
               "whisperx.load_align_model(language_code='es', device='cpu'); print('modelos de voz OK')")
+
+paso("Bajando el limpiador de voz con IA (saca ruido y eco; si no se puede, se usa una limpieza mas simple)")
+df = os.path.join(AQUI, "herramientas", "deep-filter.exe" if os.name == "nt" else "deep-filter")
+arch = DF_ARCH.get((platform.system(), platform.machine()))
+if os.path.exists(df) and os.path.getsize(df) > 1_000_000:
+    print("ya estaba")
+elif not arch:
+    print(f"no hay limpiador para {platform.system()} {platform.machine()}: se usa la limpieza simple")
+else:
+    try:
+        os.makedirs(os.path.dirname(df), exist_ok=True)
+        urllib.request.urlretrieve(f"https://github.com/Rikorose/DeepFilterNet/releases/download/v{DF_VER}/deep-filter-{DF_VER}-{arch}", df + ".tmp")
+        os.replace(df + ".tmp", df)
+        if os.name != "nt": os.chmod(df, 0o755)
+        print("limpiador de voz OK")
+    except Exception as e:
+        print(f"no se pudo bajar el limpiador ({e}): se usa la limpieza simple. Se puede reintentar corriendo esto de nuevo.")
 
 paso("Listo. Ahora corre: python chequeo.py")

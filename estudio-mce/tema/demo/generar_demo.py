@@ -26,9 +26,11 @@ if OUT.exists():
 (OUT / "app").mkdir(parents=True)
 shutil.copytree(APP / "web", OUT / "app", dirs_exist_ok=True)
 (OUT / "app" / "sw.js").unlink(missing_ok=True)
-for f in ("demo.js", "extras.js", "orbita.js", "anuncios.js"):
+for f in ("demo.js", "demo_carruseles.js", "extras.js", "orbita.js", "anuncios.js"):
     shutil.copy(AQUI / f, OUT / "app" / f)
 shutil.copy(AQUI / "LEEME.txt", OUT / "LEEME.txt")
+if (AQUI / "fotos-demo").exists():  # fotos de ejemplo para los carruseles con foto
+    shutil.copytree(AQUI / "fotos-demo", OUT / "app" / "fotos-demo", dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.txt", "*.png"))
 
 p = OUT / "app" / "index.html"
 h = p.read_text(encoding="utf-8")
@@ -38,8 +40,17 @@ for a, b in REEMPLAZOS:
     h = h.replace(a, b)
 import re
 h = re.sub(r'<script src="/extras\.js[^"]*"></script>\n?', "", h)  # la app real trae su propio extras.js con datos del servidor
+# carruseles/historias, mis fotos y ajustes cuelgan del menu que arma extras.js de la demo: van DESPUES
+tarde = []
+for nombre in ("carruseles", "recursos", "ajustes"):
+    m = re.search(r'<script src="/?' + nombre + r'\.js([^"]*)"></script>\n?', h)
+    if not m:
+        sys.exit(f"FRENO (demo): no encontré {nombre}.js en el index")
+    h = h.replace(m.group(0), "")
+    tarde.append(f'<script src="{nombre}.js{m.group(1)}"></script>')
+h = h.replace('<script src="demo.js"></script>', '<script src="demo.js"></script>\n<script src="demo_carruseles.js"></script>', 1)
 h = h.replace("</style>", "#lnkEsc{display:none!important}\n</style>", 1)
-h = h.replace("</body>", '<script src="extras.js"></script>\n<script src="orbita.js"></script>\n<script src="anuncios.js"></script>\n</body>', 1)
+h = h.replace("</body>", '<script src="extras.js"></script>\n<script src="orbita.js"></script>\n<script src="anuncios.js"></script>\n' + "\n".join(tarde) + '\n</body>', 1)
 p.write_text(h, encoding="utf-8")
 # para abrirla en Windows con doble clic en una ventana propia
 (OUT / "Abrir Studio MCE.cmd").write_text(

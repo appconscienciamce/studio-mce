@@ -195,3 +195,15 @@ h4.paso{font-size:12px;margin:34px 0 14px}
 
 @media(max-width:800px){#app{grid-template-columns:1fr}aside{display:none}main{padding:24px}.res{grid-template-columns:1fr}h2{font-size:34px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* (12-11) tarjetas de elección del editor: ¿ya tiene cortes? · transcripción (CapCut) · música. Sin dorado: es una elección, no la acción principal */
+.cortes{margin-top:18px}.cortes .preg{font-family:var(--font-display);font-size:17px;margin:0 0 10px;color:var(--text)}
+.cortes .ops{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.cortes .ops{grid-template-columns:1fr}}
+.cortes .ops.tres{grid-template-columns:1fr 1fr 1fr}@media(max-width:820px){.cortes .ops.tres{grid-template-columns:1fr}}
+.cortes .op{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;cursor:pointer;background:var(--os);box-shadow:var(--lit);transition:border-color .2s var(--ease),background .2s var(--ease)}
+.cortes .op:hover{border-color:var(--line-strong)}.cortes .op.on{border-color:var(--text);background:var(--os-2);box-shadow:0 0 0 1px var(--text),var(--lit)}
+.cortes .op b{display:block;font-size:14.5px;margin-bottom:4px;color:var(--text)}.cortes .op small{color:var(--text-3);font-size:12.5px;display:block}
+.cortes .op b .icc{display:inline-flex;vertical-align:-5px;margin-right:8px}.cortes .op b .icc svg{width:22px;height:22px}
+.cortes .op.off{opacity:.45;cursor:not-allowed}.cortes .op.off:hover{border-color:var(--line)}
+.cortes .ccnota{display:block;margin-top:8px;color:var(--dim);font-size:12.5px;font-family:var(--font-mono)}
+#filaMusica select{background:var(--os-2);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-sm);padding:4px 8px}

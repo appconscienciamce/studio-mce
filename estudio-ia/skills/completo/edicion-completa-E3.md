@@ -22,11 +22,13 @@ Costo para el alumno: si usa imágenes con IA, unos USD 0,01 por imagen (`genera
    - `lista`, `linea`, `comparacion`, `formula`: SIEMPRE dentro de un **marco**. El tramo del marco tiene que coincidir con el de/a de la escena.
    - `letras` o `dato` con `"detras": true`: SOLO con el presentador a pantalla completa (fuera de marcos), 1 a 3 por video. Ajustá `y` para que el pelo tape 30-50% de las letras (sacá un cuadro y miralo).
    - `foto`: cuando dice "esta", "acá" o apunta. Mirá el cuadro y poné x/y donde señala, sin tapar la cara.
+   - `ventana`: un video chico SIN sonido sobre la presentadora (B-roll en ventanita, entra con rebote). Pedile el clip, guardalo en `proyectos/<nombre>/clips/` y elegí x/y mirando un cuadro para que NO tape la cara. `desde` = segundo del clip donde arranca.
    - `placa_final`: los últimos 2 o 3 segundos.
-3. **Colores**: de `mi-marca.json` del alumno. Si no tiene, preguntale 1 color de acento y armalo. NUNCA copies la paleta de otra marca.
+   - **Antes de elegir**, leé `EstudioEdicion/escenas_usadas.json`: tiene los recursos de cada video anterior. Si la alumna pidió variedad, no repitas los de sus últimos videos. El armado también avisa si se repiten.
+3. **Colores**: de `mi-marca.json` del alumno. Si el video está grabado contra una pared clara, poné `"fondo_claro": true` en la marca del plan (si no, los títulos dorados no se leen). Si no tiene, preguntale 1 color de acento y armalo. NUNCA copies la paleta de otra marca.
 4. **Imágenes** (si hacen falta): `python motor/generar.py imagenes ...` como en E1.
 5. **Plan**: escribí `proyectos/<nombre>/plan_e3.json`. El formato completo, con un ejemplo de cada escena, está al principio de `motor/armar_e3.py`.
-6. **Revisá antes de renderizar**: `python motor/armar_e3.py proyectos/<nombre> --solo-armar` y después, desde `proyectos/<nombre>/e3`: `npx hyperframes@0.9.61 lint` y `npx hyperframes@0.9.61 snapshot --at 5,12,20`. Mirá los PNG: nada tapando la cara, textos que entran en el panel y letras legibles.
+6. **Revisá antes de renderizar**: `python motor/armar_e3.py proyectos/<nombre> --solo-armar` y después, desde `proyectos/<nombre>/e3`: `npx hyperframes@0.9.61 lint` y `npx hyperframes@0.9.61 snapshot --at 5,12,20`. Mirá los PNG: nada tapando la cara, textos que entran en el panel y letras legibles. Si el armado dice **AVISO ... zoom**, sacá el snapshot en ese segundo: con zoom la cara sube y el título la puede tapar; bajalo (`y`) o movelo a otro tramo.
 7. **Render**: `python motor/armar_e3.py proyectos/<nombre> --workers 2` (agregá `--borrador` para una prueba rápida) → `final_e3.mp4` con la música mezclada.
    - El recorte de la persona para las letras detrás tarda unas 20 veces la duración de cada tramo (2 s ≈ 40 s). Se hace una sola vez por tramo.
 

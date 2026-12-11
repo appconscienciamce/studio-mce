@@ -58,6 +58,7 @@ def mirada_fin(a, b):
         t -= 0.05
     return round(b - t, 2)
 MIR = []
+ZOOMS = []   # tramos del bruto con zoom 1.14 (segundos del corte)
 
 # ---------- corte ----------
 os.makedirs(os.path.join(R, "_t"), exist_ok=True)
@@ -88,13 +89,44 @@ for i, (a, b) in enumerate(keep):
        "-vf", f"{vf}scale={W}:{H},crop={cw}:{ch}:{cx}:{cy},scale={W}:{H},fps=30,setsar=1",
        "-af", f"afade=t=in:d=0.03,afade=t=out:st={max(0, d-0.03):.3f}:d=0.03",
        "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-c:a", "pcm_s16le", "-ar", "48000", f)
+    if z > 1.0: ZOOMS.append([round(acc, 2), round(acc + d, 2)])   # para que el armado avise si un titulo cae sobre un zoom
     lista.append(f"file '{os.path.basename(f)}'"); acc += d; uniones.append(round(acc, 2))
 open(os.path.join(R, "_t", "lista.txt"), "w").write("\n".join(lista) + "\n")
+json.dump(ZOOMS, open(os.path.join(R, "zooms.json"), "w"))
+# limpieza de voz SUAVE (Alex 2026-11-25: la fuerte "se escucha medio feo"; reduce ruido sin sonar a robot)
+LIMPIEZA_SUAVE = ("highpass=f=80,afftdn=nf=-32:nr=10:tn=1,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=3500:t=q:w=1.2:g=2,"
+                  "acompressor=threshold=-20dB:ratio=2.5:attack=15:release=200:makeup=2,loudnorm=I=-14:TP=-1.5:LRA=11")
 BR = os.path.join(R, "bruto.mp4")
-sh("ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", os.path.join(R, "_t", "lista.txt"),
-   "-af", "highpass=f=80,afftdn=nf=-28,acompressor=threshold=-20dB:ratio=3:attack=5:release=80:makeup=3,"
-          "equalizer=f=3500:t=q:w=1.2:g=2,loudnorm=I=-15:TP=-1.5:LRA=9",
-   "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", BR)
+# limpieza con IA (Alex 2026-11-28 eligio "IA maxima" en la comparativa): DeepFilterNet sin tope + EQ suave
+import shutil as _sh
+_aqui = os.path.dirname(os.path.abspath(__file__))
+DF = next((p for p in (os.environ.get("DEEP_FILTER", ""),
+                       os.path.join(_aqui, "..", "herramientas", "deep-filter.exe" if os.name == "nt" else "deep-filter"),
+                       "/opt/creativos/audio/deep-filter", _sh.which("deep-filter") or "") if p and os.path.exists(p)), "")
+POST_IA = ("highpass=f=70,equalizer=f=250:t=q:w=1:g=-1.5,equalizer=f=3500:t=q:w=1.2:g=1.5,"
+           "acompressor=threshold=-20dB:ratio=2.5:attack=15:release=200:makeup=2,loudnorm=I=-14:TP=-1.5:LRA=11")
+LISTA = os.path.join(R, "_t", "lista.txt")
+ia_ok = False
+if os.environ.get("LIMPIEZA_IA", "1") != "0" and "LIMPIEZA_VOZ" not in os.environ and DF:
+    try:
+        voz = os.path.join(R, "_t", "voz.wav"); dfd = os.path.join(R, "_t", "df")
+        os.makedirs(dfd, exist_ok=True)
+        sh("ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", LISTA, "-vn", "-ac", "1", "-ar", "48000", "-c:a", "pcm_s16le", voz)
+        r_ = subprocess.run([DF, "-D", "-o", dfd, voz], capture_output=True, text=True)
+        limpio = os.path.join(dfd, "voz.wav")
+        if r_.returncode == 0 and os.path.getsize(limpio) > 1000:
+            sh("ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", LISTA, "-i", limpio,
+               "-map", "0:v", "-map", "1:a", "-af", POST_IA,
+               "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", BR)
+            ia_ok = True; print("audio: limpieza IA maxima")
+        else:
+            print("audio: deep-filter fallo, uso la suave:", (r_.stderr or "")[-300:])
+    except (Exception, SystemExit) as e_:
+        print("audio: IA fallo, uso la suave:", e_)
+if not ia_ok:
+    sh("ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", LISTA,
+       "-af", os.environ.get("LIMPIEZA_VOZ", LIMPIEZA_SUAVE),
+       "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", BR)
 print(f"bruto: {acc:.1f}s en {len(keep)} tramos")
 json.dump(COBERTURAS, open(os.path.join(R, "coberturas.json"), "w"), ensure_ascii=False)
 for c_ in COBERTURAS: print("tapar en efectos:", c_)

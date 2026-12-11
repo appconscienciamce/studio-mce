@@ -1,12 +1,89 @@
-# Studio MCE — ecosistema SINAPSIS para creadores (código + documentación)
+# Studio MCE — la herramienta creativa de Consciencia MCE
 
-Este repo trae **todo lo que construimos** para que un creador de contenido grabe, y el sistema
-**edite, publique y anuncie** solo. Está para que lo estudien, lo adapten a su marca y lo monten
-en su propio servidor.
+Este repo es el lugar central del desarrollo de **Studio MCE**: el editor de video con IA y todo lo que lo rodea
+(carruseles, historias, publicación y anuncios). Acá está el código, la documentación y lo necesario para
+**instalarlo y usarlo en tu compu**.
 
-> Es una **copia de referencia**. El sistema original sigue corriendo aparte, y lo que cambien acá no lo afecta.
-> Las direcciones, IPs y llaves se reemplazaron por marcadores (`TU-DOMINIO.com`, `TU_IP_VPS`,
-> `tu_llave_vps`). Antes de correr cualquier cosa, pongan los suyos.
+## Instalar y usar en tu compu
+
+Funciona en **Windows** (probado) y en **Mac**. Corre en tu compu, en `http://127.0.0.1:8800`, y solo vos lo ves.
+No necesita servidor ni licencia.
+
+### Lo que hace falta antes
+
+- **Python 3** (cualquier versión desde la 3.9). El instalador baja Python 3.12 aparte, para el editor.
+  - Windows: `winget install Python.Python.3.12` o https://www.python.org/downloads/
+  - Mac: `brew install python`
+- **Git**. Windows: `winget install Git.Git`. Mac: viene con las herramientas de Xcode (`xcode-select --install`).
+- **Solo en Mac: ffmpeg**, con `brew install ffmpeg`. En Windows lo baja el instalador.
+- Unos **8 GB libres** en el disco (las librerías más ~3 GB de modelos de voz) y conexión a internet la primera vez.
+
+### Con Claude Code (recomendado)
+
+Abrí Claude Code en tu compu, pegale el enlace de este repo y pedile:
+
+> "Cloná este repositorio en mi computadora, instalá todas las dependencias necesarias y ejecutá el software
+> localmente para que pueda empezar a utilizarlo. Guiame paso a paso en caso de que necesite realizar alguna acción manual."
+
+Claude Code va a seguir los pasos de abajo.
+
+### A mano
+
+```bash
+git clone https://github.com/appconscienciamce/studio-mce.git
+cd studio-mce
+python instalar/instalar.py          # en Mac puede ser: python3 instalar/instalar.py
+python instalar/arrancar.py          # abre el editor en el navegador
+```
+
+- **La primera instalación tarda de 15 a 30 minutos.** Baja las librerías de IA, ffmpeg, el limpiador de audio y los modelos de voz.
+- Se instala en `C:\StudioMCE` (Windows) o en `~/StudioMCE` (Mac). Para otra carpeta: `--carpeta RUTA`, también en `arrancar.py`.
+- `arrancar.py` deja el editor prendido mientras la ventana esté abierta. Para cerrarlo: `Ctrl+C`.
+- **Para actualizar:** `git pull` y de nuevo `python instalar/instalar.py`. La segunda vez solo copia el código nuevo y tarda segundos.
+
+### La llave de IA (ApiMart)
+
+Editar videos (cortes, subtítulos y estilos sin IA) funciona sin llave. Los textos, los **carruseles e historias** y
+los estilos con imágenes de IA usan una llave de **ApiMart**. Pedísela a Alex y cargala así:
+
+```bash
+python instalar/instalar.py --apimart TU_LLAVE
+```
+
+### Qué podés usar
+
+- **Nuevo video:** subís el crudo, elegís si viene cortado o no, cómo transcribir y el estilo.
+  Las formas de transcribir son: Rápida con CapCut, Máxima calidad con WhisperX + CapCut y la IA eligiendo, y Normal con WhisperX.
+  Las de CapCut necesitan **CapCut de escritorio instalado (solo Windows)**.
+- **Música propia:** subís tu canción y el editor la mezcla bajo la voz. Nunca pone música por defecto.
+- **Carruseles e Historias:** de una idea, un guion o un video, con estilos **Impacto** y **Suave** que usan tus fotos.
+- **Mis fotos y videos:** tu material, que la IA pone en el momento justo del video.
+- **Biblioteca, Mi marca y Pedí cambios.**
+
+Los estilos que necesitan Node (Paneles y Explicador) todavía no vienen en la instalación local.
+
+### Si algo falla
+
+- **"No pude bajar...":** es la conexión. Volvé a correr el instalador, que sigue donde quedó.
+- **El puerto 8800 está ocupado:** ya hay un editor abierto. Cerralo o abrí `http://127.0.0.1:8800` en el navegador.
+- **Registro del editor:** está en `C:\StudioMCE\datos\editor.log` (o `~/StudioMCE/datos/editor.log`).
+- **Para empezar de cero:** borrá la carpeta `C:\StudioMCE` y volvé a instalar.
+
+### Cómo se trabaja en equipo
+
+La versión que usa todo el equipo se arma desde el lado de Alex y se sube acá con `actualizar.sh`.
+**Ese armado reemplaza las carpetas de código** (`estudio-mce/`, `motor-edicion/`, `instalar/`...).
+Por eso, si querés proponer un cambio:
+
+- Abrí un **Issue**, con capturas si es de diseño o uso.
+- O mandá un **Pull Request** en una rama: Alex lo pasa a la fuente y sale en la próxima actualización.
+
+No subas cambios directo a `main`, porque se pierden en el próximo armado.
+
+---
+
+> Las direcciones, IPs y llaves del sistema original se reemplazaron por marcadores (`TU-DOMINIO.com`, `TU_IP_VPS`,
+> `tu_llave_vps`). Para montarlo en un servidor propio, poné los tuyos (ver `docs/`).
 
 ## Qué hay en cada carpeta
 

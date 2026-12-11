@@ -18,6 +18,7 @@ Windows: `EstudioEdicion\.venv\Scripts\python.exe`. Mac/Linux: `EstudioEdicion/.
 1. **Proyecto**: creá `EstudioEdicion/proyectos/<nombre-corto-sin-espacios>/` y copiá ahí el video del alumno como `crudo.<extension original>` (mp4/mov). No lo muevas: copialo.
 2. **Recepción** (entender el video): `python motor/recepcion.py proyectos/<nombre>`
    - Tarda más o menos lo que dura el video, o el doble en PCs lentas. Avisale.
+   - **Si el video YA VIENE EDITADO** (tiene música, clips o zooms, o el alumno dice "ya está cortado"): agregá `--respetar`. No se corta nada: el bruto es el video entero y solo se le suman subtítulos y estilo.
    - Leé `recepcion/informe.md`: ✓ queda, ✗ retoma descartada, ? charla fuera de cámara o murmullo.
    - Si algo está mal clasificado, creá `proyectos/<nombre>/recepcion_ajustes.json` con `{"forzar": {"<número de frase>": "QUEDA"}}` (o "RETOMA") y volvé a correr la recepción. Reusa la transcripción, así que es rápido.
 3. **Corte en bruto + control**: `python motor/corte_bruto.py proyectos/<nombre>`

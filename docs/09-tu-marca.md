@@ -24,3 +24,13 @@ ADN con IA (83%), 6 ideas → 2 a la mesa, arrastre de etapas, gancho x5, ficha 
 - Métricas automáticas (hoy a mano): leer de Órbita / Instagram del alumno.
 - Cookies de Instagram para bajar reels por link.
 - Conectar las conversaciones del bot "Comenta PALABRA" a Resultados.
+
+## 2026-12-08 — la IA corre con la LLAVE DEL ALUMNO (Alex)
+Regla de Alex: "nunca pagar tokens de clientes". Desde la version v20261208144032 (EN VIVO):
+- El servidor solo ARMA el pedido (/api/marca/preparar, marca_ia.py preparar) y el NAVEGADOR del alumno lo manda a
+  Claude con SU llave (guardada en su navegador, la misma que usa "Tu landing" [[creador-de-landings]]).
+- Espia: el VPS solo baja y transcribe el video (estado "transcripta"); la ficha y "Tu version" las hace el Claude del alumno.
+- /api/marca/ia (ApiMart, pagado por nosotros) queda SOLO para admin sin llave.
+- Todavia NO probado con una llave real de Claude de un alumno.
+- Codigo: PC de Alex ~/herramientas/dashboard-proto/servidor/ (marca_ia.py, marca.pb.js, esquema_marca.py).
+source: "Alex, sesion 2026-12-08"

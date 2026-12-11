@@ -114,6 +114,6 @@ if cierre:
              f"[{last}][tj]overlay=x=(W-w)/2:y='1520+max(0,{t0:.2f}+0.25-t)*240':enable='gte(t,{t0:.2f})'[vf]")
     last = "vf"
 subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", ";".join(f), "-map", f"[{last}]", "-map", "0:a",
-                "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
                 "-movflags", "+faststart", "-shortest", OUT], check=True)
 print("ok", OUT, len(grupos), "subtitulos,", len(zonas), "zooms,", len(iconos), "iconos")

@@ -18,13 +18,14 @@ const RANGOS = [
   { id: 'constelacion', n: 'Constelación', d: 'Círculo interno: socios y alumnos que ya escalaron.', precio: 'Por invitación' }
 ];
 const HERRAMIENTAS = {
-  estudio: { tit: 'Estudio de Edición', sub: 'Tu editor de video con IA', min: 2, fondo: 'radial-gradient(circle at 70% 40%,#3a2a10,#0d0b08 70%)' },
+  estudio: { tit: 'Estudio de Edición', sub: 'Tu editor de video con IA', min: 2, fondo: 'radial-gradient(circle at 70% 40%,#22164a,#07060d 70%)' },
   orbita: { tit: 'Órbita', sub: 'Tus cuentas publican solas', min: 3, fondo: 'radial-gradient(circle at 30% 30%,#2b2a26,#0b0b0d 65%)' },
-  marca: { tit: 'Tu marca', sub: 'ADN, guiones, espía y resultados', min: 2, fondo: 'radial-gradient(circle at 60% 30%,#3d2c12,#0b0b0d 65%)' },
-  anuncios: { tit: 'Anuncios', sub: 'Tus campañas en piloto automático', min: 4, fondo: 'radial-gradient(circle at 75% 35%,#3b2a12,#0b0b0d 65%)' }
+  marca: { tit: 'Tu marca', sub: 'ADN, guiones, espía y resultados', min: 2, fondo: 'radial-gradient(circle at 60% 30%,#26184f,#0b0b0d 65%)' },
+  landing: { tit: 'Tu landing', sub: 'Páginas de impacto escritas con tu Claude', min: 2, fondo: 'radial-gradient(circle at 65% 35%,#2a1a55,#0b0b0d 65%)' },
+  anuncios: { tit: 'Anuncios', sub: 'Tus campañas en piloto automático', min: 4, fondo: 'radial-gradient(circle at 75% 35%,#24174d,#0b0b0d 65%)' }
 };
 const PANEL_ANUNCIOS = 'https://anuncios.TU-DOMINIO.com/';
-const FONDOS = ['radial-gradient(circle at 70% 40%,#3a2a10,#0d0b08 70%)', 'radial-gradient(circle at 50% 120%,#5a3f12,#0b0b0d 60%)', 'linear-gradient(135deg,#1d1a14,#0b0b0d 60%,#2c2210)', 'radial-gradient(circle at 80% 20%,#3b2f19,#0b0b0d 60%)', 'radial-gradient(circle at 20% 80%,#3a2a10,#0b0b0d 60%)'];
+const FONDOS = ['radial-gradient(circle at 70% 40%,#22164a,#07060d 70%)', 'radial-gradient(circle at 50% 120%,#3a237a,#0b0b0d 60%)', 'linear-gradient(135deg,#141d18,#0b0b0d 60%,#1c1338)', 'radial-gradient(circle at 80% 20%,#3b2f19,#0b0b0d 60%)', 'radial-gradient(circle at 20% 80%,#22164a,#0b0b0d 60%)'];
 
 /* ---------------- estado ---------------- */
 let ruta = 'inicio', D = { cursos: [], clases: [], progreso: [], cargado: false };
@@ -47,6 +48,7 @@ function guardarPerfil(cambios) {
 
 /* ---------------- íconos ---------------- */
 const IC = {
+  web: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01M7 13h6M7 16h4"/><circle cx="16.5" cy="14.5" r="2.5"/>',
   casa: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   estrella: '<circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
   libro: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
@@ -228,14 +230,14 @@ function bodygraph(dh, ancho = 320, resaltar) {
       const A = [a[0] + nx * off, a[1] + ny * off], B = [b[0] + nx * off, b[1] + ny * off], M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
       const mitad = (g, x1, y1, x2, y2) => {
         const p = pS.has(g), d = dS.has(g);
-        if (p && d) return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#EDE6D8" stroke-width="4.5" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#B5523B" stroke-width="4.5" stroke-dasharray="5 5"/>`;
-        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${p ? '#EDE6D8' : d ? '#B5523B' : '#2a2824'}" stroke-width="${p || d ? 4.5 : 3}" stroke-linecap="round"/>`;
+        if (p && d) return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#f4f1ff" stroke-width="4.5" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#B5523B" stroke-width="4.5" stroke-dasharray="5 5"/>`;
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${p ? '#f4f1ff' : d ? '#B5523B' : '#2a2824'}" stroke-width="${p || d ? 4.5 : 3}" stroke-linecap="round"/>`;
       };
       lineas += mitad(c[0], A[0], A[1], M[0], M[1]) + mitad(c[1], M[0], M[1], B[0], B[1]);
     });
   }
   const tri = (x, y, s, dir) => { const h = s * .9; if (dir === 'up') return `${x},${y - h * .65} ${x - s * .6},${y + h * .45} ${x + s * .6},${y + h * .45}`; if (dir === 'down') return `${x},${y + h * .65} ${x - s * .6},${y - h * .45} ${x + s * .6},${y - h * .45}`; if (dir === 'right') return `${x + h * .65},${y} ${x - h * .45},${y - s * .6} ${x - h * .45},${y + s * .6}`; return `${x - h * .65},${y} ${x + h * .45},${y - s * .6} ${x + h * .45},${y + s * .6}`; };
-  const COL = { cabeza: ['#FBE38A', '#E8C23A', '#9C7D17'], g: ['#FBE38A', '#E8C23A', '#9C7D17'], ajna: ['#9EE39A', '#4FAE4B', '#2C6B2A'],
+  const COL = { cabeza: ['#FBE38A', '#E8C23A', '#9C7D17'], g: ['#FBE38A', '#E8C23A', '#9C7D17'], ajna: ['#C9B4FF', '#4FAE4B', '#2C6B2A'],
     corazon: ['#F59A8C', '#D9453C', '#8A2219'], sacro: ['#F59A8C', '#D9453C', '#8A2219'],
     garganta: ['#E2BE8F', '#B07D45', '#6B4722'], bazo: ['#E2BE8F', '#B07D45', '#6B4722'], plexo: ['#E2BE8F', '#B07D45', '#6B4722'], raiz: ['#E2BE8F', '#B07D45', '#6B4722'] };
   const uid = 'bg' + Math.random().toString(36).slice(2, 7);
@@ -255,28 +257,28 @@ function bodygraph(dh, ancho = 320, resaltar) {
   };
   return `<svg viewBox="0 0 320 500" width="${ancho}" style="max-width:100%;display:block;margin:auto">
     <defs>${grads}</defs>
-    <ellipse cx="160" cy="260" rx="150" ry="240" fill="rgba(217,164,65,.04)"/>${lineas}${Object.keys(Pp).map(forma).join('')}</svg>`;
+    <ellipse cx="160" cy="260" rx="150" ry="240" fill="rgba(177,140,255,.04)"/>${lineas}${Object.keys(Pp).map(forma).join('')}</svg>`;
 }
 function rueda(astro, tam = 380) {
   const c = tam / 2, R = c - 8, r1 = R - 34, rp = r1 - 26;
   const base = astro.asc ? astro.asc.lon : 0;
   const ang = lon => (180 + (lon - base)) * Math.PI / 180;
   const pt = (lon, rad) => [c + rad * Math.cos(ang(lon)), c - rad * Math.sin(ang(lon))];
-  let s = `<svg viewBox="0 0 ${tam} ${tam}" width="${tam}" style="max-width:100%;display:block;margin:auto"><circle cx="${c}" cy="${c}" r="${R}" fill="rgba(217,164,65,.03)" stroke="#5a4a2a"/><circle cx="${c}" cy="${c}" r="${r1}" fill="none" stroke="#3a3326"/><circle cx="${c}" cy="${c}" r="${rp - 22}" fill="none" stroke="#24221d"/>`;
+  let s = `<svg viewBox="0 0 ${tam} ${tam}" width="${tam}" style="max-width:100%;display:block;margin:auto"><circle cx="${c}" cy="${c}" r="${R}" fill="rgba(177,140,255,.03)" stroke="#5a4a2a"/><circle cx="${c}" cy="${c}" r="${r1}" fill="none" stroke="#2c2350"/><circle cx="${c}" cy="${c}" r="${rp - 22}" fill="none" stroke="#24221d"/>`;
   for (let i = 0; i < 12; i++) {
-    const [x1, y1] = pt(i * 30, r1), [x2, y2] = pt(i * 30, R); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#3a3326"/>`;
-    const [gx, gy] = pt(i * 30 + 15, (R + r1) / 2); s += `<text x="${gx}" y="${gy}" fill="#D9A441" font-size="15" text-anchor="middle" dominant-baseline="central">${TX.glifoSigno[i]}&#xFE0E;</text>`;
+    const [x1, y1] = pt(i * 30, r1), [x2, y2] = pt(i * 30, R); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2c2350"/>`;
+    const [gx, gy] = pt(i * 30 + 15, (R + r1) / 2); s += `<text x="${gx}" y="${gy}" fill="#B18CFF" font-size="15" text-anchor="middle" dominant-baseline="central">${TX.glifoSigno[i]}&#xFE0E;</text>`;
   }
   if (astro.asc) [[astro.asc.lon, 'ASC'], [astro.mc.lon, 'MC']].forEach(([l, t]) => {
     const [x2, y2] = pt(l, R + 4), [x3, y3] = pt(l + 180, rp - 22);
-    s += `<line x1="${x3}" y1="${y3}" x2="${x2}" y2="${y2}" stroke="#F0C873" stroke-width="1" stroke-dasharray="${t === 'MC' ? '3 4' : ''}" opacity=".7"/>`;
-    const [tx, ty] = pt(l, rp - 34); s += `<text x="${tx}" y="${ty}" fill="#F0C873" font-size="9" letter-spacing="2" text-anchor="middle" dominant-baseline="central">${t}</text>`;
+    s += `<line x1="${x3}" y1="${y3}" x2="${x2}" y2="${y2}" stroke="#D9C8FF" stroke-width="1" stroke-dasharray="${t === 'MC' ? '3 4' : ''}" opacity=".7"/>`;
+    const [tx, ty] = pt(l, rp - 34); s += `<text x="${tx}" y="${ty}" fill="#D9C8FF" font-size="9" letter-spacing="2" text-anchor="middle" dominant-baseline="central">${t}</text>`;
   });
   const pl = Object.entries(astro.planetas).map(([k, v]) => ({ k, lon: v.lon, pos: v.lon })).sort((a, b) => a.lon - b.lon);
   for (let it = 0; it < 4; it++) for (let i = 1; i < pl.length; i++) if (pl[i].pos - pl[i - 1].pos < 8) pl[i].pos = pl[i - 1].pos + 8;
   pl.forEach(p => { const [x, y] = pt(p.pos, rp), [mx, my] = pt(p.lon, r1 - 2), [mx2, my2] = pt(p.lon, r1 - 8);
-    s += `<line x1="${mx}" y1="${my}" x2="${mx2}" y2="${my2}" stroke="#EDE6D8"/><circle cx="${x}" cy="${y}" r="11" fill="#0B0B0D" stroke="#3a3326"/><text x="${x}" y="${y}" fill="#EDE6D8" font-size="13" text-anchor="middle" dominant-baseline="central">${TX.glifos[p.k]}&#xFE0E;</text>`; });
-  return s + `<circle cx="${c}" cy="${c}" r="3" fill="#D9A441"/></svg>`;
+    s += `<line x1="${mx}" y1="${my}" x2="${mx2}" y2="${my2}" stroke="#f4f1ff"/><circle cx="${x}" cy="${y}" r="11" fill="#0B0B0D" stroke="#2c2350"/><text x="${x}" y="${y}" fill="#f4f1ff" font-size="13" text-anchor="middle" dominant-baseline="central">${TX.glifos[p.k]}&#xFE0E;</text>`; });
+  return s + `<circle cx="${c}" cy="${c}" r="3" fill="#B18CFF"/></svg>`;
 }
 
 /* ---------------- LOGIN ---------------- */
@@ -306,9 +308,9 @@ async function vistaUnirme(codigo) {
     return;
   }
   $('#app').innerHTML = `<div class="auth vista"><div class="arte">
-      <div style="position:absolute;inset:0;background:radial-gradient(600px 420px at 60% 35%,rgba(217,164,65,.22),transparent 70%)"></div>
+      <div style="position:absolute;inset:0;background:radial-gradient(600px 420px at 60% 35%,rgba(177,140,255,.22),transparent 70%)"></div>
       <div style="position:absolute;top:7%;left:50%;transform:translateX(-50%);text-align:center"><div style="animation:latido 4s ease-in-out infinite">${logoSinapsis(260, true)}</div>
-        <div style="font-family:'Cormorant Garamond',serif;font-weight:600;font-size:50px;letter-spacing:.3em;padding-left:.3em;margin-top:6px;line-height:1;background:linear-gradient(180deg,#F7DC9A,#D9A441);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">SINAPSIS</div></div>
+        <div style="font-family:'Cormorant Garamond',serif;font-weight:600;font-size:50px;letter-spacing:.3em;padding-left:.3em;margin-top:6px;line-height:1;background:linear-gradient(180deg,#EDE4FF,#B18CFF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">SINAPSIS</div></div>
       <div style="position:relative"><div class="eyebrow">Tu invitación</div><h1 style="margin:10px 0 12px">Bienvenido a tu <em>cerebro</em>.</h1>
         <p class="muted" style="max-width:440px">Te invitaron a SINAPSIS. Creá tu cuenta en un minuto.</p></div></div>
     <div class="form"><div class="caja"><div class="eyebrow">Tu invitación</div><h2 style="margin:8px 0 18px">Creá tu <em>cuenta</em></h2>
@@ -368,9 +370,9 @@ function bienvenida() {
 }
 function vistaLogin() {
   $('#app').innerHTML = `<div class="auth vista"><div class="arte">
-      <div style="position:absolute;inset:0;background:radial-gradient(600px 420px at 60% 35%,rgba(217,164,65,.22),transparent 70%)"></div>
-      <div style="position:absolute;top:7%;left:50%;transform:translateX(-50%);text-align:center"><div style="animation:latido 4s ease-in-out infinite">${logoSinapsis(300, true)}</div>
-        <div style="font-family:'Cormorant Garamond',serif;font-weight:600;font-size:58px;letter-spacing:.3em;padding-left:.3em;margin-top:6px;line-height:1;background:linear-gradient(180deg,#F7DC9A,#D9A441);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">SINAPSIS</div>
+      <div style="position:absolute;inset:0;background:radial-gradient(600px 420px at 60% 35%,rgba(177,140,255,.22),transparent 70%)"></div>
+      <div style="position:absolute;top:7%;left:50%;transform:translateX(-50%);text-align:center"><div class="logo-quieto" style="animation:latido 4s ease-in-out infinite">${logoSinapsis(300, true)}</div>
+        <div style="font-family:'Cormorant Garamond',serif;font-weight:600;font-size:58px;letter-spacing:.3em;padding-left:.3em;margin-top:6px;line-height:1;background:linear-gradient(180deg,#EDE4FF,#B18CFF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">SINAPSIS</div>
         <div style="font-family:var(--ancha);font-weight:700;font-size:10px;letter-spacing:.45em;color:#8a826f;margin-top:10px;padding-left:.45em">CENTRO DE CREADORES</div></div>
       <div style="position:relative"><h1 style="margin:10px 0 12px">Tu contenido,<br>en piloto <em>automático</em>.</h1>
         <p class="muted" style="max-width:440px">Herramientas para editar y publicar con IA, formación para crear tu marca <b style="color:var(--oro2);font-weight:600">auténtica</b> y un mapa personal para que puedas crear desde tu <b style="color:var(--oro2);font-weight:600">diseño original</b>.</p></div></div>
@@ -437,7 +439,7 @@ function vistaOnboarding() {
      <div class="campo"><label>¿Qué te frena? (elegí los que quieras)</label>${opc('retos', ['Editar me lleva horas', 'No sé qué publicar', 'No soy constante', 'Me da vergüenza la cámara', 'No vendo con mi contenido', 'La tecnología'], true)}</div>
      <div class="campo"><label>Tu perfil (elegí los que quieras)</label>${opc('clase', ['Creativo', 'Vendedor', 'Operador', 'Técnico'], true)}</div>`
   ];
-  $('#app').innerHTML = `<div class="auth vista"><div class="arte"><div style="position:absolute;inset:0;background:radial-gradient(500px 400px at 50% 40%,rgba(217,164,65,.18),transparent 70%)"></div>
+  $('#app').innerHTML = `<div class="auth vista"><div class="arte"><div style="position:absolute;inset:0;background:radial-gradient(500px 400px at 50% 40%,rgba(177,140,255,.18),transparent 70%)"></div>
      <div style="position:absolute;top:8%;left:50%;transform:translateX(-50%);opacity:.9">${OB.vistaPrev || logoSinapsis(260, true)}</div>
      <div style="position:relative"><div class="eyebrow">Tu cerebro se está armando</div><h2 style="margin:10px 0">Tres pasos y <em>entrás</em>.</h2>
      <p class="muted" style="max-width:420px">Lo que completes acá arma tu inicio, tu mapa y tu plan. Podés cambiarlo cuando quieras desde tu perfil.</p></div></div>
@@ -496,7 +498,7 @@ function navItems() {
   // orden por importancia: lo de todos los días arriba. El Asistente vive en la burbuja flotante.
   const n = [['inicio', 'Inicio', 'casa'], ['biblioteca', 'Formación', 'libro'], ['carta', 'Tu mapa', 'estrella'],
     ['grupo', 'Tu marca'], ['adn', 'ADN de Marca', 'adn', 'mk'], ['mesa', 'Mesa de trabajo', 'tablero', 'mk'], ['espia', 'Espía', 'ojo', 'mk'], ['resultados', 'Resultados', 'grafico', 'mk'],
-    ['grupo', 'Herramientas'], ['estudio', 'Estudio de Edición', 'film', 'herr'], ['orbita', 'Órbita', 'orbita', 'herr'], ['anuncios', 'Anuncios', 'megafono', 'herr'],
+    ['grupo', 'Herramientas'], ['landing', 'Tu landing', 'web', 'herr'], ['estudio', 'Estudio de Edición', 'film', 'herr'], ['orbita', 'Órbita', 'orbita', 'herr'], ['anuncios', 'Anuncios', 'megafono', 'herr'],
     ['grupo', 'Crecer'], ['mentoria', 'Mentorías', 'corona'], ['growth', 'Growth Operator', 'grafico'], ['camino', 'Tu camino', 'escalera'], ['insignias', 'Insignias', 'medalla']];
   if (esAdmin() && !VER) n.push(['grupo', 'Administrar'], ['admin', 'Administración', 'engranaje', PENDIENTES ? 'pend' : '']);
   return n;
@@ -510,7 +512,7 @@ function notificaciones() {
   D.clases.filter(x => x.publicado).forEach(x => { const c = D.cursos.find(y => y.id === x.curso); if (c && c.publicado && tieneCurso(c)) out.push({ t: Date.parse(x.created), txt: `Clase nueva en ${c.titulo}: ${x.titulo}`, ir: 'curso/' + c.id + '/' + x.id, ico: 'play' }); });
   return out.filter(n => n.fija || n.t > Date.now() - 30 * 864e5).sort((a, b) => b.t - a.t).slice(0, 12).map(n => ({ ...n, nueva: n.fija || n.t > visto }));
 }
-function cerrarSesion() { if (window.__MARCA) window.__MARCA.limpiar(); pb.authStore.clear(); D.cargado = false; pararSonido(); location.hash = ''; render(); }
+function cerrarSesion() { if (window.__MARCA) window.__MARCA.limpiar(); if (window.__LANDING) window.__LANDING.limpiar(); pb.authStore.clear(); D.cargado = false; pararSonido(); location.hash = ''; render(); }
 function cerrarPops() { document.querySelectorAll('.pop').forEach(p => p.remove()); }
 function abrirPop(btn, html, cls = '') {
   const ya = btn.parentNode.querySelector('.pop'); cerrarPops(); if (ya) return null;
@@ -585,7 +587,7 @@ function shell(contenido) {
   const bu = $('#burbuja'); if (bu) bu.onclick = () => ir('asistente');
   pintarPlayer();
 }
-function tituloRuta() { return { ...(window.__MARCA ? window.__MARCA.titulos : {}), inicio: 'Centro de operaciones', carta: 'Tu mapa', biblioteca: 'Formación', curso: 'Formación', estudio: 'Estudio de Edición', orbita: 'Órbita', anuncios: 'Anuncios', mentoria: 'Mentorías', growth: 'Growth Operator', camino: 'Tu camino', insignias: 'Insignias', perfil: 'Tu perfil', ajustes: 'Ajustes', admin: 'Administración' }[ruta.split('/')[0]] || ''; }
+function tituloRuta() { return { ...(window.__MARCA ? window.__MARCA.titulos : {}), inicio: 'Centro de operaciones', carta: 'Tu mapa', biblioteca: 'Formación', curso: 'Formación', estudio: 'Estudio de Edición', landing: 'Tu landing', orbita: 'Órbita', anuncios: 'Anuncios', mentoria: 'Mentorías', growth: 'Growth Operator', camino: 'Tu camino', insignias: 'Insignias', perfil: 'Tu perfil', ajustes: 'Ajustes', admin: 'Administración' }[ruta.split('/')[0]] || ''; }
 function ir(r) { location.hash = r; }
 
 /* ---------------- AJUSTES ---------------- */
@@ -614,66 +616,83 @@ function enlazarAjustes() {
 
 /* ---------------- INICIO ---------------- */
 function vInicio() {
+  // Inicio estilo "D" (referencia de Alex 2026-12-01): titular grande que entra palabra por palabra, números que suben,
+  // escena con ondas y tarjetas apiladas (próximas clases), pasos 1-2-3 que avanzan solos.
   const c = carta(), dh = c?.dh, r = RANGOS[rango()];
   const hoy = Carta.cartaAstral(new Date(), null, null, false), solHoy = Carta.puerta(Carta.lonSol(Astronomy.MakeTime(new Date())));
   const misC = D.cursos.filter(tieneCurso);
   const enCurso = misC.find(x => { const a = avanceCurso(x.id); return a > 0 && a < 100; }) || misC.find(x => avanceCurso(x.id) < 100 && clasesDe(x.id).length);
-  const sigClase = enCurso && clasesDe(enCurso.id).find(x => !vista(x.id));
+  const clsCurso = enCurso ? clasesDe(enCurso.id) : [];
+  const sigIdx = clsCurso.findIndex(x => !vista(x.id));
+  const pila = sigIdx >= 0 ? clsCurso.slice(sigIdx, sigIdx + 3) : [];
   const totalCl = misC.reduce((s, x) => s + clasesDe(x.id).length, 0), vistas = misC.reduce((s, x) => s + clasesDe(x.id).filter(y => vista(y.id)).length, 0);
-  const pct = totalCl ? Math.round(vistas / totalCl * 100) : 0;
-  const prox = proximaInsignia();
+  const mk = tieneHerr('marca') && window.__MARCA ? window.__MARCA.resumen() : null;
+  const nombre = esc((yo().name || '').split(' ')[0] || 'Hola');
+  // titular según en qué está
+  let tit, sub, cta1, cta2;
+  if (mk && mk.adn < 60) { tit = ['hoy', 'ponemos', 'en', 'palabras', '<em>tu esencia</em>']; sub = `Vas ${mk.adn}% de tu ADN de marca. Cuanto más nos contás de vos, más suena a vos lo que la IA te ayuda a crear.`; cta1 = ['Completar mi ADN', 'adn']; cta2 = ['Ver la formación', 'biblioteca']; }
+  else if (mk && mk.proxima) { tit = ['hoy', 'creás', 'desde', 'tu', '<em>autenticidad</em>']; sub = `Vos ponés tu verdad, tu voz y tu mirada. La IA se encarga de optimizar el proceso: tu guion ya está listo y el Estudio hace la edición.`; cta1 = ['Ver el guion', 'mesa/' + mk.proxima.id]; cta2 = ['Ver mi mesa', 'mesa']; }
+  else if (pila.length) { tit = ['hoy', 'crecés', 'sin', 'dejar', 'de', '<em>ser vos</em>']; sub = `Te espera “${esc(pila[0].titulo)}”. Vos ponés lo auténtico y aprendés a dejar que la IA optimice el proceso.`; cta1 = ['Ver la clase', `curso/${enCurso.id}/${pila[0].id}`]; cta2 = mk ? ['Ver mi mesa', 'mesa'] : ['Ver formación', 'biblioteca']; }
+  else { tit = ['hoy', 'creás', 'desde', '<em>lo que sos</em>']; sub = 'Estás al día. Elegí una idea que te salga de adentro y dejá que la IA se encargue del resto.'; cta1 = mk ? ['Ir a mi mesa', 'mesa'] : ['Ver formación', 'biblioteca']; cta2 = ['Tu mapa', 'carta']; }
+  const titular = [nombre + ',', ...tit].map((w, i) => `<span class="ini-p" style="animation-delay:${.05 + i * .1}s">${w}</span>`).join(' ');
+  // números
+  const nums = mk ? [[mk.publicadasSemana, '', 'publicadas esta semana'], [mk.adn, '%', 'de tu ADN de marca'], [mk.ideas, '', 'ideas esperando en la mesa'], [vistas, '', `de ${totalCl} clases vistas`]]
+    : [[vistas, '', `de ${totalCl} clases vistas`], [totalCl ? Math.round(vistas / totalCl * 100) : 0, '%', 'de tu formación'], [misC.length, '', misC.length === 1 ? 'curso activo' : 'cursos activos'], [rango(), '', 'tu nivel · ' + r.n]];
+  // pasos del día
+  const pasos = mk ? [
+    [mk.adn >= 60, 'Completá tu ADN', 'La IA lo usa para escribir como vos.', 'adn'],
+    [mk.conGuion > 0, 'Armá un guion con IA', mk.ideas ? `Tenés ${mk.ideas} ideas en la mesa.` : 'Pedile 6 ideas a la IA en tu mesa.', 'mesa'],
+    [mk.publicadasSemana > 0, 'Grabá y subilo al Estudio', 'El editor saca retomas y silencios.', 'estudio']]
+    : [[vistas > 0, 'Mirá tu primera clase', 'Arrancá por el principio.', 'biblioteca'], [!!P().nacimiento, 'Conocé tu mapa', 'Tu diseño dice cómo crear mejor.', 'carta'], [false, 'Sumá Tu marca', 'ADN, mesa de trabajo e ideas con IA.', 'adn']];
+  const activo = Math.max(0, pasos.findIndex(x => !x[0]));
+  const prox = proximaInsignia(), sigR = RANGOS[rango() + 1];
   return `
-  <div class="fila" style="justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:10px">
-    <div><div class="eyebrow">${saludo()}</div><h1 style="margin-top:6px">${esc((yo().name || '').split(' ')[0] || 'Hola')}, este es tu <em>cerebro</em>.</h1></div>
-    <div class="card" style="padding:12px 16px;display:flex;gap:14px;align-items:center"><span style="font-size:22px;color:var(--oro)">☽&#xFE0E;</span>
-      <div style="font-size:12.5px"><div class="tenue" style="font-size:10px;letter-spacing:.2em;text-transform:uppercase">Hoy en el cielo</div>Luna en <b>${hoy.planetas.Moon.signo}</b> · Sol en puerta <b>${solHoy.puerta}</b></div></div>
-  </div>
-  <div class="grid g12">
-    <div class="card oro ficha">
-      <div class="eyebrow" style="font-size:9.5px">Tu diseño</div>
-      <div class="sello">${dh ? bodygraph(dh, 110) : logoSinapsis(110, true)}</div>
-      <h2>${esc(yo().name || '')}</h2>
-      <div class="tags"><span class="tag oro">● ${esAdmin() && !VER ? 'Admin' : r.n}</span>${dh ? `<span class="tag">${dh.tipo}</span><span class="tag">${dh.perfil}</span>` : ''}${c?.astro.asc ? `<span class="tag">Asc. ${c.astro.asc.signo}</span>` : ''}</div>
-      <button class="btn linea" style="width:100%" data-go="carta">Ver mi mapa completo</button>
+  <section class="ini-hero">
+    <div class="ini-ola"></div>
+    <span class="ini-kick"><i></i>Luna en ${hoy.planetas.Moon.signo} · Sol en puerta ${solHoy.puerta}${dh ? ' · ' + dh.tipo + ' ' + dh.perfil : ''}</span>
+    <h1 class="ini-tit">${titular}</h1>
+    <p class="ini-sub">${sub}</p>
+    <div class="ini-ctas"><button class="ini-b1" data-go="${cta1[1]}">${cta1[0]} <span>→</span></button><button class="ini-b2" data-go="${cta2[1]}">${cta2[0]}</button></div>
+  </section>
+  <div class="ini-nums">${nums.map(n => `<div><b data-cuenta="${n[0]}" data-suf="${n[1]}">0</b><small>${n[2]}</small></div>`).join('')}</div>
+  <div class="ini-bloque">
+    <div>
+      <div class="ini-escena" ${pila.length ? `data-go="curso/${enCurso.id}/${pila[0].id}"` : ''}>
+        <svg class="ini-onda" viewBox="0 0 800 330" preserveAspectRatio="none"><defs><linearGradient id="iniG" x1="0" x2="1"><stop offset="0" stop-color="var(--oro)" stop-opacity="0"/><stop offset=".5" stop-color="var(--oro2)" stop-opacity=".55"/><stop offset="1" stop-color="var(--oroOsc)" stop-opacity=".1"/></linearGradient></defs>
+          <path d="M0 230 C160 120 300 300 460 190 S700 90 800 160 L800 330 L0 330Z" fill="url(#iniG)" opacity=".35"/>
+          <path d="M0 250 C200 160 330 290 500 210 S720 130 800 190" stroke="var(--oro2)" stroke-opacity=".5" fill="none" stroke-width="1.2"/>
+          <path d="M0 270 C180 200 360 300 520 236 S740 170 800 214" stroke="var(--oro)" stroke-opacity=".3" fill="none"/></svg>
+        <div class="ini-txt"><small>Seguí donde quedaste</small><h2>${pila.length ? esc(enCurso.titulo) : misC.length ? 'Estás al día con tu formación' : 'Todavía no tenés cursos'}</h2>
+          <p>${totalCl ? `${vistas} de ${totalCl} clases vistas` : 'Mirá la formación disponible'}</p></div>
+        ${pila.length ? `<div class="ini-pila">${pila.slice().reverse().map((x, i, a) => `<div class="ini-tj" style="--i:${a.length - 1 - i}"><span class="eti">Clase ${clsCurso.indexOf(x) + 1}${x.duracion ? ' · ' + esc(x.duracion) : ''}</span><h3>${esc(x.titulo)}</h3>${i === a.length - 1 ? `<div class="barra" style="margin:14px 0"><i style="width:${avanceCurso(enCurso.id)}%"></i></div><button class="ini-play">${ico('play', 'style="width:15px;height:15px;stroke:currentColor;fill:none"')} Ver clase</button>` : ''}</div>`).join('')}</div>`
+        : `<button class="ini-b2 ini-vacio" data-go="biblioteca">Ver formación</button>`}
+      </div>
+      <div class="ini-pasos" id="ini-pasos">${pasos.map((x, i) => `<div class="${x[0] ? 'hecho' : ''} ${i === activo ? 'on' : ''}" data-go="${x[3]}"><small>[ PASO ${i + 1} ]${x[0] ? ' ✓' : ''}</small><b>${x[1]}</b><p>${x[2]}</p></div>`).join('')}</div>
     </div>
-    <div class="card">
-      <div class="cab"><div class="eyebrow">Seguí donde quedaste</div><span class="tenue" style="font-size:12px">${vistas}/${totalCl} clases vistas</span></div>
-      ${sigClase ? `<div class="foco" style="margin-bottom:16px"><div class="n">${clasesDe(enCurso.id).indexOf(sigClase) + 1}</div><div style="flex:1"><div class="tenue" style="font-size:11px;letter-spacing:.2em;text-transform:uppercase">${esc(enCurso.titulo)}</div><h3>${esc(sigClase.titulo)}</h3>${sigClase.duracion ? `<p class="muted">${esc(sigClase.duracion)}</p>` : ''}</div><button class="btn oro chico" data-go="curso/${enCurso.id}/${sigClase.id}">Ver clase</button></div>`
-        : misC.length ? '<h3 style="margin-bottom:12px">Estás al día. Hoy, a <em>crear</em>.</h3>' : '<h3 style="margin-bottom:6px">Todavía no tenés cursos activos</h3><p class="muted">Mirá la formación disponible.</p>'}
-      ${misC.slice(0, 4).map(x => { const a = avanceCurso(x.id); return `<button class="lista-item" style="margin-bottom:8px" data-go="curso/${x.id}"><div class="ico">${ico('play')}</div><div style="flex:1"><div class="fila" style="justify-content:space-between"><span>${esc(x.titulo)}</span><span class="tenue" style="font-size:12px">${a}%</span></div><div class="barra" style="margin-top:6px"><i style="width:${a}%"></i></div></div></button>`; }).join('')}
+    <div class="ini-der">
+      <div class="ini-mini"><small>Próximo directo</small><h3>Revisión de videos en vivo</h3><div class="ini-cuenta" id="cuenta-directo">${cuentaAtras(proximoDirecto())}</div><p>Jueves 19:00 (Argentina) · traé un video</p></div>
+      <div class="ini-mini" data-go="camino"><small>Tu nivel</small><h3>${r.n}${sigR ? ` · próximo: ${sigR.n}` : ''}</h3>
+        ${prox ? `<div class="barra" style="margin:12px 0 6px"><i style="width:${prox.pct}%"></i></div><p>Próxima insignia: ${prox.n} · ${prox.falta}</p>` : '<p>Tenés todas las insignias.</p>'}</div>
+      <div class="ini-herr">${['estudio', 'orbita', 'anuncios'].map(id => { const h = HERRAMIENTAS[id], ok = tieneHerr(id); return `<button class="ini-mini ini-h ${ok ? '' : 'bloq'}" data-go="${id}">${ico({ estudio: 'film', orbita: 'orbita', anuncios: 'megafono' }[id])}<span>${h.tit}</span>${ok ? '' : ico('candado', 'class="cand"')}</button>`; }).join('')}</div>
     </div>
-  </div>
-  <div class="grid g3" style="margin-top:18px">
-    ${tieneHerr('marca') ? `<div class="card"><div class="eyebrow">Tu marca</div><h3 style="margin:8px 0 4px">ADN de Marca al <em>${window.__MARCA ? window.__MARCA.resumen().adn : 0}%</em></h3>
-      <div class="barra" style="margin:8px 0 12px"><i style="width:${window.__MARCA ? window.__MARCA.resumen().adn : 0}%"></i></div>
-      <div class="fila" style="gap:8px;flex-wrap:wrap"><button class="btn oro chico" data-go="${window.__MARCA && window.__MARCA.resumen().adn < 60 ? 'adn' : 'mesa'}">${window.__MARCA && window.__MARCA.resumen().adn < 60 ? 'Completar mi ADN' : 'Ir a la mesa'}</button><button class="btn linea chico" data-go="espia">Espía</button><button class="btn linea chico" data-go="asistente">Asistente</button></div></div>` : ''}
-    ${['estudio', 'orbita'].map(id => { const h = HERRAMIENTAS[id], ok = tieneHerr(id); return `
-      <button class="card pieza ${ok ? '' : 'bloq'}" data-go="${id}" style="text-align:left">
-        <div class="portada" style="background:${h.fondo};height:110px">${ok ? '' : `<div class="candado">${ico('candado')}</div>`}<div class="tit" style="font-size:24px">${h.tit}</div></div>
-        <div class="cuerpo"><span class="muted">${h.sub}</span><span class="tag ${ok ? 'ok' : 'oro'}" style="align-self:flex-start">${ok ? 'Abrir' : 'Ver qué incluye'}</span></div></button>`; }).join('')}
-    <div class="card">
-      <div class="eyebrow">Próximo directo</div><h3 style="margin:8px 0 4px">Revisión de videos en vivo</h3>
-      <p class="muted" style="font-size:13px">Jueves 19:00 (hora de Argentina). Traé un video y lo editamos juntos.</p>
-      <div class="serif" style="font-size:30px;color:var(--oro2);margin:10px 0" id="cuenta-directo">${cuentaAtras(proximoDirecto())}</div>
-    </div>
-  </div>
-  <div class="grid g2" style="margin-top:18px">
-    <div class="card"><div class="cab"><div class="eyebrow">Tu formación</div><button class="btn linea chico" data-go="biblioteca">Ver todo</button></div>
-      <div class="fila" style="gap:24px">${anillo(pct, 'Completo')}<div style="flex:1"><p class="muted">${vistas} de ${totalCl} clases vistas en ${misC.length} ${misC.length === 1 ? 'curso' : 'cursos'}.</p></div></div></div>
-    <div class="card"><div class="cab"><div class="eyebrow">Tu próxima insignia</div><button class="btn linea chico" data-go="insignias">Ver todas</button></div>
-      ${prox ? `<div class="fila" style="gap:18px"><div class="medalla no" style="margin:0">${prox.pct}%</div><div style="flex:1"><h3>${prox.n}</h3><p class="muted" style="font-size:13px">${prox.falta}</p><div class="barra" style="margin-top:8px"><i style="width:${prox.pct}%"></i></div></div></div>` : '<p class="muted">¡Las ganaste todas!</p>'}
-      <div class="sep"></div>
-      <div class="fila" style="justify-content:space-between"><div><div class="tenue" style="font-size:11px;letter-spacing:.2em;text-transform:uppercase">Tu rango</div><div class="serif" style="font-size:24px;color:var(--oro2)">${r.n}</div></div>
-      ${rango() < 5 ? `<button class="btn linea chico" data-go="camino">Qué desbloquea ${RANGOS[rango() + 1].n}</button>` : ''}</div>
-    </div>
-  </div>
-  <div class="card" style="margin-top:18px" id="sala"><div class="cab"><div><div class="eyebrow">Sala de sonido</div><h3 style="margin-top:6px">Ambiente para <em>crear</em></h3></div><span class="tenue" style="font-size:12px">Sigue sonando mientras navegás</span></div>
-    <div class="pistas">${PISTAS.map(p => `<button class="pista ${SONIDO.pista === p.id ? 'on' : ''}" data-id="${p.id}" onclick="__sonar('${p.id}')"><b>${p.n}</b><span class="muted" style="font-size:12px">${p.d}</span></button>`).join('')}</div>
   </div>`;
+}
+function animarInicio() {
+  document.querySelectorAll('[data-cuenta]').forEach(el => {
+    const fin = +el.dataset.cuenta, suf = el.dataset.suf; let t0;
+    const f = t => { t0 ??= t; const k = Math.min(1, (t - t0) / 1300); el.innerHTML = Math.round(fin * (1 - Math.pow(1 - k, 3))) + (suf ? `<sup>${suf}</sup>` : ''); if (k < 1) requestAnimationFrame(f); };
+    setTimeout(() => requestAnimationFrame(f), 350);
+  });
+  const ps = [...document.querySelectorAll('#ini-pasos > div')]; if (!ps.length) return;
+  let i = Math.max(0, ps.findIndex(p => p.classList.contains('on')));
+  clearInterval(window.__ip);
+  window.__ip = setInterval(() => { if (!document.getElementById('ini-pasos')) return clearInterval(window.__ip); ps.forEach(p => p.classList.remove('on')); i = (i + 1) % ps.length; void ps[i].offsetWidth; ps[i].classList.add('on'); }, 4500);
+  // si Tu marca todavía no cargó sus datos, los trae y vuelve a pintar una sola vez
+  if (tieneHerr('marca') && window.__MARCA?.precargar) window.__MARCA.precargar().then(nuevo => { if (nuevo && ruta.split('/')[0] === 'inicio') render(); });
 }
 function anillo(pct, lbl, tam = 150) {
   const r = tam / 2 - 9, C = 2 * Math.PI * r;
-  return `<div class="anillo" style="width:${tam}px;height:${tam}px"><svg width="${tam}" height="${tam}"><circle cx="${tam / 2}" cy="${tam / 2}" r="${r}" stroke="#26241f" stroke-width="6" fill="none"/><circle cx="${tam / 2}" cy="${tam / 2}" r="${r}" stroke="url(#ag)" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}"/><defs><linearGradient id="ag"><stop offset="0" stop-color="#8A6420"/><stop offset="1" stop-color="#F0C873"/></linearGradient></defs></svg><div class="num"><div>${pct}%<small>${lbl}</small></div></div></div>`;
+  return `<div class="anillo" style="width:${tam}px;height:${tam}px"><svg width="${tam}" height="${tam}"><circle cx="${tam / 2}" cy="${tam / 2}" r="${r}" stroke="#26241f" stroke-width="6" fill="none"/><circle cx="${tam / 2}" cy="${tam / 2}" r="${r}" stroke="url(#ag)" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}"/><defs><linearGradient id="ag"><stop offset="0" stop-color="#5B3FB8"/><stop offset="1" stop-color="#D9C8FF"/></linearGradient></defs></svg><div class="num"><div>${pct}%<small>${lbl}</small></div></div></div>`;
 }
 function stats() {
   const s = P().stats || {};
@@ -728,10 +747,10 @@ function vCarta() {
     ${n.horaConocida ? '' : '<p class="tag oro" style="margin-top:10px">Sin hora exacta: el ascendente no se calcula y algunas líneas pueden variar</p>'}`;
   let cuerpo = '';
   if (tabCarta === 'dh') {
-    const act = lado => Object.entries(dh.activaciones[lado]).map(([k, v]) => `<tr><td>${TX.glifos[k]}&#xFE0E;</td><td>${TX.nombresPl[k]}</td><td style="text-align:right;color:${lado === 'personalidad' ? '#EDE6D8' : '#d27a62'}">${v.puerta}.${v.linea}</td></tr>`).join('');
+    const act = lado => Object.entries(dh.activaciones[lado]).map(([k, v]) => `<tr><td>${TX.glifos[k]}&#xFE0E;</td><td>${TX.nombresPl[k]}</td><td style="text-align:right;color:${lado === 'personalidad' ? '#f4f1ff' : '#d27a62'}">${v.puerta}.${v.linea}</td></tr>`).join('');
     const sl = slidesDH(dh, t), k = Math.min(slideDH, sl.length - 1), s = sl[k];
     cuerpo = `<div class="carta-grid">
-      <div class="card oro" style="position:sticky;top:20px">${bodygraph(dh, 340, s.resaltar)}<div class="leyenda"><span><i style="background:#EDE6D8"></i>Consciente</span><span><i style="background:#B5523B"></i>Inconsciente</span></div></div>
+      <div class="card oro" style="position:sticky;top:20px">${bodygraph(dh, 340, s.resaltar)}<div class="leyenda"><span><i style="background:#f4f1ff"></i>Consciente</span><span><i style="background:#B5523B"></i>Inconsciente</span></div></div>
       <div class="card oro" style="padding:34px 34px 26px;min-height:440px;display:flex;flex-direction:column">
         <div class="fila" style="justify-content:space-between"><div class="eyebrow">${s.eye}</div><span class="tenue" style="font-size:12px;letter-spacing:.2em">${k + 1} / ${sl.length}</span></div>
         <div class="vista" style="flex:1;margin-top:14px" key="${k}">
@@ -741,7 +760,7 @@ function vCarta() {
         </div>
         <div class="fila" style="justify-content:space-between;margin-top:22px;flex-wrap:wrap;gap:12px">
           <button class="btn linea chico" data-sl="-1" ${k === 0 ? 'disabled style="opacity:.35"' : ''}>← Anterior</button>
-          <div class="fila" style="gap:7px">${sl.map((_, x) => `<button data-sldot="${x}" title="${x + 1}" style="width:${x === k ? 22 : 8}px;height:8px;border-radius:8px;background:${x === k ? 'var(--oro)' : x < k ? 'var(--oroOsc)' : '#3A2E1C'};transition:.25s"></button>`).join('')}</div>
+          <div class="fila" style="gap:7px">${sl.map((_, x) => `<button data-sldot="${x}" title="${x + 1}" style="width:${x === k ? 22 : 8}px;height:8px;border-radius:8px;background:${x === k ? 'var(--oro)' : x < k ? 'var(--oroOsc)' : '#2a2342'};transition:.25s"></button>`).join('')}</div>
           ${k < sl.length - 1 ? '<button class="btn oro chico" data-sl="1">Siguiente →</button>' : '<button class="btn oro chico" data-tab="aplicado">Aplicalo a tu contenido →</button>'}
         </div>
       </div></div>
@@ -832,7 +851,7 @@ function vCurso(id, claseId) {
         ${act.descripcion ? `<p class="muted" style="margin-top:12px;white-space:pre-line">${esc(act.descripcion)}</p>` : ''}${recursos}` : ''}
     </div>
     <div class="card" style="padding:16px;position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto"><div class="eyebrow" style="margin:4px 4px 10px">Clases</div>
-      ${cl.map((x, k) => `<button class="lista-item" style="margin-bottom:7px;padding:10px 12px;${act && x.id === act.id ? 'border-color:var(--oro);background:rgba(217,164,65,.08)' : ''}" data-go="curso/${id}/${x.id}"><div class="ico" style="width:30px;height:30px;${vista(x.id) ? 'background:linear-gradient(180deg,#F0C873,#D9A441);color:#1a1206;font-weight:800' : ''}">${vista(x.id) ? '✓' : k + 1}</div><div style="flex:1;min-width:0"><div style="font-size:13.5px">${esc(x.titulo)}</div>${x.duracion ? `<div class="tenue" style="font-size:11.5px">${esc(x.duracion)}</div>` : ''}${!x.publicado ? '<span class="tenue" style="font-size:10px">BORRADOR</span>' : ''}</div></button>`).join('')}
+      ${cl.map((x, k) => `<button class="lista-item" style="margin-bottom:7px;padding:10px 12px;${act && x.id === act.id ? 'border-color:var(--oro);background:rgba(177,140,255,.08)' : ''}" data-go="curso/${id}/${x.id}"><div class="ico" style="width:30px;height:30px;${vista(x.id) ? 'background:linear-gradient(180deg,#D9C8FF,#B18CFF);color:#120b22;font-weight:800' : ''}">${vista(x.id) ? '✓' : k + 1}</div><div style="flex:1;min-width:0"><div style="font-size:13.5px">${esc(x.titulo)}</div>${x.duracion ? `<div class="tenue" style="font-size:11.5px">${esc(x.duracion)}</div>` : ''}${!x.publicado ? '<span class="tenue" style="font-size:10px">BORRADOR</span>' : ''}</div></button>`).join('')}
     </div>
   </div>`;
 }
@@ -886,7 +905,7 @@ function vEstudio() {
     <div class="fila" style="justify-content:flex-end;margin-top:18px"><button class="btn linea chico" data-paso="instalar">Ya la descargué · Siguiente paso →</button></div>`;
   if (pasoEstudio === 'instalar') c = `<div class="eyebrow">Paso 2</div><h2 style="margin:8px 0 8px">Instalalo <em>una vez</em></h2>
     <p class="muted" style="margin-bottom:18px">Son 5 pasos y Claude hace el trabajo pesado. Si preferís verlo, está explicado en la Clase 1.</p>
-    ${[['Descomprimí la carpeta', 'Doble clic en EstudioEdicion.zip y guardá la carpeta donde la encuentres fácil (por ejemplo, en Documentos).'], ['Abrí Claude', 'En la aplicación de Claude, entrá a la pestaña <b>Code</b> y elegí la carpeta <b>EstudioEdicion</b>.'], ['Escribí: hola', 'Claude lee tu carpeta y sabe qué hacer.'], ['Decile que sí', 'Cuando te pregunte si confiás en el servidor <b>"estudio"</b>, aceptá.'], ['Esperá unos minutos', 'Instala todo solo. Cuando termine, ya podés editar tu primer video.']].map((s, i) => `<div class="lista-item" style="margin-bottom:10px;align-items:flex-start"><div class="ico" style="background:linear-gradient(180deg,#F0C873,#D9A441);color:#1a1206;font-weight:800">${i + 1}</div><div><b style="font-weight:600">${s[0]}</b><div class="muted" style="font-size:13.5px;margin-top:2px">${s[1]}</div></div></div>`).join('')}
+    ${[['Descomprimí la carpeta', 'Doble clic en EstudioEdicion.zip y guardá la carpeta donde la encuentres fácil (por ejemplo, en Documentos).'], ['Abrí Claude', 'En la aplicación de Claude, entrá a la pestaña <b>Code</b> y elegí la carpeta <b>EstudioEdicion</b>.'], ['Escribí: hola', 'Claude lee tu carpeta y sabe qué hacer.'], ['Decile que sí', 'Cuando te pregunte si confiás en el servidor <b>"estudio"</b>, aceptá.'], ['Esperá unos minutos', 'Instala todo solo. Cuando termine, ya podés editar tu primer video.']].map((s, i) => `<div class="lista-item" style="margin-bottom:10px;align-items:flex-start"><div class="ico" style="background:linear-gradient(180deg,#D9C8FF,#B18CFF);color:#120b22;font-weight:800">${i + 1}</div><div><b style="font-weight:600">${s[0]}</b><div class="muted" style="font-size:13.5px;margin-top:2px">${s[1]}</div></div></div>`).join('')}
     <div class="fila" style="margin-top:16px;flex-wrap:wrap">${cursoEst ? `<button class="btn oro chico" data-go="curso/${cursoEst.id}">Ver la Clase 1</button>` : ''}<button class="btn linea chico" data-kit="1">Descargar mi carpeta de nuevo</button><button class="btn linea chico" data-paso="usar" style="margin-left:auto">Ya lo instalé · Cómo se usa →</button></div>`;
   if (pasoEstudio === 'formatos') c = `<h2>Formatos</h2><p class="muted" style="margin:6px 0 18px">Cada formato tiene su frase. Copiala y pegala en Claude Code.</p>
     <div class="grid g3">${FORMATOS.map(f => `<div class="card" style="padding:18px"><h3 style="font-size:19px">${f[0]}</h3><p class="muted" style="font-size:12.5px;margin:6px 0 12px">${f[1]}</p><button class="btn linea chico" onclick="__copiar('${f[2]}')">Copiar pedido</button></div>`).join('')}</div>`;
@@ -898,6 +917,10 @@ function vEstudio() {
 
 /* ---------------- ANUNCIOS ---------------- */
 // El panel vive aparte (servicio sinapsis-panel en el VPS, contraseña propia). Acá solo se presenta y se abre.
+function vLanding() {
+  if (!(esAdmin() && !VER) || !window.__LANDING) return paginaBloqueada('landing', 'Una landing que nadie más tiene, escrita con tu Claude.', ['Formatos de impacto: partículas 3D, holograma, escritorio, aurora y más.', 'Tu Claude escribe los textos con tu información, sin inventar nada.', 'Cambiás formato, colores y textos con un clic o pidiéndolo por chat.', 'La publicás en tu propio dominio.'], true);
+  return window.__LANDING.vista();
+}
 function vAnuncios() {
   const items = ['Botón Anunciar: tus videos editados entran a la campaña en pausa, listos para prender.', 'Los números de cada campaña, juzgados con tus propias reglas.', 'Propuestas para aprobar: pausar lo que no rinde, subir lo que vende. Nada mueve plata sin tu sí.', 'Registro de todo lo que hizo el piloto y lo que aprendió de cada pieza.'];
   if (!(esAdmin() && !VER)) return paginaBloqueada('anuncios', 'Tus anuncios se cargan y se cuidan solos.', items, tieneHerr('anuncios'));
@@ -1072,7 +1095,7 @@ function seccionOferta(o) {
   const sinBen = !o.beneficios.length;
   return `<div class="grid g12" style="align-items:start">
     <div class="card ${o.destacada ? 'oro' : ''}" style="padding:34px;position:relative;overflow:hidden">
-      <div style="position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(217,164,65,.18),transparent 70%)"></div>
+      <div style="position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(177,140,255,.18),transparent 70%)"></div>
       ${o.badge || o.destacada ? `<span class="tag oro">${o.badge || 'La más completa'}</span>` : ''}
       <div class="eyebrow" style="margin-top:12px">${o.bloque} · ${o.eye}</div>
       <h1 style="margin:10px 0">${(o.titulo || o.n.replace(/(\S+)$/, '<em>$1</em>'))}</h1>
@@ -1389,7 +1412,7 @@ function render() {
   if (!P().onboarding) return vistaOnboarding();
   if (!D.cargado) return arrancar();
   const [base, a1, a2] = ruta.split('/');
-  const V = { inicio: vInicio, carta: vCarta, biblioteca: vBiblioteca, curso: () => vCurso(a1, a2), estudio: vEstudio, orbita: vOrbita, anuncios: vAnuncios, mentoria: vMentoria, growth: vGrowth, camino: vCamino, insignias: vInsignias, perfil: vPerfil, ajustes: vAjustes, admin: () => vAdmin(a1), ...vistasMarca(a1) }[base] || vInicio;
+  const V = { inicio: vInicio, carta: vCarta, biblioteca: vBiblioteca, curso: () => vCurso(a1, a2), estudio: vEstudio, landing: vLanding, orbita: vOrbita, anuncios: vAnuncios, mentoria: vMentoria, growth: vGrowth, camino: vCamino, insignias: vInsignias, perfil: vPerfil, ajustes: vAjustes, admin: () => vAdmin(a1), ...vistasMarca(a1) }[base] || vInicio;
   let html; try { html = V(); } catch (e) { console.error(e); html = `<div class="card">Error: ${esc(e.message)}</div>`; }
   shell(html);
   window.scrollTo(0, 0);
@@ -1434,6 +1457,8 @@ function render() {
   if (base === 'orbita') { const oc = $('#orb-conectar'); if (oc) oc.onclick = orbConectar; if (esAdmin() && !VER) orbResultadoFb(); const ok = $('#orb-comprobar'); if (ok) ok.onclick = orbComprobar; }
   if (base === 'orbita' && esAdmin() && !VER) cargarOrbita().catch(e => { const r = $('#orb-root'); if (r) r.innerHTML = '<div class="card">No pude leer Órbita: ' + esc(e.message) + '</div>'; });
   if (window.__MARCA && window.__MARCA.vistas[base] && tieneHerr('marca')) window.__MARCA.enlazar(base, a1);
+  if (base === 'landing' && esAdmin() && !VER && window.__LANDING) window.__LANDING.enlazar();
+  if (base === 'inicio') animarInicio();
   if (base === 'inicio') { clearInterval(window.__cd); window.__cd = setInterval(() => { const el = $('#cuenta-directo'); if (el) el.textContent = cuentaAtras(proximoDirecto()); }, 30000); }
 }
 addEventListener('hashchange', render);

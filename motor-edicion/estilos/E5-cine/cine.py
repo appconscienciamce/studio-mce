@@ -88,11 +88,17 @@ vf = (f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},cro
       f"[c1]scale={W}:{BH},boxblur=24:2,eq=brightness=-0.12[fondo];[c2]scale=-2:{BH}[fr];"
       f"[fondo][fr]overlay=(W-w)/2:0,setsar=1,fps=30[cam]")
 ult = "cam"
-for k, (de, a, img) in enumerate(BROLL):
+for k, item in enumerate(BROLL):   # [de, a, imagen_o_mp4, (opcional) segundo de arranque del mp4] (mp4: 2026-12-10)
+    de, a, img = float(item[0]), float(item[1]), item[2]; ss = float(item[3]) if len(item) > 3 and item[3] else 0.0
     d = a - de; n = int(d * 30) + 2
-    ins += ["-loop", "1", "-framerate", "30", "-t", f"{d + 0.3:.2f}", "-i", img]
-    vf += (f";[{k + 1}:v]scale={int(W * 1.1)}:{int(BH * 1.1)}:force_original_aspect_ratio=increase,crop={int(W * 1.1)}:{int(BH * 1.1)},"
-           f"zoompan=z='1+0.0012*on':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={n}:s={W}x{BH}:fps=30,format=yuva420p,"
+    if str(img).lower().endswith(".mp4"):   # video propio: recortado a la ventana, sin audio, sin zoom
+        ins += (["-ss", f"{ss:.2f}"] if ss else []) + ["-stream_loop", "-1", "-t", f"{d + 0.3:.2f}", "-i", img]
+        mov = f"scale={W}:{BH}:force_original_aspect_ratio=increase,crop={W}:{BH},fps=30,format=yuva420p,"
+    else:
+        ins += ["-loop", "1", "-framerate", "30", "-t", f"{d + 0.3:.2f}", "-i", img]
+        mov = (f"scale={int(W * 1.1)}:{int(BH * 1.1)}:force_original_aspect_ratio=increase,crop={int(W * 1.1)}:{int(BH * 1.1)},"
+               f"zoompan=z='1+0.0012*on':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={n}:s={W}x{BH}:fps=30,format=yuva420p,")
+    vf += (f";[{k + 1}:v]{mov}"
            f"fade=t=in:st=0:d=0.18:alpha=1,fade=t=out:st={max(0, d - 0.18):.2f}:d=0.18:alpha=1,setpts=PTS-STARTPTS+{de:.2f}/TB[b{k}];"
            f"[{ult}][b{k}]overlay=0:0:eof_action=pass[o{k}]")
     ult = f"o{k}"
@@ -105,6 +111,6 @@ if CIERRE:
            f"[v][c]concat=n=2:v=1:a=0[vv];[0:a]apad=pad_dur={CSEG}[a]")
     mapv = "[vv]"
 cmd = ["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", vf, "-map", mapv, "-map", "[a]" if CIERRE else "0:a",
-       "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", OUT]
+       "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", OUT]
 subprocess.run(cmd, check=True)
 print("ok", OUT, f"{len(grupos)} subtitulos")

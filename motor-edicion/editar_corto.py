@@ -19,8 +19,12 @@ def sh(*a):
     return r
 
 # ---------- 1. tramos a conservar ----------
-out = sh("ffmpeg", "-hide_banner", "-i", "crudo.mp4", "-af", "highpass=f=100,silencedetect=n=-36dB:d=0.28", "-f", "null", "-").stderr
-sil = [(float(a), float(b)) for a, b in re.findall(r"silence_start: ([\d.]+).*?silence_end: ([\d.]+)", out, re.S)]
+# "sin_silencios": true -> el video ya viene cortado (lo corto el editor o la persona): no se le saca nada mas
+if plan.get("sin_silencios"):
+    sil = []
+else:
+    out = sh("ffmpeg", "-hide_banner", "-i", "crudo.mp4", "-af", "highpass=f=100,silencedetect=n=-36dB:d=0.28", "-f", "null", "-").stderr
+    sil = [(float(a), float(b)) for a, b in re.findall(r"silence_start: ([\d.]+).*?silence_end: ([\d.]+)", out, re.S)]
 PAD = 0.07
 quitar = [(a + PAD, b - PAD) for a, b in sil] + [tuple(c) for c in plan.get("cortes", [])]
 quitar.sort()
@@ -51,7 +55,7 @@ DUR = sum(b - a for a, b in keep)
 # zoom alternado: cambia solo si el tramo dura > 1.1 s (evita saltos nerviosos)
 zooms, z = [], 1.0
 for i, (a, b) in enumerate(keep):
-    if i and (b - a) > 1.1: z = 1.16 if z == 1.0 else 1.0
+    if i and (b - a) > 1.1 and plan.get("zoom", True): z = 1.16 if z == 1.0 else 1.0   # "zoom": false -> sin zoom (Alex 12-10: tapaba la cara con los subs)
     zooms.append(z)
 
 # ---------- 2. pasada 1: corte + zoom + audio limpio ----------
@@ -233,6 +237,6 @@ for s, (nombre, t, vol) in enumerate(sfx_in):
 fc.append("".join(mix) + f"amix=inputs={len(mix)}:normalize=0:duration=first,alimiter=limit=0.95[aout]")
 nombre = plan.get("salida", "final_9x16.mp4")
 sh("ffmpeg", "-y", "-v", "error", *ins, "-filter_complex", "".join(fc), "-map", "[vout]", "-map", "[aout]", "-t", f"{DUR:.2f}",
-   "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", nombre)
+   "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", nombre)
 json.dump({"tramos": keep, "dur": DUR}, open("_tramos.json", "w"))
 print(f"listo {nombre}: {DUR:.1f}s, total {time.time()-T0:.0f}s")

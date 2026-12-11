@@ -209,6 +209,18 @@ h4.paso{font-size:12px;margin:34px 0 14px}
 
 @media(max-width:800px){#app{grid-template-columns:1fr}aside{display:none}main{padding:24px}.res{grid-template-columns:1fr}h2{font-size:34px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* (12-11) tarjetas de elección del editor: ¿ya tiene cortes? · transcripción (CapCut) · música. Sin dorado: es una elección, no la acción principal */
+.cortes{margin-top:18px}.cortes .preg{font-family:var(--font-display);font-size:17px;margin:0 0 10px;color:var(--text)}
+.cortes .ops{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.cortes .ops{grid-template-columns:1fr}}
+.cortes .ops.tres{grid-template-columns:1fr 1fr 1fr}@media(max-width:820px){.cortes .ops.tres{grid-template-columns:1fr}}
+.cortes .op{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;cursor:pointer;background:var(--os);box-shadow:var(--lit);transition:border-color .2s var(--ease),background .2s var(--ease)}
+.cortes .op:hover{border-color:var(--line-strong)}.cortes .op.on{border-color:var(--text);background:var(--os-2);box-shadow:0 0 0 1px var(--text),var(--lit)}
+.cortes .op b{display:block;font-size:14.5px;margin-bottom:4px;color:var(--text)}.cortes .op small{color:var(--text-3);font-size:12.5px;display:block}
+.cortes .op b .icc{display:inline-flex;vertical-align:-5px;margin-right:8px}.cortes .op b .icc svg{width:22px;height:22px}
+.cortes .op.off{opacity:.45;cursor:not-allowed}.cortes .op.off:hover{border-color:var(--line)}
+.cortes .ccnota{display:block;margin-top:8px;color:var(--dim);font-size:12.5px;font-family:var(--font-mono)}
+#filaMusica select{background:var(--os-2);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-sm);padding:4px 8px}
 </style>
 </head>
 <body>
@@ -241,7 +253,7 @@ h4.paso{font-size:12px;margin:34px 0 14px}
       <div class="banda" id="bandaLic"></div>
       <span class="eyeb">Nuevo video</span>
       <h2>Grabá. Subí. <em>Listo.</em></h2>
-      <p class="sub">Subí tu video tal cual lo grabaste, con retomas y silencios. Nosotros lo cortamos, le ponemos subtítulos y el formato que elijas.</p>
+      <p class="sub">Subí tu video tal cual lo grabaste o ya cortado, como prefieras. Si viene crudo lo cortamos nosotros; en los dos casos le ponemos subtítulos, imágenes y el estilo que elijas.</p>
 
       <h4 class="paso">01 · Tu video</h4>
       <div class="drop" id="drop">
@@ -251,12 +263,57 @@ h4.paso{font-size:12px;margin:34px 0 14px}
       </div>
       <input type="file" id="archivo" accept="video/*" hidden>
 
+      <div class="cortes">
+        <p class="preg">¿Tu video ya tiene los cortes hechos?</p>
+        <div class="ops">
+          <div class="op on" data-sc="0" onclick="elegirCortes(0)">
+            <b>No, está tal cual lo grabé</b>
+            <small>Le sacamos las retomas, los errores y los silencios, y después le ponemos el estilo.</small>
+          </div>
+          <div class="op" data-sc="1" onclick="elegirCortes(1)">
+            <b>Sí, ya está cortado</b>
+            <small>Lo dejamos entero, sin tocar un segundo. Solo le ponemos el estilo, subtítulos e imágenes.</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- (Alex 2026-12-11) modos de transcripcion, a la vista y con el icono de CapCut -->
+      <div class="cortes trans" id="bloqueTrans">
+        <p class="preg">¿Cómo transcribimos tu video?</p>
+        <div class="ops tres">
+          <div class="op cc" data-tr="rapida" onclick="elegirTrans('rapida')">
+            <b><span class="icc"><svg viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="6" fill="#fff"/><path d="M6 7.5 18 16.5M6 16.5 18 7.5" stroke="#000" stroke-width="2.4" stroke-linecap="round"/><path d="M6 7.5v9M18 7.5v9" stroke="#000" stroke-width="2.4" stroke-linecap="round"/></svg></span>Rápida · CapCut</b>
+            <small>CapCut transcribe en ~1 minuto. Mientras trabaja, no toques el mouse ni el teclado.</small>
+          </div>
+          <div class="op cc" data-tr="calidad" onclick="elegirTrans('calidad')">
+            <b><span class="icc"><svg viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="6" fill="#fff"/><path d="M6 7.5 18 16.5M6 16.5 18 7.5" stroke="#000" stroke-width="2.4" stroke-linecap="round"/><path d="M6 7.5v9M18 7.5v9" stroke="#000" stroke-width="2.4" stroke-linecap="round"/></svg></span>Máxima calidad</b>
+            <small>WhisperX + CapCut, y la IA elige la palabra correcta donde no coinciden. Tarda más.</small>
+          </div>
+          <div class="op" data-tr="whisperx" onclick="elegirTrans('whisperx')">
+            <b>Normal</b>
+            <small>Como siempre, sin CapCut. Funciona en cualquier compu.</small>
+          </div>
+        </div>
+        <small class="ccnota" id="ccNota" style="display:none">Las opciones con CapCut funcionan en la versión instalada en tu compu, con CapCut instalado.</small>
+      </div>
+
       <h4 class="paso">02 · El estilo</h4>
       <div id="formatos"></div>
       <div class="extra" id="extra"></div>
 
-      <label class="chk"><input type="checkbox" id="chkRev" checked> Quiero revisar el corte antes de que aplique el formato <small style="color:var(--tenue)">(recomendado)</small></label>
+      <label class="chk" id="filaRev"><input type="checkbox" id="chkRev" checked> Quiero revisar el corte antes de que aplique el formato <small style="color:var(--tenue)">(recomendado)</small></label>
+      <input type="checkbox" id="chkSinCorte" hidden>
       <label class="chk"><input type="checkbox" id="chkAudio" checked> Mejorar el audio con IA <small style="color:var(--tenue)">(saca el ruido de fondo sin cambiar tu voz)</small></label>
+      <!-- (Alex 2026-12-11) música de fondo: SOLO la que elige la persona. El editor nunca pone música por su cuenta. -->
+      <label class="chk"><input type="checkbox" id="chkMusica"> Agregar mi música de fondo <small style="color:var(--tenue)">(baja sola cuando hablás)</small></label>
+      <div id="filaMusica" style="display:none;margin:4px 0 6px 26px">
+        <input type="file" id="fMusica" accept=".mp3,.m4a,.wav,.aac,.ogg,.flac,audio/*" style="font-size:13px;color:var(--tenue)">
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px;color:var(--tenue)">Volumen:
+          <select id="volMusica" style="background:transparent;color:inherit;border:1px solid var(--borde,#444);border-radius:8px;padding:4px 8px">
+            <option value="suave">Suave</option><option value="media" selected>Media</option><option value="fuerte">Fuerte</option>
+          </select></div>
+        <small style="display:block;margin-top:6px;color:var(--tenue)">Subí tu canción en mp3, m4a o wav. Pronto vas a poder traerla directo desde un link de YouTube o Instagram.</small>
+      </div>
       <div class="acc">
         <button class="btn oro" id="btnEditar" disabled>Editar mi video</button>
         <small id="nota">Primero elegí tu video.</small>
@@ -381,9 +438,21 @@ function elegir(f){
 }
 
 // subir
-$('#btnEditar').onclick=()=>{
+$('#chkMusica').onchange=e=>{$('#filaMusica').style.display=e.target.checked?'':'none'};
+$('#btnEditar').onclick=async()=>{
   if(!st.file)return;
-  const q=new URLSearchParams({formato:st.formato,nombre:st.file.name,titulo:($('#fTit')||{}).value||'',cta:($('#fCta')||{}).value||'',revisar:$('#chkRev').checked?'1':'0',audio:$('#chkAudio').checked?'1':'0'});
+  // (Alex 2026-12-11) música de fondo elegida por la persona: se sube primero y el video la usa
+  let mus=null;
+  if($('#chkMusica').checked){
+    const fm=$('#fMusica').files[0];
+    if(!fm){$('#nota').textContent='Elegí tu canción o destildá «Agregar mi música de fondo».';return}
+    $('#btnEditar').disabled=true;$('#nota').textContent='Subiendo tu música…';
+    try{const r=await fetch('/api/musica/subir?'+new URLSearchParams({nombre:fm.name}),{method:'POST',headers:{'Authorization':'Bearer '+LL},body:fm});
+      const j=await r.json(); if(!r.ok){$('#btnEditar').disabled=false;$('#nota').textContent=j.error||'No se pudo subir la música.';return} mus=j.id;
+    }catch(e){$('#btnEditar').disabled=false;$('#nota').textContent='Se cortó la conexión al subir la música. Probá de nuevo.';return}
+  }
+  const q=new URLSearchParams({formato:st.formato,nombre:st.file.name,titulo:($('#fTit')||{}).value||'',cta:($('#fCta')||{}).value||'',revisar:$('#chkRev').checked?'1':'0',sin_corte:$('#chkSinCorte').checked?'1':'0',audio:$('#chkAudio').checked?'1':'0',transcripcion:st.trans||'whisperx'});
+  if(mus){q.set('musica',mus);q.set('vol_musica',$('#volMusica').value)}
   const x=new XMLHttpRequest(); x.open('POST','/api/subir?'+q); x.setRequestHeader('Authorization','Bearer '+LL);
   $('#barra').style.display='block'; $('#btnEditar').disabled=true;
   x.upload.onprogress=e=>{if(e.lengthComputable){const p=e.loaded/e.total*100;$('#barra i').style.width=p+'%';$('#nota').textContent='Subiendo… '+p.toFixed(0)+'%'}};
@@ -403,7 +472,7 @@ async function cargar(){
   const r=await fetch('/api/trabajos',{headers:H()}); if(r.status===401){localStorage.removeItem('tec_llave');location.reload();return}
   LISTA=await r.json(); pintarLista();
   const a=st.actual&&LISTA.find(x=>x.id===st.actual);
-  if(a&&a.estado!==st.mostrado&&['trabajando','en cola'].includes(st.mostrado))abrir(st.actual);
+  if(a&&a.estado!==st.mostrado&&['trabajando','en cola','error'].includes(st.mostrado))abrir(st.actual);
 }
 function pintarLista(){
   $('#lista').innerHTML=LISTA.length?LISTA.map(t=>`<div class="item ${st.actual===t.id?'act':''}" data-id="${t.id}"><i class="pt ${t.estado.replace(' ','')}"></i><div style="min-width:0"><span>${esc(t.nombre)}</span><small>${t.formato_nombre} · ${etiqueta(t)}</small></div></div>`).join(''):'<div class="vacio">Todavía no editaste ninguno.</div>';
@@ -476,7 +545,7 @@ async function abrir(id){
   }
   $('#tEyeb').textContent=t.estado==='en cola'?'En espera':'Editando · '+t.formato_nombre;
   $('#tSub').textContent=t.estado==='en cola'?(t.posicion>1?`Hay ${t.posicion-1} video(s) antes que el tuyo. Arranca solo.`:'Arranca en un momento.'):'Podés cerrar la app: el video se sigue editando y lo encontrás acá.';
-  $('#tCuerpo').innerHTML='<div class="pasos">'+t.pasos.map((p,k)=>`<div class="ps ${k<t.paso||t.estado==='listo'?'ok':k===t.paso&&t.estado==='trabajando'?'va':''}"><i>${k<t.paso?'✓':''}</i>${p}</div>`).join('')+'</div><button class="btn chico" id="btnCancelar">Cancelar este video</button>';
+  $('#tCuerpo').innerHTML=(t.aviso?`<div class="aviso" style="margin-bottom:16px">⚠ ${esc(t.aviso)}</div>`:'')+'<div class="pasos">'+t.pasos.map((p,k)=>`<div class="ps ${k<t.paso||t.estado==='listo'?'ok':k===t.paso&&t.estado==='trabajando'?'va':''}"><i>${k<t.paso?'✓':''}</i>${p}</div>`).join('')+'</div><button class="btn chico" id="btnCancelar">Cancelar este video</button>';
   $('#btnCancelar').onclick=()=>cancelar(id);
   st.timer=setTimeout(()=>abrir(id),4000);
 }
@@ -489,6 +558,29 @@ async function cancelar(id){
 setInterval(()=>{if(LL&&$('#app').style.display==='grid')cargar()},15000);
 
 if(LL) entrar(LL).catch(()=>{localStorage.removeItem('tec_llave')});
+// (Alex 2026-12-11) transcripcion: CapCut solo en la version instalada con CapCut (ajustes.js llama a habilitarCapcut)
+window.ccOK=false;
+function elegirTrans(v){
+  if(v!=='whisperx'&&!window.ccOK)return;
+  st.trans=v; document.querySelectorAll('.cortes .op[data-tr]').forEach(o=>o.classList.toggle('on',o.dataset.tr===v));
+}
+function habilitarCapcut(ok){
+  window.ccOK=!!ok;
+  document.querySelectorAll('.cortes .op.cc').forEach(o=>o.classList.toggle('off',!ok));
+  $('#ccNota').style.display=ok?'none':'block';
+  elegirTrans(ok?'calidad':'whisperx');
+}
+habilitarCapcut(false);
+function elegirCortes(v){
+  document.querySelectorAll('.cortes .op[data-sc]').forEach(o=>o.classList.toggle('on',o.dataset.sc==String(v)));
+  $('#chkSinCorte').checked=!!v;
+  $('#filaRev').style.display=v?'none':'';     // si ya viene cortado no hay corte para revisar
+  if(v)$('#chkRev').checked=false; else $('#chkRev').checked=true;
+}
 </script>
+<script src="/extras.js?v=20261202car"></script>
+<script src="/carruseles.js?v=20261202hist"></script>
+<script src="/recursos.js?v=20261210"></script>
+<script src="/ajustes.js?v=20261211c"></script>
 </body>
 </html>
