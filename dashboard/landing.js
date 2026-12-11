@@ -204,7 +204,7 @@ function setRuta(obj, ruta, v) {
 }
 function nuevaLanding() {
   const ej = JSON.parse(JSON.stringify(F().ejemplo)); ej.__ejemplo = true;
-  L.actual = { formato: 'particulas', datos: ej, brief: {} }; L.chat = []; L.tab = 'ia'; L.paso = 'brief'; S().render();
+  L.actual = { formato: 'holograma', datos: ej, brief: {} }; L.chat = []; L.tab = 'ia'; L.paso = 'brief'; S().render();
 }
 async function correrIA(texto, esCambio) {
   if (L.ocupado) return; L.ocupado = true;

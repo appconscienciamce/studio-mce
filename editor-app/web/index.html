@@ -515,21 +515,5 @@ function elegirCortes(v){
 <script src="/carruseles.js?v=20261202hist"></script>
 <script src="/recursos.js?v=20261210"></script>
 <script src="/ajustes.js?v=20261211c"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
-/* partículas: el cerebro en la entrada (a la izquierda del formulario); adentro, una figura por vista, tenue a la derecha */
-window.C3D = (mundo, FK) => {
-  const m = innerWidth < 1000, ent = document.getElementById('entrar');
-  if (ent && ent.offsetParent !== null && getComputedStyle(ent).display !== 'none') {
-    if (m) { const p = mundo(innerWidth * .5, innerHeight * .1); return { f: 0, o: { x: p.x, y: p.y, k: .42, o: .5 } }; }
-    const p = mundo(innerWidth * .32, innerHeight * .5); return { f: 0, o: { x: p.x, y: p.y, k: 1.05, o: 1 } };
-  }
-  const v = (document.querySelector('.vista.on') || {}).id, tipo = document.querySelector('#vCarr.on') && (document.querySelector('[data-tipo].on') || {}).dataset;
-  const f = { vNuevo: 2, vTrabajo: 2, vBib: 7, vMarca: 4, vCarr: tipo && tipo.tipo === 'historias' ? 3 : 5 }[v] ?? 2;
-  const p = mundo(innerWidth * (m ? .5 : .84), innerHeight * (m ? .14 : .52));
-  return { f, o: { x: p.x, y: p.y, k: (m ? .45 : .9) * FK[f], o: m ? .14 : v === 'vCarr' ? .2 : .3 } };
-};
-</script>
-<script src="particulas.js?v=20261203"></script>
 </body>
 </html>
