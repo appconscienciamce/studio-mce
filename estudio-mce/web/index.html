@@ -310,6 +310,11 @@ h4.paso{font-size:12px;margin:34px 0 14px}
         <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-bottom:8px">
           <label class="chk" style="margin:0"><input type="radio" name="musOrigen" value="archivo" checked> Subir un archivo</label>
           <label class="chk" style="margin:0"><input type="radio" name="musOrigen" value="link"> Traer desde un link</label>
+          <label class="chk" style="margin:0"><input type="radio" name="musOrigen" value="lista"> De Mi música</label>
+        </div>
+        <div id="musLista" style="display:none">
+          <select id="selMusica" style="width:100%;background:transparent;color:inherit;border:1px solid var(--borde,#444);border-radius:8px;padding:7px 10px"></select>
+          <small style="display:block;margin-top:6px;color:var(--tenue)">Las canciones que guardaste en <b>Mi música</b> (menú de la izquierda).</small>
         </div>
         <input type="file" id="fMusica" accept=".mp3,.m4a,.wav,.aac,.ogg,.flac,audio/*" style="font-size:13px;color:var(--tenue)">
         <div id="musLink" style="display:none">
@@ -453,8 +458,9 @@ $('#chkMusica').onchange=e=>{$('#filaMusica').style.display=e.target.checked?'':
 // (Alex 2026-12-11) música desde un link: el editor baja solo el audio (misma base que la app de descargas)
 let musLink=null;
 const musOrigen=()=>(document.querySelector('input[name=musOrigen]:checked')||{}).value||'archivo';
-document.querySelectorAll('input[name=musOrigen]').forEach(r=>r.onchange=()=>{const l=musOrigen()==='link';
-  $('#fMusica').style.display=l?'none':'';$('#musLink').style.display=l?'':'none'});
+function verOrigenMusica(){const o=musOrigen();
+  $('#fMusica').style.display=o==='archivo'?'':'none';$('#musLink').style.display=o==='link'?'':'none';$('#musLista').style.display=o==='lista'?'':'none';if(o==='lista'&&window.recargarMusica)window.recargarMusica()}
+document.querySelectorAll('input[name=musOrigen]').forEach(r=>r.onchange=verOrigenMusica);
 $('#urlMusica').oninput=()=>{musLink=null;$('#estMusica').textContent='Bajamos solo el audio en mp3 (hasta 20 minutos).'};
 $('#btnTraerMus').onclick=async()=>{
   const url=$('#urlMusica').value.trim(), est=$('#estMusica'), b=$('#btnTraerMus');
@@ -462,7 +468,7 @@ $('#btnTraerMus').onclick=async()=>{
   b.disabled=true;musLink=null;est.textContent='Bajando la música… puede tardar un minuto.';
   try{const r=await fetch('/api/musica/link',{method:'POST',headers:{'Authorization':'Bearer '+LL,'Content-Type':'application/json'},body:JSON.stringify({url})});
     const j=await r.json(); if(!r.ok){est.textContent=j.error||'No pude bajar la música de ese link.'}
-    else{musLink=j.id;est.textContent='✓ Lista: '+j.nombre}
+    else{musLink=j.id;est.textContent='✓ Lista: '+j.nombre+' (también quedó en Mi música)';window.recargarMusica&&window.recargarMusica()}
   }catch(e){est.textContent='Se cortó la conexión. Probá de nuevo.'}
   b.disabled=false;
 };
@@ -470,7 +476,10 @@ $('#btnEditar').onclick=async()=>{
   if(!st.file)return;
   // (Alex 2026-12-11) música de fondo elegida por la persona: se sube primero y el video la usa
   let mus=null;
-  if($('#chkMusica').checked&&musOrigen()==='link'){
+  if($('#chkMusica').checked&&musOrigen()==='lista'){
+    if(!$('#selMusica').value){$('#nota').textContent='Todavía no tenés canciones en Mi música: subí una o traela desde un link.';return}
+    mus=$('#selMusica').value;
+  }else if($('#chkMusica').checked&&musOrigen()==='link'){
     if(!musLink){$('#nota').textContent='Pegá el link de tu música y tocá «Traer», o destildá «Agregar mi música de fondo».';return}
     mus=musLink;
   }else if($('#chkMusica').checked){
@@ -611,6 +620,7 @@ function elegirCortes(v){
 <script src="/extras.js?v=20261202car"></script>
 <script src="/carruseles.js?v=20261202hist"></script>
 <script src="/recursos.js?v=20261210"></script>
+<script src="/musica.js?v=20261211b"></script>
 <script src="/ajustes.js?v=20261211c"></script>
 </body>
 </html>

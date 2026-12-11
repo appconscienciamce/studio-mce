@@ -933,6 +933,44 @@ async def musica_subir(req):
     return JSONResponse({"ok": True, "id": mid, "nombre": nombre})
 
 
+TIPO_MUSICA = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".aac": "audio/aac", ".ogg": "audio/ogg", ".flac": "audio/flac"}
+
+
+async def musica_lista(req):
+    """(Alex 2026-12-11) sección «Mi música»: las canciones que la persona subió o trajo desde un link."""
+    k, v = exigir(req)
+    if not v:
+        return JSONResponse({"error": "llave"}, 401)
+    carpeta = MUSICA / huella(k); items = []
+    if carpeta.is_dir():
+        for p in carpeta.iterdir():
+            if p.suffix.lower() in EXT_MUSICA and re.fullmatch(r"[a-f0-9]{12}", p.stem):
+                n = carpeta / (p.stem + ".nombre")
+                items.append({"id": p.stem, "nombre": n.read_text(encoding="utf-8") if n.exists() else p.name,
+                              "mb": round(p.stat().st_size / 1024 ** 2, 1), "t": int(p.stat().st_mtime)})
+    return JSONResponse({"items": sorted(items, key=lambda x: -x["t"])})
+
+
+async def musica_archivo(req):
+    """la canción para escucharla en el reproductor; con ?k= porque la pide un <audio>"""
+    k, v = exigir(req)
+    p = pista_musica(huella(k), req.path_params["mid"]) if v else None
+    if not p:
+        return PlainTextResponse("no", 404)
+    return FileResponse(p, media_type=TIPO_MUSICA.get(p.suffix.lower(), "audio/mpeg"), headers={"Cache-Control": "private, max-age=86400"})
+
+
+async def musica_borrar(req):
+    k, v = exigir(req)
+    if not v:
+        return JSONResponse({"error": "llave"}, 401)
+    p = pista_musica(huella(k), req.path_params["mid"])
+    if not p:
+        return JSONResponse({"error": "No encontré esa canción."}, 404)
+    p.unlink(missing_ok=True); p.with_suffix(".nombre").unlink(missing_ok=True)
+    return JSONResponse({"ok": True})
+
+
 def _ytdlp():
     """yt-dlp para traer música desde un link: el módulo del mismo Python (editor instalado en la compu)
     o el que ya está en el servidor. Misma base que el Descargador MCE (carpeta descargador-yt del repo)."""
@@ -1123,6 +1161,9 @@ app = Starlette(routes=[
     Route("/api/recursos/subir", R(recursos_subir), methods=["POST"]),
     Route("/api/musica/subir", R(musica_subir), methods=["POST"]),
     Route("/api/musica/link", R(musica_link), methods=["POST"]),
+    Route("/api/musica", R(musica_lista)),
+    Route("/api/musica/{mid}/archivo", R(musica_archivo)),
+    Route("/api/musica/{mid}", R(musica_borrar), methods=["DELETE"]),
     Route("/api/recursos/{rid}", R(recurso_uno), methods=["POST"]),
     Route("/api/recursos/{rid}/archivo", R(recurso_archivo)),
     Route("/api/trabajos/{tid}/video", R(video)),
