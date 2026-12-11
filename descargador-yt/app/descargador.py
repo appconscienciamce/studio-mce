@@ -741,7 +741,7 @@ def main():
                 # Para que Windows muestre el ícono de la app en la barra de tareas (y no el de Python).
                 ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Descargador.YT")
                 icon = os.path.join(BASE_DIR, "icono.ico")
-            window = webview.create_window("Descargador YT", url, width=720, height=900, min_size=(520, 620),
+            window = webview.create_window("Descargador MCE", url, width=720, height=900, min_size=(520, 620),
                                            text_select=True)
             webview.start(icon=icon if icon and os.path.exists(icon) else None)
             return  # se cerró la ventana: termina la app
