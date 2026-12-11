@@ -15,6 +15,8 @@ D = sys.argv[1]
 MODELO = sys.argv[sys.argv.index("--modelo") + 1] if "--modelo" in sys.argv else os.environ.get("MODELO_ESCUCHA", "medium")
 HILOS = max(4, os.cpu_count() or 4)
 BEAM2 = int(os.environ.get("BEAM_ESCUCHA2", "1"))
+RAPIDA = "--rapida" in sys.argv                 # (Alex 2026-12-11) transcripcion de CapCut: sin 2da escucha (no se carga Whisper)
+SOLO_PALABRAS = "--solo-palabras" in sys.argv   # (Alex 2026-12-11) Maxima calidad: escribe palabras.json y sale (se combina con CapCut)
 RESPETAR_ = "--respetar" in sys.argv   # (2026-12-11) todos los núcleos: en la compu del cliente suele haber 8 o más
 _WX = None
 def modelo_wx():
@@ -50,6 +52,8 @@ else:
             nb = next((W[j]["a"] for j in range(i + 1, len(W)) if W[j]["a"] is not None), pa + 0.4)
             x["a"], x["b"], x["s"] = pa + 0.02, max(pa + 0.05, nb - 0.02), 0
     json.dump(W, open(pal_f, "w", encoding="utf-8"), ensure_ascii=False)
+if SOLO_PALABRAS:
+    sys.exit(0)
 
 # energía del audio (para cortar en el silencio)
 raw = subprocess.run(["ffmpeg", "-v", "error", "-i", CRUDO, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
@@ -211,12 +215,12 @@ for a, b, i in keep:
         fus[-1][1] = max(fus[-1][1], b)
     else: fus.append([a, b, i])
 # ---------- 4b. segunda escucha, tramo por tramo: tartamudeos / retomas que el transcriptor no escribió ----------
-fw = None if RESPETAR_ else modelo_wx().model   # el mismo modelo de la 1ra escucha (sin cargarlo otra vez)
+fw = None if (RESPETAR_ or RAPIDA) else modelo_wx().model   # el mismo modelo de la 1ra escucha (sin cargarlo otra vez)
 VAC = {"que", "de", "la", "el", "en", "a", "los", "las", "un", "una", "su", "lo", "es", "se", "con", "por", "mi", "tu"}
 ENFASIS = {"chau", "si", "no", "muy", "mucho", "mucha", "muchas", "muchos", "gracias", "dale", "bueno", "ya", "hola", "nunca", "siempre", "todo"}
 nuevos, log2 = [], []
 RESPETAR = "--respetar" in sys.argv   # (Blanca 2026-12-01) video que ya viene editado: no se corta nada
-for a, b, fi in ([] if RESPETAR else fus):
+for a, b, fi in ([] if (RESPETAR or RAPIDA) else fus):
     seg = A[int(a * 16000):int(b * 16000)]
     r2, _ = fw.transcribe(np.concatenate([np.zeros(4000, np.float32), seg]), language="es", word_timestamps=True,
                           condition_on_previous_text=False, vad_filter=False, beam_size=BEAM2)
@@ -251,7 +255,10 @@ for a, b, fi in ([] if RESPETAR else fus):
         if x0 - ini > 0.25: nuevos.append([ini, x0, fi, p_ini, c0])
         ini = x1; p_ini = c1
     nuevos.append([ini, b, fi, p_ini, p_fin])
-fus = [x for x in nuevos if x[1] - x[0] > 0.2]
+if RAPIDA:   # sin 2da escucha: los tramos de la 1ra quedan tal cual (voz = el tramo entero)
+    fus = [[a, b, fi, a, b] for a, b, fi in fus if b - a > 0.2]
+else:
+    fus = [x for x in nuevos if x[1] - x[0] > 0.2]
 if RESPETAR:
     fin = round(len(A) / 16000, 3)
     # la "voz" va de punta a punta: corte_bruto no recorta silencios ni la cola con musica (aviso de Alex 2026-12-11)

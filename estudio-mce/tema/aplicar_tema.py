@@ -44,6 +44,8 @@ HTML = [
     ('<button class="btn oro" id="btnOtro" disabled>', '<button class="btn blanco" id="btnOtro" disabled>', 1),
     ('Tu Editor Consciente queda en el Dock', 'Studio MCE queda en el Dock', 1),
     ('aparece Tu Editor Consciente en el Escritorio', 'aparece Studio MCE en el Escritorio', 1),
+    # (Alex 12-11) música desde un link: en MCE la app hermana es el Descargador MCE
+    ('Para guardar música en tu compu usá <b>Tu Descargador Consciente</b>.', 'Para guardar música en tu compu usá el <b>Descargador MCE</b>.', 1),
 ]
 
 SERVIDOR = [
@@ -54,6 +56,12 @@ SERVIDOR = [
     ("Listo: Tu Editor Consciente quedo en tu escritorio.", "Listo: Studio MCE quedo en tu escritorio.", 1),
     ("echo Instalando Tu Editor Consciente...", "echo Instalando Studio MCE...", 1),
     ('filename="instalar-tu-editor-consciente.cmd"', 'filename="instalar-studio-mce.cmd"', 1),
+    ('AVISO_DESCARGADOR = " Bajala con Tu Descargador Consciente y subila acá como archivo."',
+     'AVISO_DESCARGADOR = " Bajala con el Descargador MCE y subila acá como archivo."', 1),
+    ("o el que ya está en el servidor. Misma base que Tu Descargador Consciente (~/herramientas/descargador-sinapsis).",
+     "o el que ya está en el servidor. Misma base que el Descargador MCE (carpeta descargador-yt del repo).", 1),
+    ("en el editor online avisamos que use Tu Descargador; en el editor instalado en la compu anda directo.",
+     "en el editor online avisamos que use el Descargador MCE; en el editor instalado en la compu anda directo.", 1),
 ]
 
 
@@ -69,7 +77,7 @@ def aplicar(texto, reglas, nombre):
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
-    ign = shutil.ignore_patterns("__pycache__", "*.bak*", "_respaldos", "muestras", "trabajos", "*.pyc", ".env", "datos", "subir.sh")
+    ign = shutil.ignore_patterns("__pycache__", "*.bak*", "_respaldos", "muestras", "trabajos", "*.pyc", ".env", "datos", "subir.sh", "referencias")
     shutil.copytree(SRC, OUT, ignore=ign)
     web = OUT / "web"
 

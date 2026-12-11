@@ -83,15 +83,18 @@ if nuevo or a.deps:
     correr(*uv_cmd, "pip", "install", "--quiet", "--python", PY, *torch,
            *([] if MAC else ["--index-url", "https://download.pytorch.org/whl/cpu"]))
     libs = ["whisperx==3.8.6", "faster-whisper==1.2.1", "mediapipe==1.2.3", "opencv-python-headless", "numpy", "pillow",
-            "pillow-heif", "hf_xet", "starlette", "uvicorn", "python-multipart", "cryptography", "pyautogui"]
+            "pillow-heif", "hf_xet", "starlette", "uvicorn", "python-multipart", "cryptography", "pyautogui",
+            "yt-dlp"]   # música de fondo desde un link (YouTube, Instagram, TikTok)
     if WIN:
         libs.append("pywinauto")   # robot de CapCut (transcripción rápida)
     correr(*uv_cmd, "pip", "install", "--quiet", "--python", PY, *libs)
 else:
     print("   ya estaban (usá --deps para reinstalarlas)")
+    # instalaciones de antes del 12-11: suma el descargador de música sin reinstalar todo
+    correr(*uv_cmd, "pip", "install", "--quiet", "--python", PY, "yt-dlp")
 
 # 3. ffmpeg
-paso(3, "ffmpeg (el programa que arma los videos)")
+paso(3, "ffmpeg y deno (los programas que arman los videos y bajan la música)")
 BIN = R / "bin"; BIN.mkdir(exist_ok=True)
 if WIN:
     if not (BIN / "ffmpeg.exe").exists():
@@ -107,6 +110,24 @@ else:
     FF = shutil.which("ffmpeg")
     if not FF:
         sys.exit("Falta ffmpeg. En Mac: instalá Homebrew (https://brew.sh) y corré `brew install ffmpeg`. Después volvé a correr esto.")
+# deno: yt-dlp lo necesita para que YouTube entregue el audio (música desde un link). Misma versión y huellas
+# que usa el Descargador (descargador-yt/armar/bajar_componentes.sh).
+DENO = {"win": ("deno-x86_64-pc-windows-msvc.zip", "efdeb5d780faba02b4af2dddaaae6b360c188f97f0e43774df56e0240b7aeade"),
+        "arm64": ("deno-aarch64-apple-darwin.zip", "09a92f9c78ae8f6215631156dd5585f038aa81f9e20d185d6f8a7dcfe925e17f"),
+        "x86_64": ("deno-x86_64-apple-darwin.zip", "a9b39ef1fb1839eb3a5c37573f3967ce43be4ea0cc0592cacec7a924b2f9e6cb")}
+deno = BIN / ("deno.exe" if WIN else "deno")
+if not deno.exists() and not shutil.which("deno"):
+    import hashlib
+    nom, huella = DENO["win" if WIN else ("arm64" if platform.machine() == "arm64" else "x86_64")]
+    z = R / "_deno.zip"
+    bajar(f"https://github.com/denoland/deno/releases/download/v2.9.9/{nom}", z)
+    if hashlib.sha256(z.read_bytes()).hexdigest() != huella:
+        z.unlink(); sys.exit("deno bajó dañado (no coincide su huella). Volvé a correr el instalador.")
+    with zipfile.ZipFile(z) as zz:
+        deno.write_bytes(zz.read(deno.name))
+    z.unlink()
+    if not WIN:
+        deno.chmod(0o755)
 print("   listo")
 
 # 4. la app y el motor, desde el repo

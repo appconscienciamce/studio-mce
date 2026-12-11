@@ -307,12 +307,23 @@ h4.paso{font-size:12px;margin:34px 0 14px}
       <!-- (Alex 2026-12-11) música de fondo: SOLO la que elige la persona. El editor nunca pone música por su cuenta. -->
       <label class="chk"><input type="checkbox" id="chkMusica"> Agregar mi música de fondo <small style="color:var(--tenue)">(baja sola cuando hablás)</small></label>
       <div id="filaMusica" style="display:none;margin:4px 0 6px 26px">
+        <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-bottom:8px">
+          <label class="chk" style="margin:0"><input type="radio" name="musOrigen" value="archivo" checked> Subir un archivo</label>
+          <label class="chk" style="margin:0"><input type="radio" name="musOrigen" value="link"> Traer desde un link</label>
+        </div>
         <input type="file" id="fMusica" accept=".mp3,.m4a,.wav,.aac,.ogg,.flac,audio/*" style="font-size:13px;color:var(--tenue)">
+        <div id="musLink" style="display:none">
+          <div style="display:flex;gap:8px;align-items:center">
+            <input class="campo" id="urlMusica" type="url" placeholder="Pegá el link de YouTube, Instagram o TikTok" style="flex:1;margin:0">
+            <button class="btn" id="btnTraerMus" type="button">Traer</button>
+          </div>
+          <small id="estMusica" style="display:block;margin-top:6px;color:var(--tenue)">Bajamos solo el audio en mp3 (hasta 20 minutos).</small>
+        </div>
         <div style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px;color:var(--tenue)">Volumen:
           <select id="volMusica" style="background:transparent;color:inherit;border:1px solid var(--borde,#444);border-radius:8px;padding:4px 8px">
             <option value="suave">Suave</option><option value="media" selected>Media</option><option value="fuerte">Fuerte</option>
           </select></div>
-        <small style="display:block;margin-top:6px;color:var(--tenue)">Subí tu canción en mp3, m4a o wav. Pronto vas a poder traerla directo desde un link de YouTube o Instagram.</small>
+        <small style="display:block;margin-top:6px;color:var(--tenue)">Subí tu canción en mp3, m4a o wav, o traela desde un link. Para guardar música en tu compu usá el <b>Descargador MCE</b>.</small>
       </div>
       <div class="acc">
         <button class="btn oro" id="btnEditar" disabled>Editar mi video</button>
@@ -439,11 +450,30 @@ function elegir(f){
 
 // subir
 $('#chkMusica').onchange=e=>{$('#filaMusica').style.display=e.target.checked?'':'none'};
+// (Alex 2026-12-11) música desde un link: el editor baja solo el audio (misma base que la app de descargas)
+let musLink=null;
+const musOrigen=()=>(document.querySelector('input[name=musOrigen]:checked')||{}).value||'archivo';
+document.querySelectorAll('input[name=musOrigen]').forEach(r=>r.onchange=()=>{const l=musOrigen()==='link';
+  $('#fMusica').style.display=l?'none':'';$('#musLink').style.display=l?'':'none'});
+$('#urlMusica').oninput=()=>{musLink=null;$('#estMusica').textContent='Bajamos solo el audio en mp3 (hasta 20 minutos).'};
+$('#btnTraerMus').onclick=async()=>{
+  const url=$('#urlMusica').value.trim(), est=$('#estMusica'), b=$('#btnTraerMus');
+  if(!/^https?:\/\//.test(url)){est.textContent='Pegá un link completo (que empiece con https://).';return}
+  b.disabled=true;musLink=null;est.textContent='Bajando la música… puede tardar un minuto.';
+  try{const r=await fetch('/api/musica/link',{method:'POST',headers:{'Authorization':'Bearer '+LL,'Content-Type':'application/json'},body:JSON.stringify({url})});
+    const j=await r.json(); if(!r.ok){est.textContent=j.error||'No pude bajar la música de ese link.'}
+    else{musLink=j.id;est.textContent='✓ Lista: '+j.nombre}
+  }catch(e){est.textContent='Se cortó la conexión. Probá de nuevo.'}
+  b.disabled=false;
+};
 $('#btnEditar').onclick=async()=>{
   if(!st.file)return;
   // (Alex 2026-12-11) música de fondo elegida por la persona: se sube primero y el video la usa
   let mus=null;
-  if($('#chkMusica').checked){
+  if($('#chkMusica').checked&&musOrigen()==='link'){
+    if(!musLink){$('#nota').textContent='Pegá el link de tu música y tocá «Traer», o destildá «Agregar mi música de fondo».';return}
+    mus=musLink;
+  }else if($('#chkMusica').checked){
     const fm=$('#fMusica').files[0];
     if(!fm){$('#nota').textContent='Elegí tu canción o destildá «Agregar mi música de fondo».';return}
     $('#btnEditar').disabled=true;$('#nota').textContent='Subiendo tu música…';

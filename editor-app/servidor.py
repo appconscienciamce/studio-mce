@@ -909,7 +909,7 @@ async def recursos_lista(req):
 
 async def musica_subir(req):
     """(Alex 2026-12-11) la persona sube su música de fondo (mp3, m4a, wav...). Queda guardada para sus videos.
-    Más adelante entra acá también la música bajada desde un link (YouTube, Instagram) con la app de descargas."""
+    La música desde un link (YouTube, Instagram, TikTok) entra por musica_link."""
     k, v = exigir(req)
     if not v:
         return JSONResponse({"error": "llave"}, 401)
@@ -929,6 +929,74 @@ async def musica_subir(req):
     if n < 2000:
         dest.unlink(missing_ok=True)
         return JSONResponse({"error": "El archivo de música llegó vacío."}, 400)
+    (carpeta / (mid + ".nombre")).write_text(nombre, encoding="utf-8")
+    return JSONResponse({"ok": True, "id": mid, "nombre": nombre})
+
+
+def _ytdlp():
+    """yt-dlp para traer música desde un link: el módulo del mismo Python (editor instalado en la compu)
+    o el que ya está en el servidor. Misma base que Tu Descargador Consciente (~/herramientas/descargador-sinapsis)."""
+    try:
+        import yt_dlp  # noqa: F401
+        return [sys.executable, "-m", "yt_dlp"]
+    except ImportError:
+        pass
+    for c in (shutil.which("yt-dlp"), "/opt/yt-venv/bin/yt-dlp", "/opt/creativos/venv/bin/yt-dlp"):
+        if c and os.path.exists(c):
+            return [c]
+    return None
+
+
+AVISO_DESCARGADOR = " Bajala con Tu Descargador Consciente y subila acá como archivo."
+
+
+async def musica_link(req):
+    """(Alex 2026-12-11) música de fondo desde un link (YouTube, Instagram, TikTok...): baja solo el audio en mp3
+    y queda guardada igual que una subida. YouTube suele frenar las descargas que salen de un servidor:
+    en el editor online avisamos que use Tu Descargador; en el editor instalado en la compu anda directo."""
+    k, v = exigir(req)
+    if not v:
+        return JSONResponse({"error": "llave"}, 401)
+    try:
+        url = str((await req.json()).get("url", "")).strip()
+    except Exception:
+        url = ""
+    if not re.fullmatch(r"https?://\S{4,500}", url):
+        return JSONResponse({"error": "Pegá un link completo (que empiece con https://)."}, 400)
+    yd = _ytdlp()
+    if not yd:
+        return JSONResponse({"error": "Este editor todavía no puede bajar música desde links." + AVISO_DESCARGADOR}, 501)
+    h = huella(k); mid = secrets.token_hex(6); carpeta = MUSICA / h
+    tmp = carpeta / (mid + ".bajando"); tmp.mkdir(parents=True, exist_ok=True)
+    js = next((["--js-runtimes", rt] for rt in ("deno", "node") if shutil.which(rt)), [])
+    cmd = yd + [url, *js, "--no-playlist", "--no-warnings", "--encoding", "utf-8", "-x", "--audio-format", "mp3",
+                "--audio-quality", "2", "--max-filesize", "60M", "--match-filter", "duration<=1200",
+                "-o", str(tmp / "pista.%(ext)s"), "--print", "after_move:%(title)s"]
+    try:
+        p = await asyncio.to_thread(subprocess.run, cmd, capture_output=True, text=True, encoding="utf-8",
+                                    errors="replace", timeout=300, creationflags=0x08000000 if os.name == "nt" else 0)
+        salida = (p.stdout or "") + (p.stderr or "")
+    except subprocess.TimeoutExpired:
+        p, salida = None, "timeout"
+    mp3 = tmp / "pista.mp3"
+    if not (p and p.returncode == 0 and mp3.exists() and mp3.stat().st_size > 2000):
+        shutil.rmtree(tmp, ignore_errors=True)
+        if "not a bot" in salida or "Sign in to confirm" in salida:
+            msg = "YouTube no deja bajar esta canción desde el editor online." + AVISO_DESCARGADOR
+        elif "does not pass filter" in salida:
+            msg = "Esa canción dura más de 20 minutos. Elegí una más corta."
+        elif "larger than max-filesize" in salida or "File is larger" in salida:
+            msg = "Esa canción pesa más de 60 MB. Elegí una más corta."
+        elif salida == "timeout":
+            msg = "Tardó demasiado en bajar. Probá de nuevo o" + AVISO_DESCARGADOR.lower()
+        elif re.search(r"login|log in|private|cookies|rate-limit", salida, re.I):
+            msg = "Ese link pide iniciar sesión o es privado." + AVISO_DESCARGADOR
+        else:
+            msg = "No pude bajar la música de ese link." + AVISO_DESCARGADOR
+        return JSONResponse({"error": msg}, 400)
+    dest = carpeta / (mid + ".mp3"); mp3.replace(dest); shutil.rmtree(tmp, ignore_errors=True)
+    titulo = ((p.stdout or "").strip().splitlines() or ["musica"])[-1].strip()[:110] or "musica"
+    nombre = titulo + ".mp3"
     (carpeta / (mid + ".nombre")).write_text(nombre, encoding="utf-8")
     return JSONResponse({"ok": True, "id": mid, "nombre": nombre})
 
@@ -1054,6 +1122,7 @@ app = Starlette(routes=[
     Route("/api/recursos", R(recursos_lista)),
     Route("/api/recursos/subir", R(recursos_subir), methods=["POST"]),
     Route("/api/musica/subir", R(musica_subir), methods=["POST"]),
+    Route("/api/musica/link", R(musica_link), methods=["POST"]),
     Route("/api/recursos/{rid}", R(recurso_uno), methods=["POST"]),
     Route("/api/recursos/{rid}/archivo", R(recurso_archivo)),
     Route("/api/trabajos/{tid}/video", R(video)),
