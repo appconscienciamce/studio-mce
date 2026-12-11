@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Descargador YT</title>
+<style>
+:root{
+  --bg:#eceef3; --fg:#14161b; --muted:rgba(20,22,27,.55); --faint:rgba(20,22,27,.08);
+  --glass-top:rgba(255,255,255,.72); --glass-bot:rgba(255,255,255,.42);
+  --edge:rgba(255,255,255,.9); --edge-low:rgba(20,22,27,.06);
+  --inset:rgba(20,22,27,.05); --inset-edge:rgba(20,22,27,.07);
+  --shadow:0 24px 60px -28px rgba(30,40,70,.35), 0 2px 6px -2px rgba(30,40,70,.08);
+  --acc:#22b85a; --acc-2:#3ad97a; --acc-ink:#fff; --err:#e5484d;
+  --blob1:#7ee2a8; --blob2:#8fb4ff; --blob3:#d7b8ff;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0b0c10; --fg:#f2f3f5; --muted:rgba(242,243,245,.55); --faint:rgba(255,255,255,.07);
+  --glass-top:rgba(255,255,255,.10); --glass-bot:rgba(255,255,255,.04);
+  --edge:rgba(255,255,255,.22); --edge-low:rgba(255,255,255,.05);
+  --inset:rgba(0,0,0,.25); --inset-edge:rgba(255,255,255,.07);
+  --shadow:0 30px 70px -30px rgba(0,0,0,.8), 0 2px 8px -2px rgba(0,0,0,.4);
+  --acc:#2fcf6a; --acc-2:#5be892; --acc-ink:#04130a; --err:#ff6b6f;
+  --blob1:#1f8f55; --blob2:#2a4fa8; --blob3:#6a3aa8;
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--fg);font:14.5px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+
+/* Fondo: manchas de color difusas que se mueven muy lento, para que el vidrio tenga algo que refractar */
+.aura{position:fixed;inset:-20%;z-index:0;pointer-events:none;filter:blur(80px) saturate(130%);opacity:.6}
+.aura i{position:absolute;border-radius:50%;animation:drift 26s ease-in-out infinite alternate}
+.aura i:nth-child(1){width:46vw;height:46vw;left:8%;top:6%;background:var(--blob1)}
+.aura i:nth-child(2){width:52vw;height:52vw;right:2%;top:22%;background:var(--blob2);animation-duration:32s;animation-delay:-8s}
+.aura i:nth-child(3){width:40vw;height:40vw;left:28%;bottom:0;background:var(--blob3);animation-duration:38s;animation-delay:-16s}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(4vw,-3vw) scale(1.08)}100%{transform:translate(-3vw,4vw) scale(.95)}}
+@media (prefers-reduced-motion:reduce){.aura i{animation:none}}
+
+main{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:34px 18px 40px}
+
+/* Vidrio */
+.glass{position:relative;border-radius:30px;
+  background:linear-gradient(170deg,var(--glass-top),var(--glass-bot));
+  -webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);
+  box-shadow:var(--shadow), inset 0 1px 0 var(--edge), inset 0 -1px 0 var(--edge-low), inset 0 0 0 1px var(--edge-low)}
+.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(120% 60% at 15% 0%,rgba(255,255,255,.22),transparent 55%)}
+
+header{display:flex;align-items:center;gap:14px;margin:0 6px 22px}
+.logo{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;flex:none;
+  background:linear-gradient(160deg,#2a2c33,#0c0d10);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 20px -8px rgba(0,0,0,.5)}
+.logo svg{width:24px;height:24px}
+h1{font-size:23px;font-weight:700;letter-spacing:-.02em;margin:0}
+.nets{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+.nets span{font-size:11.5px;font-weight:500;color:var(--muted);padding:2px 9px;border-radius:99px;background:var(--faint)}
+
+.card{padding:18px}
+textarea{display:block;width:100%;min-height:118px;resize:vertical;border:0;outline:0;
+  padding:16px 18px;border-radius:22px;font:inherit;font-size:14.5px;color:var(--fg);
+  background:var(--inset);box-shadow:inset 0 1px 3px rgba(0,0,0,.08),inset 0 0 0 1px var(--inset-edge);
+  transition:box-shadow .25s}
+textarea:focus{box-shadow:inset 0 1px 3px rgba(0,0,0,.08),inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 70%,transparent),0 0 0 5px color-mix(in srgb,var(--acc) 16%,transparent)}
+textarea::placeholder{color:var(--muted)}
+
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+
+/* Selector Video / Audio / Portada con píldora que se desliza */
+.seg{position:relative;display:flex;padding:4px;border-radius:99px;background:var(--inset);box-shadow:inset 0 0 0 1px var(--inset-edge)}
+.seg button{position:relative;z-index:1;border:0;background:none;color:var(--muted);font:inherit;font-weight:600;font-size:13.5px;
+  padding:8px 15px;border-radius:99px;cursor:pointer;display:flex;gap:6px;align-items:center;transition:color .25s}
+.seg button svg{width:15px;height:15px}
+.seg button.on{color:var(--fg)}
+.seg .pill{position:absolute;top:4px;bottom:4px;left:4px;border-radius:99px;z-index:0;
+  background:linear-gradient(180deg,var(--glass-top),var(--glass-bot));
+  box-shadow:0 4px 14px -4px rgba(0,0,0,.25),inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge-low);
+  transition:transform .45s cubic-bezier(.3,1.35,.45,1),width .45s cubic-bezier(.3,1.35,.45,1)}
+
+select{appearance:none;-webkit-appearance:none;border:0;outline:0;font:inherit;font-size:13.5px;font-weight:500;color:var(--fg);
+  padding:9px 34px 9px 15px;border-radius:99px;cursor:pointer;background-color:var(--inset);box-shadow:inset 0 0 0 1px var(--inset-edge);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center}
+
+.go{width:100%;justify-content:center;margin-top:14px;border:0;cursor:pointer;font:inherit;font-weight:650;font-size:14.5px;color:var(--acc-ink);
+  padding:14px 22px;border-radius:99px;display:flex;gap:8px;align-items:center;font-size:15px;
+  background:linear-gradient(180deg,var(--acc-2),var(--acc));
+  box-shadow:0 10px 24px -10px color-mix(in srgb,var(--acc) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 6px rgba(0,0,0,.12);
+  transition:transform .2s cubic-bezier(.3,1.4,.5,1),filter .2s}
+.go:hover{filter:brightness(1.05)}.go:active{transform:scale(.98)}
+.go svg{width:16px;height:16px}
+
+.opts{margin-top:14px;display:grid;gap:2px}
+.opt{display:flex;align-items:center;gap:12px;padding:11px 6px 11px 8px;border-radius:18px;cursor:pointer;transition:background .2s}
+.opt:hover{background:var(--faint)}
+.opt .lbl{flex:1}.opt small{display:block;color:var(--muted);font-size:12.5px}
+.cutbox{margin:2px 0 6px;padding:14px 14px 12px;border-radius:22px;background:var(--faint);display:grid;gap:10px}
+.cutbox.off{display:none}
+.tpick{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tpick .tl{width:52px;font-weight:600;font-size:13.5px}
+.hms{display:flex;align-items:flex-end;gap:6px}
+.hms label{display:grid;justify-items:center;gap:3px;font-size:11px;color:var(--muted);cursor:text}
+.hms input{width:52px;border:0;outline:0;font:inherit;font-size:17px;font-weight:600;text-align:center;color:var(--fg);padding:8px 4px;border-radius:14px;
+  font-variant-numeric:tabular-nums;background:var(--inset);box-shadow:inset 0 0 0 1px var(--inset-edge);transition:box-shadow .2s}
+.hms input:focus{box-shadow:inset 0 0 0 1.5px var(--acc),0 0 0 4px color-mix(in srgb,var(--acc) 16%,transparent)}
+.hms b{font-size:17px;color:var(--muted);padding-bottom:26px}
+.cutsum{margin:2px 2px 0;font-size:13px;color:var(--fg)}
+.cutsum.err{color:var(--err)}
+.time{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px}
+.time input{width:76px;border:0;outline:0;font:inherit;font-size:13.5px;text-align:center;color:var(--fg);padding:8px 10px;border-radius:99px;
+  background:var(--inset);box-shadow:inset 0 0 0 1px var(--inset-edge)}
+.time input:focus{box-shadow:inset 0 0 0 1.5px var(--acc)}
+
+/* Interruptores */
+.sw{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;border-radius:99px;margin:0;cursor:pointer;position:relative;
+  background:var(--inset);box-shadow:inset 0 0 0 1px var(--inset-edge);transition:background .3s}
+.sw::before{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+  background:linear-gradient(180deg,#fff,#f1f2f4);box-shadow:0 3px 8px rgba(0,0,0,.25),inset 0 -1px 1px rgba(0,0,0,.06);
+  transition:transform .4s cubic-bezier(.3,1.4,.5,1)}
+.sw:checked{background:linear-gradient(180deg,var(--acc-2),var(--acc))}
+.sw:checked::before{transform:translateX(18px)}
+
+.dest{margin-top:12px;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-radius:22px;background:var(--faint)}
+.dest svg{width:18px;height:18px;flex:none;opacity:.7}
+.dest .path{flex:1;min-width:0;font-size:13.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ghost{border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;color:var(--fg);padding:7px 13px;border-radius:99px;
+  background:linear-gradient(180deg,var(--glass-top),var(--glass-bot));box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge-low),0 2px 8px -3px rgba(0,0,0,.2);
+  transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+.ghost:active{transform:scale(.95)}
+
+h2{font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--muted);margin:28px 10px 10px}
+#list{display:grid;gap:10px}
+.job{display:flex;gap:14px;align-items:center;padding:14px 16px 14px 14px;border-radius:24px;animation:pop .5s cubic-bezier(.3,1.3,.5,1)}
+@keyframes pop{from{transform:translateY(8px) scale(.98)}}
+.job .ic{width:40px;height:40px;border-radius:14px;flex:none;display:grid;place-items:center;background:var(--faint)}
+.job .ic svg{width:19px;height:19px}
+.job .body{flex:1;min-width:0}
+.job{align-items:flex-start}.job .ic,.job .badge{margin-top:2px}
+.job .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job .m{color:var(--muted);font-size:12.5px;margin-top:1px;overflow-wrap:anywhere}
+.job.error .m{color:var(--err)}
+.bar{height:5px;border-radius:99px;margin-top:9px;background:var(--faint);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc-2));
+  box-shadow:0 0 12px color-mix(in srgb,var(--acc) 70%,transparent);transition:width .6s cubic-bezier(.3,1,.5,1)}
+.job.error .bar i{background:var(--err);box-shadow:none}
+.job.busy .bar i.indet{width:35%!important;animation:indet 1.4s ease-in-out infinite}
+@keyframes indet{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
+.badge{flex:none;font-size:12px;font-weight:650;padding:5px 11px;border-radius:99px;background:var(--faint);font-variant-numeric:tabular-nums}
+.job.listo .badge{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.job.error .badge{color:var(--err);background:color-mix(in srgb,var(--err) 14%,transparent)}
+.empty{text-align:center;color:var(--muted);font-size:13.5px;padding:26px 0}
+
+footer{margin-top:30px;padding:14px 18px;border-radius:24px;display:grid;gap:10px;font-size:12.5px;color:var(--muted)}
+footer .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+footer select{font-size:12.5px;padding:6px 30px 6px 12px}
+footer a{color:var(--muted)}
+.uphelp{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;z-index:5;padding:11px 18px;border-radius:99px;
+  font-size:13.5px;font-weight:500;transition:all .45s cubic-bezier(.3,1.35,.45,1);pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.hidden{display:none!important}
+header .grow{flex:1}
+.tabs button{padding:8px 16px}
+.tabs .dot{min-width:18px;height:18px;padding:0 5px;border-radius:99px;font-size:11px;line-height:18px;text-align:center;
+  background:var(--acc);color:var(--acc-ink);font-weight:700}
+.view{animation:fade .35s ease}
+@keyframes fade{from{opacity:.4;transform:translateY(4px)}}
+.drop{width:100%;border:0;cursor:pointer;font:inherit;color:var(--fg);display:grid;place-items:center;gap:6px;padding:34px 18px;border-radius:24px;
+  background:var(--inset);box-shadow:inset 0 0 0 1.5px var(--inset-edge);transition:transform .25s cubic-bezier(.3,1.4,.5,1),box-shadow .25s}
+.drop:hover{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 60%,transparent)}
+.drop:active{transform:scale(.985)}
+.drop .big{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;margin-bottom:4px;color:var(--acc-ink);
+  background:linear-gradient(180deg,var(--acc-2),var(--acc));box-shadow:0 10px 24px -10px color-mix(in srgb,var(--acc) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.45)}
+.drop .big svg{width:26px;height:26px}
+.drop b{font-size:15.5px}.drop span{color:var(--muted);font-size:12.5px}
+.txrow{display:flex;align-items:center;gap:12px;margin-top:14px;padding:0 6px}
+.txrow .lbl{flex:1}
+.note{margin:12px 6px 2px;color:var(--muted);font-size:12.5px}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.actions .ghost{font-size:12.5px;padding:6px 12px}
+.text{margin-top:10px;max-height:220px;overflow:auto;white-space:pre-wrap;font-size:13.5px;line-height:1.55;padding:12px 14px;border-radius:16px;
+  background:var(--inset);box-shadow:inset 0 0 0 1px var(--inset-edge);user-select:text;-webkit-user-select:text}
+</style></head><body>
+<div class="aura"><i></i><i></i><i></i></div>
+<main>
+<header>
+ <div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4v10.5m0 0l-4.5-4.5M12 14.5l4.5-4.5" stroke="#3ad97a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 15.5V18a2 2 0 002 2h10a2 2 0 002-2v-2.5" stroke="#fff" stroke-opacity=".9" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+ <div class="grow"><h1>Descargador</h1><div class="nets"><span>YouTube</span><span>Instagram</span><span>TikTok</span><span>Pinterest</span></div></div>
+ <div class="seg tabs" id="tabs"><div class="pill"></div><button data-t="dl" class="on">Descargar</button><button data-t="tx">Transcribir<span class="dot hidden" id="txdot"></span></button></div>
+</header>
+<div class="view" id="view-dl">
+
+<section class="glass card">
+ <textarea id="urls" placeholder="Pegá uno o varios links, uno por línea"></textarea>
+ <div class="controls">
+  <div class="seg" id="seg">
+   <div class="pill"></div>
+   <button data-v="mp4" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg>Video</button>
+   <button data-v="mp3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Audio</button>
+   <button data-v="jpg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Portada</button>
+  </div>
+  <select id="q"><option value="best">Mejor calidad</option><option value="2160">Hasta 4K</option><option value="1080" selected>Hasta 1080p</option><option value="720">Hasta 720p</option></select>
+ </div>
+
+ <div class="opts">
+  <label class="opt vid"><div class="lbl">Recortar<small id="cutsub">Bajar solo una parte del video</small></div><input type="checkbox" class="sw" id="cut"></label>
+  <div class="cutbox vid off" id="cutbox">
+   <div class="tpick" data-k="start"><span class="tl">Desde</span><div class="hms"><label><input data-u="h" inputmode="numeric" maxlength="2" placeholder="0">horas</label><b>:</b><label><input data-u="m" inputmode="numeric" maxlength="2" placeholder="00">minutos</label><b>:</b><label><input data-u="s" inputmode="numeric" maxlength="2" placeholder="00">segundos</label></div></div>
+   <div class="tpick" data-k="end"><span class="tl">Hasta</span><div class="hms"><label><input data-u="h" inputmode="numeric" maxlength="2" placeholder="0">horas</label><b>:</b><label><input data-u="m" inputmode="numeric" maxlength="2" placeholder="00">minutos</label><b>:</b><label><input data-u="s" inputmode="numeric" maxlength="2" placeholder="00">segundos</label></div></div>
+   <p class="cutsum" id="cutsum"></p>
+  </div>
+  <label class="opt vid"><div class="lbl">Transcribir<small>Texto + .srt con tiempos, funciona con cualquier red</small></div><input type="checkbox" class="sw" id="tx"></label>
+  <label class="opt vid"><div class="lbl">Subtítulos de YouTube<small>Los .srt que ya trae el video (solo YouTube)</small></div><input type="checkbox" class="sw" id="subs"></label>
+  <label class="opt vid"><div class="lbl">Miniatura<small>La portada en .jpg junto al archivo</small></div><input type="checkbox" class="sw" id="thumb"></label>
+  <label class="opt"><div class="lbl">Playlist o canal completo<small>Se guarda en una subcarpeta</small></div><input type="checkbox" class="sw" id="playlist"></label>
+ </div>
+
+ <div class="dest">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 015.5 5H9l2 2.5h7.5A2.5 2.5 0 0121 10v6.5a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 16.5z"/></svg>
+  <span class="path" id="dir"></span>
+  <button class="ghost" id="open">Abrir</button><button class="ghost" id="pick">Cambiar</button>
+ </div>
+  <button class="go" id="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg>Descargar</button>
+</section>
+
+<h2>Descargas</h2>
+<div id="list"><div class="empty" id="empty">Todavía no bajaste nada.</div></div>
+</div>
+
+<div class="view hidden" id="view-tx">
+<section class="glass card">
+ <button class="drop" id="pickmedia"><div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h7"/><path d="M18 14v6m-3-3h6"/></svg></div>
+  <b>Elegí videos o audios</b><span>MP4, MOV, MP3, M4A, WAV… podés elegir varios</span></button>
+ <div class="txrow"><div class="lbl">Idioma del audio</div>
+  <select id="txlang"><option value="auto">Detectar solo</option><option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option><option value="it">Italiano</option><option value="fr">Francés</option></select></div>
+ <p class="note" id="txnote">Se transcribe en tu Mac, sin subir nada a internet. Te deja un .txt con el texto y un .srt con tiempos al lado del archivo.</p>
+</section>
+<h2>Transcripciones</h2>
+<div id="txlist"><div class="empty" id="txempty">Todavía no transcribiste nada.<br>También podés tocar “Transcribir” en cualquier descarga terminada.</div></div>
+</div>
+
+<footer class="glass">
+ <div class="row">Si YouTube, Instagram o TikTok piden iniciar sesión, usar mi cuenta de
+  <select id="ck"><option value="">Ninguno</option><option value="chrome">Chrome</option><option value="safari">Safari</option><option value="firefox">Firefox</option><option value="brave">Brave</option><option value="edge">Edge</option></select></div>
+ <p class="uphelp" id="ckhelp">Elegí el navegador donde tenés tu cuenta abierta. Solo se usa cuando la red lo pide (por ejemplo, si YouTube frena las descargas). La primera vez la Mac te va a pedir permiso: tocá “Permitir siempre”.</p>
+ <div class="row"><span id="ver"></span><button class="ghost" id="upd">Actualizar</button><span id="updmsg"></span>
+  <a href="#" id="quit" style="margin-left:auto">Apagar el descargador</a></div>
+ <p class="uphelp">YouTube, Instagram y TikTok cambian seguido cómo funcionan por dentro, y a veces eso hace que una descarga falle de un día para el otro. Este botón baja la última versión del motor de descargas para que vuelva a andar. Si algo que antes bajaba bien ahora da error, tocalo y probá de nuevo; no se pierde nada de lo que ya descargaste.</p>
+</footer>
+</main>
+<div class="toast glass" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ICONS={mp4:$('[data-v=mp4] svg').outerHTML,mp3:$('[data-v=mp3] svg').outerHTML,jpg:$('[data-v=jpg] svg').outerHTML,
+ tx:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 11h16M4 16h10"/></svg>'};
+let fmt='mp4';
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
+function movePill(){$$('.seg').forEach(seg=>{const b=seg.querySelector('button.on'),p=seg.querySelector('.pill');if(!b||!b.offsetWidth)return;
+ p.style.width=b.offsetWidth+'px';p.style.transform=`translateX(${b.offsetLeft-4}px)`})}
+function setTab(t){$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ $('#view-dl').classList.toggle('hidden',t!=='dl');$('#view-tx').classList.toggle('hidden',t!=='tx');movePill()}
+$$('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+function setFmt(v){fmt=v;$$('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));movePill();
+ $('#q').classList.toggle('hidden',v!=='mp4');$$('.vid').forEach(e=>e.classList.toggle('hidden',v==='jpg'));showCut&&typeof showCut==='function'&&showCut();}
+$$('#seg button').forEach(b=>b.onclick=()=>setFmt(b.dataset.v));
+addEventListener('resize',movePill);document.fonts&&document.fonts.ready.then(movePill);movePill();
+
+$('#go').onclick=async()=>{
+ const urls=$('#urls').value.split(/\s+/).filter(u=>/^https?:\/\//.test(u));
+ if(!urls.length){toast('Pegá al menos un link');return}
+ const cut=cutState();
+ if(!cut.ok){toast(cut.msg);$('#cutbox').scrollIntoView({behavior:'smooth',block:'center'});return}
+ const start=cut.start, end=cut.end;
+ await post('/api/download',{urls,fmt,quality:$('#q').value,start,end,subs:$('#subs').checked,thumb:$('#thumb').checked,playlist:$('#playlist').checked,transcribe:$('#tx').checked});
+ $('#urls').value='';toast(urls.length>1?`${urls.length} descargas en camino`:'Descarga en camino');refresh();
+};
+$('#open').onclick=()=>post('/api/open');
+
+// --- Recorte: horas / minutos / segundos por separado, para que no haya dudas
+const pad=n=>String(n).padStart(2,'0');
+const clock=t=>`${Math.floor(t/3600)}:${pad(Math.floor(t%3600/60))}:${pad(t%60)}`;
+const nice=t=>{const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.round(t%60);
+ return [h&&`${h} h`,m&&`${m} min`,s&&`${s} seg`].filter(Boolean).join(' ')||'0 seg'};
+const readT=k=>{const box=$(`.tpick[data-k=${k}]`),v=u=>parseInt(box.querySelector(`[data-u=${u}]`).value||'0',10);return v('h')*3600+v('m')*60+v('s')};
+const touched=k=>[...$(`.tpick[data-k=${k}]`).querySelectorAll('input')].some(i=>i.value!=='');
+let duration=null;
+function cutState(){
+ if(!$('#cut').checked||fmt==='jpg')return {ok:true,start:'',end:''};
+ const a=readT('start'); let b=readT('end');
+ if(!touched('end'))return {ok:false,msg:'Poné hasta qué minuto querés el corte.'};
+ if(b<=a)return {ok:false,msg:'El final tiene que ser después del inicio.'};
+ if(duration&&a>=duration)return {ok:false,msg:`El video dura ${nice(duration)}: ese inicio queda afuera.`};
+ if(duration&&b>duration)b=Math.floor(duration);
+ return {ok:true,start:clock(a),end:clock(b),msg:`Vas a bajar desde ${clock(a)} hasta ${clock(b)}: ${nice(b-a)} de video.`};
+}
+function showCut(){
+ $('#cutbox').classList.toggle('off',!$('#cut').checked);
+ const c=cutState(), el=$('#cutsum');
+ el.textContent=c.msg||'';el.classList.toggle('err',!c.ok&&touched('end'));
+}
+$('#cut').addEventListener('change',()=>{showCut();if($('#cut').checked){lookDuration();$('.tpick[data-k=start] input').focus()}});
+$$('.hms input').forEach((inp,i,all)=>{
+ inp.addEventListener('focus',()=>inp.select());
+ inp.addEventListener('input',()=>{
+  inp.value=inp.value.replace(/\D/g,'').slice(0,2);
+  if(inp.dataset.u!=='h'&&+inp.value>59)inp.value='59';
+  // las horas pasan solas al minuto con 1 dígito (salvo videos de 10 h o más); minutos y segundos con 2
+  const full=inp.dataset.u==='h'?(duration&&duration>=36000?2:1):2;
+  if(inp.value.length>=full&&all[i+1])all[i+1].focus();
+  showCut();
+ });
+ inp.addEventListener('blur',()=>{if(inp.value&&inp.dataset.u!=='h')inp.value=pad(+inp.value);showCut()});
+});
+let durTimer, durUrl='';
+function lookDuration(){
+ clearTimeout(durTimer);
+ durTimer=setTimeout(async()=>{
+  const urls=$('#urls').value.split(/\s+/).filter(u=>/^https?:\/\//.test(u));
+  const sub=$('#cutsub');
+  if(urls.length!==1){duration=null;durUrl='';sub.textContent=urls.length>1?'El mismo corte se aplica a todos los links':'Bajar solo una parte del video';showCut();return}
+  if(urls[0]===durUrl||!$('#cut').checked)return;
+  durUrl=urls[0];sub.textContent='Viendo cuánto dura el video…';
+  try{const r=await (await fetch('/api/info?url='+encodeURIComponent(urls[0]))).json();
+   if(durUrl!==urls[0])return;
+   duration=r.duration||null;sub.textContent=duration?`Este video dura ${clock(Math.floor(duration))} (${nice(Math.floor(duration))})`:'Bajar solo una parte del video';
+  }catch(e){duration=null;sub.textContent='Bajar solo una parte del video'}
+  showCut();
+ },500);
+}
+$('#urls').addEventListener('input',lookDuration);
+$('#pick').onclick=async()=>{const r=await (await post('/api/folder')).json();showDir(r.out_dir)};
+$('#upd').onclick=()=>{post('/api/update');$('#updmsg').textContent='Actualizando…'};
+$('#pickmedia').onclick=async()=>{const r=await (await post('/api/pickmedia')).json();if(r.started)toast(r.started>1?`${r.started} transcripciones en camino`:'Transcribiendo…')};
+$('#txlang').onchange=()=>{post('/api/txlang',{lang:$('#txlang').value});toast('Idioma guardado')};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;
+ const {act,id,path}=b.dataset;
+ if(act==='tx'){const r=await (await post('/api/transcribe',{job_id:id})).json();toast(r.started?'Transcribiendo… está en la pestaña Transcribir':'No encontré el archivo')}
+ if(act==='reveal')post('/api/reveal',{path});
+ if(act==='copy'){const t=rows[id]?.querySelector('.text')?.textContent||'';try{await navigator.clipboard.writeText(t)}catch(_){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}toast('Texto copiado')}
+});
+$('#ck').onchange=()=>{post('/api/cookies',{browser:$('#ck').value});toast('Guardado')};
+$('#quit').onclick=async e=>{e.preventDefault();await post('/api/quit').catch(()=>{});document.querySelector('main').innerHTML='<header><h1>Descargador apagado</h1></header><p style="margin:0 6px;color:var(--muted)">Podés cerrar esta pestaña.</p>'};
+
+let home='', osName='';
+let REVEAL='Mostrar en Finder';
+function applyOS(os){
+ if(!os||os===osName)return; osName=os; document.documentElement.dataset.os=os;
+ if(os!=='win')return;
+ REVEAL='Mostrar en la carpeta';
+ $('#txnote').textContent='Se transcribe en tu compu, sin subir nada a internet. Te deja un .txt con el texto y un .srt con tiempos al lado del archivo.';
+ $('#ck').innerHTML='<option value="">Ninguno</option><option value="firefox">Firefox (recomendado)</option><option value="chrome">Chrome</option><option value="edge">Edge</option><option value="brave">Brave</option>';
+ $('#ckhelp').textContent='Elegí el navegador donde tenés tu cuenta abierta. Solo se usa cuando la red lo pide (por ejemplo, si YouTube frena las descargas). En Windows el que mejor funciona es Firefox: Chrome, Edge y Brave muchas veces no dejan leer la sesión mientras están abiertos.';
+}
+function showDir(d){$('#dir').textContent=(home&&d.startsWith(home)?'~'+d.slice(home.length):d)}
+const STATUS={'reintentando con tu cuenta':'Con tu cuenta','transcribiendo':'Transcribiendo','bajando el motor':'Bajando motor','en cola':'En cola','descargando':'Bajando','convirtiendo':'Convirtiendo','convirtiendo a H.264':'Pasando a H.264','listo':'Listo','error':'Error'};
+const rows={};
+function renderJob(j){
+ let el=rows[j.id];
+ if(!el){el=rows[j.id]=document.createElement('div');el.className='job glass';
+  el.innerHTML=`<div class="ic">${ICONS[j.fmt]}</div><div class="body"><div class="t"></div><div class="m"></div><div class="bar"><i></i></div><div class="extra"></div></div><span class="badge"></span>`;
+  $(j.kind==='tx'?'#txlist':'#list').prepend(el)}
+ const busy=j.status!=='listo'&&j.status!=='error', pct=j.progress||0;
+ el.className=`job glass ${j.status==='listo'?'listo':j.status==='error'?'error':'busy'}`;
+ el.querySelector('.t').textContent=j.title||j.url;
+ const kind={mp4:'Video',mp3:'Audio',jpg:'Portada',tx:'Transcripción'}[j.fmt];
+ const extras=[kind,j.site,j.clip,j.opts.subs&&'subtítulos',j.opts.thumb&&'miniatura',j.opts.playlist&&'playlist',j.opts.transcribe&&'transcribir',j.count].filter(Boolean).join(' · ');
+ el.querySelector('.m').innerHTML=esc(extras)+(j.error?'<br>'+esc(j.error):'');
+ const bar=el.querySelector('.bar i');
+ bar.classList.toggle('indet',busy&&!pct);bar.style.width=(busy&&!pct?'':pct+'%');
+ el.querySelector('.badge').textContent=(j.status==='descargando'||j.status==='transcribiendo'||j.status==='bajando el motor')&&pct?Math.round(pct)+'%':(STATUS[j.status]||j.status);
+ if(j.status==='bajando el motor')el.querySelector('.m').textContent='Bajando el motor de transcripción (550 MB, solo esta vez)…';
+ if(j.status==='reintentando con tu cuenta')el.querySelector('.m').textContent='YouTube frenó la descarga: probando de nuevo con tu cuenta…';
+ const extra=el.querySelector('.extra'), done=j.status==='listo';
+ el.querySelector('.bar').classList.toggle('hidden',done&&j.kind==='tx');
+ if(done&&extra.dataset.state!=='done'){extra.dataset.state='done';
+  if(j.kind==='tx'){extra.innerHTML=`<div class="text">Cargando…</div><div class="actions"><button class="ghost" data-act="copy" data-id="${j.id}">Copiar texto</button><button class="ghost" data-act="reveal" data-path="${esc(j.files[0])}">${REVEAL}</button></div>`;
+   fetch('/api/transcript?id='+j.id).then(r=>r.json()).then(r=>{extra.querySelector('.text').textContent=r.text||'(No se escuchó nada para transcribir)'})}
+  else if(j.fmt!=='jpg'&&j.files.length){extra.innerHTML=`<div class="actions"><button class="ghost" data-act="tx" data-id="${j.id}">Transcribir</button><button class="ghost" data-act="reveal" data-path="${esc(j.files[0])}">${REVEAL}</button></div>`}}
+}
+async function refresh(){
+ let r;try{r=await (await fetch('/api/jobs')).json()}catch(e){return}
+ applyOS(r.os);home=r.home||home;showDir(r.out_dir);$('#ver').textContent='yt-dlp '+r.version;$('#updmsg').textContent=r.update;
+ $('#quit').classList.toggle('hidden',!!r.app);
+ if(document.activeElement!==$('#ck'))$('#ck').value=r.cookies||'';
+ const dl=r.jobs.filter(j=>j.kind!=='tx'), tx=r.jobs.filter(j=>j.kind==='tx');
+ $('#empty').classList.toggle('hidden',dl.length>0);$('#txempty').classList.toggle('hidden',tx.length>0);
+ const active=tx.filter(j=>j.status!=='listo'&&j.status!=='error').length;
+ $('#txdot').textContent=active;$('#txdot').classList.toggle('hidden',!active);
+ if(document.activeElement!==$('#txlang'))$('#txlang').value=r.tx_lang||'auto';
+ r.jobs.slice().reverse().forEach(renderJob);
+}
+setInterval(refresh,1000);refresh();
+</script></body></html>

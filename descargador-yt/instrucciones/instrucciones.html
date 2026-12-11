@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Descargador YT · Instrucciones de instalación</title>
+<style>
+@page{size:A4;margin:16mm 15mm 16mm}
+*{box-sizing:border-box}
+body{font:10pt/1.45 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;color:#17191e;margin:0}
+h1{font-size:22pt;margin:0 0 2pt;letter-spacing:-.02em}
+.sub{color:#5c6270;margin:0 0 14pt;font-size:11pt}
+h2{font-size:13pt;margin:13pt 0 5pt;padding-top:7pt;border-top:1px solid #e3e6ec;letter-spacing:-.01em}
+h3{font-size:11pt;margin:12pt 0 4pt}
+.logo{display:flex;align-items:center;gap:12pt;margin-bottom:10pt}
+.logo .ic{width:40pt;height:40pt;border-radius:11pt;background:linear-gradient(160deg,#2b2f38,#111318);display:grid;place-items:center}
+.logo svg{width:24pt;height:24pt}
+table{width:100%;border-collapse:collapse;margin:6pt 0 4pt;font-size:10pt}
+th,td{text-align:left;padding:4.5pt 8pt;border-bottom:1px solid #e3e6ec;vertical-align:top}
+th{font-size:8.5pt;text-transform:uppercase;letter-spacing:.06em;color:#5c6270;font-weight:600}
+td b{white-space:nowrap}
+.file{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:9pt;background:#f1f3f6;padding:1pt 5pt;border-radius:4pt;white-space:nowrap}
+ol{margin:4pt 0 0;padding-left:17pt}
+ol li{margin:0 0 3.5pt;padding-left:2pt}
+ul{margin:4pt 0 0;padding-left:16pt}
+ul li{margin:0 0 4pt}
+.note{break-inside:avoid;background:#f1faf4;border:1px solid #cdeedb;border-radius:8pt;padding:7pt 10pt;margin:8pt 0;font-size:9.8pt}
+.warn{background:#fff8ec;border-color:#f3dfb8}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:9pt;background:#f1f3f6;padding:1pt 4pt;border-radius:3pt}
+pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:9pt;background:#17191e;color:#e9ecf1;padding:7pt 10pt;border-radius:6pt;margin:5pt 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14pt}
+.k{font-weight:600}
+.page{break-before:page}
+.small{font-size:9pt;color:#5c6270}
+</style></head><body>
+
+<div class="logo">
+ <div class="ic"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4v10.5m0 0l-4.5-4.5M12 14.5l4.5-4.5" stroke="#3ad97a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 15.5V18a2 2 0 002 2h10a2 2 0 002-2v-2.5" stroke="#fff" stroke-opacity=".9" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+ <div><h1>Descargador YT</h1><p class="sub" style="margin:0">Cómo instalarlo en Mac y en Windows</p></div>
+</div>
+
+<p>Baja videos, audio (MP3) y portadas de <b>YouTube, Instagram, TikTok y Pinterest</b>, y transcribe audios a texto. Todo pasa en tu computadora: no se sube nada a internet.</p>
+
+<h2>¿Qué archivo te toca?</h2>
+<table>
+ <tr><th>Tu computadora</th><th>Archivo</th><th>Necesitás</th></tr>
+ <tr><td><b>Mac con chip Apple</b> (M1, M2, M3, M4…)</td><td><span class="file">Descargador YT - Mac (chip Apple).zip</span></td><td>macOS 12 o más nuevo</td></tr>
+ <tr><td><b>Mac con Intel</b></td><td><span class="file">Descargador YT - Mac (Intel).zip</span></td><td>macOS 12 o más nuevo</td></tr>
+ <tr><td><b>Windows</b></td><td><span class="file">Descargador YT - Windows.zip</span></td><td>Windows 10 u 11 de 64 bits</td></tr>
+</table>
+<p class="small">¿Qué Mac tengo? Menú Apple → <i>Acerca de esta Mac</i>. Si dice “Chip Apple M…”, es chip Apple. Si dice “Procesador … Intel”, es Intel.</p>
+
+<div class="two">
+<div>
+<h2>Mac</h2>
+<ol>
+ <li>Hacé doble clic en el <b>.zip</b> para descomprimirlo (si lo bajaste con Safari, puede que ya esté descomprimido).</li>
+ <li>Arrastrá <b>Descargador YT</b> a la carpeta <b>Aplicaciones</b>.</li>
+ <li>Abrilo con doble clic. La primera vez la Mac avisa que no puede verificar la app: es normal, no está en la App Store. Tocá <b>Listo</b>.</li>
+ <li>Andá a <b>Configuración del Sistema → Privacidad y seguridad</b>, bajá hasta el final y tocá <b>Abrir igualmente</b> al lado de “Descargador YT”. Confirmá con tu contraseña o Touch ID.<br><span class="small">En macOS 12, 13 o 14 también sirve: clic derecho sobre la app → Abrir → Abrir.</span></li>
+ <li>Listo: desde ahora se abre normal.</li>
+</ol>
+<div class="note warn"><span class="k">¿Dice que “está dañada”?</span> Abrí la app <b>Terminal</b>, pegá esto, apretá Enter y abrí la app de nuevo:
+<pre>xattr -cr "/Applications/Descargador YT.app"</pre></div>
+</div>
+
+<div>
+<h2>Windows</h2>
+<ol>
+ <li>Antes de descomprimir: clic derecho sobre el <b>.zip</b> → <b>Propiedades</b>. Si abajo aparece la casilla <b>Desbloquear</b>, marcala y tocá Aceptar.</li>
+ <li>Clic derecho sobre el .zip → <b>Extraer todo…</b> → elegí una carpeta (por ejemplo Documentos) → Extraer. <span class="small">No lo abras desde adentro del .zip.</span></li>
+ <li>Entrá a la carpeta <b>Descargador YT</b> y abrí <b>Descargador YT.exe</b>.</li>
+ <li>Si aparece <b>“Windows protegió tu PC”</b>: tocá <b>Más información</b> → <b>Ejecutar de todos modos</b>. Pasa solo la primera vez.</li>
+ <li>Para tenerlo a mano: clic derecho sobre el .exe → <i>Mostrar más opciones</i> → <b>Enviar a → Escritorio (crear acceso directo)</b>. El .exe tiene que quedar siempre junto a la carpeta <b>app</b>.</li>
+</ol>
+<div class="note warn"><span class="k">¿Lo frena el antivirus?</span> Seguridad de Windows → Protección contra virus y amenazas → Historial de protección → aviso de “Descargador YT” → <b>Permitir</b>.</div>
+<div class="note"><span class="k">¿Se abre en el navegador?</span> A ese Windows le falta <b>WebView2</b> de Microsoft. Funciona igual; para la ventana propia, instalá “WebView2 Runtime” desde la página de Microsoft. En ese modo se cierra con “Apagar el descargador”.</div>
+</div>
+</div>
+
+<h2 class="page">Cómo se usa</h2>
+<ul>
+ <li>Pegá uno o varios links, elegí <b>Video</b>, <b>Audio</b> o <b>Portada</b> y tocá <b>Descargar</b>. También podés recortar una parte del video o bajar una playlist entera.</li>
+ <li>Los archivos quedan en <b>Descargas → YT Descargas</b>. Lo cambiás con el botón <b>Cambiar</b>.</li>
+ <li><b>Transcribir</b>: la primera vez baja el motor de transcripción (550 MB, una sola vez). En Mac con chip Apple es rápido; en Mac Intel y en Windows tarda más.</li>
+ <li>Si algo que antes bajaba bien ahora da error, tocá <b>Actualizar</b> abajo de todo: las redes cambian seguido y eso lo arregla.</li>
+ <li>Si YouTube o Instagram piden iniciar sesión, elegí abajo de todo el navegador donde tenés tu cuenta abierta. En Mac, la primera vez pide permiso: tocá “Permitir siempre”. En Windows funciona mejor con <b>Firefox</b>.</li>
+</ul>
+
+<h2>Desinstalar</h2>
+<p><b>Mac:</b> borrá la app de Aplicaciones (y si querés, la carpeta <code>~/Library/Application Support/Descargador YT</code>).<br>
+<b>Windows:</b> borrá la carpeta “Descargador YT” (y si querés, la carpeta “Descargador YT” dentro de <code>%APPDATA%</code>).</p>
+
+</body></html>
