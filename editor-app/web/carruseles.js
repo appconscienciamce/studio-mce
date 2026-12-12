@@ -117,10 +117,10 @@ const css=document.createElement('style');css.textContent=`
 .swx button{width:28px;height:28px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
 .swx button.on{border-color:var(--hueso)}
 .swx input[type=color]{width:32px;height:32px;border:0;background:none;padding:0;cursor:pointer}
-.combos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.combos{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
 .combo{display:flex;align-items:center;gap:4px;padding:6px 7px;border-radius:10px;border:1px solid var(--linea);background:#0c0a16;text-align:left}
 .combo:hover{border-color:var(--oroOsc)}.combo.on{border-color:var(--oro);box-shadow:0 0 0 1px var(--oro)}
-.combo span{font:700 11px/1 var(--sans);padding:5px 5px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.combo span{white-space:nowrap;font:700 11px/1 var(--sans);padding:5px 5px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 .combo i{width:9px;height:9px;border-radius:50%;flex:none}
 .combo span b{font:inherit}
 .combo small{font-size:10.5px;color:var(--hueso2);margin:0 0 0 3px!important;line-height:1.2}
