@@ -14,9 +14,10 @@ OUT = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else AQUI / "_salida")
 
 GLIFO = ('<svg class="glifo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" '
          'stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>')
-MARCA = '<div class="marca"><img src="atlas-sticker.webp" alt=""><div><b>Studio <i>MCE</i></b><span class="by">CONSCIENCIA MCE</span></div></div>'
-FUENTES = ('<link href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,400'
-           '&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">')
+# (12-12) logo de la plataforma de Consciencia MCE (wordmark) + «Studio»
+MARCA = '<div class="marca"><img class="wm" src="mce-wordmark.svg" alt="Consciencia MCE"><span class="by">STUDIO</span></div>'
+# (12-12) Inter, como la plataforma (las fuentes de las placas de carruseles/historias se cargan aparte)
+FUENTES = ('<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700&display=swap" rel="stylesheet">')
 
 # (viejo, nuevo, veces que tiene que aparecer)
 HTML = [
@@ -25,7 +26,6 @@ HTML = [
     ('content="Editor Consciente"', 'content="Studio MCE"', 1),
     # marca (login y barra lateral)
     ('<div class="marca"><img src="logo.svg" alt=""><div><span class="pre">Tu Editor</span><b>CONSCIENTE</b><span class="by">BY SINAPSIS</span></div></div>', MARCA, 2),
-    ('<div class="caja">\n    <div class="marca">', '<div class="caja">\n    <img class="sello" src="atlas-sticker.webp" alt="">\n    <div class="marca">', 1),
     ('<h1>Bienvenido</h1>', '<h1>Antes de editar, <em>la dirección.</em></h1>', 1),
     ('Pegá la llave que te dimos al instalar tu ecosistema. Se guarda en esta computadora.',
      'Pegá la llave de tu estudio. Se guarda en esta computadora.', 1),
@@ -104,7 +104,7 @@ def main():
 
     # logos e íconos
     (web / "logo.svg").unlink(missing_ok=True)
-    for f in ("atlas-sticker.webp", "atlas-mark.webp", "logo.webp", "mce-logo.webp", "sello-mce.webp", "icono.ico"):
+    for f in ("atlas-sticker.webp", "atlas-mark.webp", "logo.webp", "mce-logo.webp", "sello-mce.webp", "icono.ico", "mce-wordmark.svg"):
         shutil.copy(AQUI / "marca" / f, web / f)
     for n_ in ("192", "512"):
         shutil.copy(AQUI / "marca" / f"icono-{n_}.png", web / f"icono-{n_}.png")
@@ -115,6 +115,17 @@ def main():
         encoding="utf-8")
     sw = web / "sw.js"
     sw.write_text(sw.read_text(encoding="utf-8").replace("Tu Editor Consciente", "Studio MCE"), encoding="utf-8")
+
+    # (12-12) los violetas de la estética SINAPSIS que los .js traen sueltos -> azul y grises de la plataforma de MCE
+    COLORES = [("#0c0a16", "#0A0A0D"), ("#0f0c1c", "#0D0D10"), ("#151126", "#141418"), ("#120b22", "#08142E"),
+               ("#B18CFF", "#4D83FF"), ("#D9C8FF", "#7FA6FF")]
+    for f in list(web.glob("*.js")) + [web / "index.html"]:
+        t = f.read_text(encoding="utf-8")
+        t2 = re.sub(r"rgba\(177,\s*140,\s*255,", "rgba(77,131,255,", t)
+        for viejo, nuevo in COLORES:
+            t2 = re.sub(re.escape(viejo), nuevo, t2, flags=re.I)
+        if t2 != t:
+            f.write_text(t2, encoding="utf-8")
 
     s = OUT / "servidor.py"
     s.write_text(aplicar(s.read_text(encoding="utf-8"), SERVIDOR, "servidor.py"), encoding="utf-8")

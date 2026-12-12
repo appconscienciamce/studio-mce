@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Studio MCE">
 <meta name="theme-color" content="#080808">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,400&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* STUDIO MCE · identidad de Consciencia MCE (versión bootcamp) sobre el editor.
    Tokens exactos de BRANDING.md §3. El dorado solo en la acción principal de cada pantalla. */
@@ -221,6 +221,87 @@ h4.paso{font-size:12px;margin:34px 0 14px}
 .cortes .op.off{opacity:.45;cursor:not-allowed}.cortes .op.off:hover{border-color:var(--line)}
 .cortes .ccnota{display:block;margin-top:8px;color:var(--dim);font-size:12.5px;font-family:var(--font-mono)}
 #filaMusica select{background:var(--os-2);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-sm);padding:4px 8px}
+
+/* ===================================================================================================
+   (2026-12-12, Alex) ESTÉTICA DE LA PLATAFORMA de Consciencia MCE (plataforma.conscienciamce.com):
+   Inter en todo, fondo #080808, tarjetas grises con borde finito y esquinas de 18px, acento AZUL (#2563EB),
+   etiquetas chicas en mayúscula gris, logo «CONSCIENCIA MCE» y puntitos azules arriba. Sin ventanas de Mac.
+   Va al final y con «html body» para ganarle a los estilos que los .js inyectan después.
+   =================================================================================================== */
+:root{
+  --bg:#080808;--os:#0D0D10;--os-2:#141418;--raised:#1C1C21;--line:rgba(255,255,255,.07);
+  --line-soft:rgba(255,255,255,.06);--line-strong:rgba(255,255,255,.13);
+  --text:#F7F7F7;--text-2:#d4d4d4;--text-3:#b6b6b6;--dim:#737373;
+  --acc:#2563EB;--acc-hover:#1D4ED8;--acc-text:#4D83FF;--acc-sub:rgba(77,131,255,.10);--acc-borde:rgba(77,131,255,.28);
+  --font-display:"Inter",system-ui,sans-serif;--font-body:"Inter",system-ui,sans-serif;--font-mono:"Inter",system-ui,sans-serif;
+  --sans:"Inter",system-ui,sans-serif;--ancha:"Inter",system-ui,sans-serif;
+  --title-bar:0px;--radius:10px;
+  --oro:var(--acc-text);--oro2:var(--acc-text);--oroOsc:var(--acc-borde);--tenue:var(--dim);--hueso:var(--text);--hueso2:var(--text-2);
+  --linea:var(--line);--panel:var(--os-2);--panel2:var(--raised);
+}
+html body{background:var(--bg);font-family:var(--font-body);color:var(--text)}
+::selection{background:rgba(77,131,255,.3)}
+:focus-visible{outline-color:var(--acc-text)}
+
+/* sin ventanas de Mac: tarjetas planas como las de la plataforma */
+html body .ventana::before,html body .pasos::before,html body .frases::before,html body #entrar .caja::before,html body .fmt::before{display:none!important}
+html body .ventana,html body .caja,html body .pasos,html body .frases,html body .fmt,html body .usox,html body .cajax,html body .cortes .op,html body .obj,html body .eta,html body .combo,html body .ajus,html body .histo button{
+  border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.01) 62%,rgba(255,255,255,.024));
+  box-shadow:0 0 0 1px var(--line);border-color:transparent}
+html body .combo,html body .eta{border-radius:12px}
+html body #entrar .caja{padding:36px 32px 32px}
+html body .fmt{padding:14px 14px 16px}
+html body .pasos{padding:22px}
+html body .frases{padding:12px}
+html body .fmt:hover,html body .obj:hover,html body .cortes .op:hover,html body .combo:hover{box-shadow:0 0 0 1px var(--line-strong)}
+html body .fmt.on,html body .obj.on,html body .cortes .op.on,html body .combo.on{background:var(--acc-sub);box-shadow:0 0 0 1.5px var(--acc-text);border-color:transparent}
+
+/* letra: Inter, títulos en negrita, sin cursivas */
+html body h2{font-family:var(--font-display);font-weight:700;font-size:32px;letter-spacing:-.025em;line-height:1.12}
+html body h2 em,html body .caja h1 em,html body .marca b i{font-style:normal;color:var(--text)}
+html body .caja h1{font-family:var(--font-display);font-weight:700;font-size:26px;letter-spacing:-.02em;line-height:1.2}
+html body .drop b,html body .fmt b,html body .grupo b,html body .modal .info b,html body .cortes .preg{font-family:var(--font-display);font-weight:600;letter-spacing:-.01em}
+html body .fmt b{font-size:17px}html body .drop b{font-size:19px}html body .grupo b{font-size:19px}
+html body .sub{color:var(--text-3)}
+html body .eyeb,html body h4.paso,html body .pasoH,html body .fmt .cod,html body .modal .cod,html body .datos small,html body .navg,html body .campo2>label,html body .bloque>label{
+  font-family:var(--font-body)!important;font-weight:600;font-size:10.5px!important;letter-spacing:.08em!important;text-transform:uppercase;color:var(--text-3)!important;opacity:1}
+html body .navg{color:var(--dim)!important;margin:16px 10px 6px}
+html body .item span,html body .fr .t,html body .tpo,html body .cortes .ccnota,html body .campo::placeholder{font-family:var(--font-body)}
+
+/* botones: el principal azul, los demás grises */
+html body .btn{border-radius:10px;font-weight:600;font-size:13.5px}
+html body .btn.oro,html body .btn.blanco{background:var(--acc);color:#fff;box-shadow:0 2px 10px rgba(37,99,235,.25);transform:none}
+html body .btn.oro:hover:not(:disabled),html body .btn.blanco:hover:not(:disabled){background:var(--acc-hover)}
+html body .btn.oro:focus-visible{outline:2px solid var(--acc-text)}
+html body .chk input,html body .fr input,html body .alt input{accent-color:var(--acc)}
+html body .barra i{background:var(--acc)}
+html body .ps.ok i{background:var(--acc);color:#fff}html body .ps.va i{border-color:var(--acc-text);border-top-color:transparent}
+html body .campo:focus{box-shadow:inset 0 0 0 1px var(--acc-text)}
+html body .seg button.on,html body .chipx.on,html body .chips button.on{background:var(--acc)!important;color:#fff!important;border-color:transparent!important}
+
+/* barra lateral como la de la plataforma */
+html body aside{background:var(--bg);border-right:1px solid var(--line-soft)}
+html body .navx button{border-radius:9px;font-size:13.5px;font-weight:450;color:var(--dim);border:0}
+html body .navx button svg{color:currentColor}
+html body .navx button:hover{background:rgba(255,255,255,.04);color:var(--text)}
+html body .navx button.on{background:rgba(255,255,255,.06);color:#fff}
+html body .navx button.nv{background:var(--acc);color:#fff;border-radius:10px;font-weight:600;box-shadow:0 2px 10px rgba(37,99,235,.25)}
+html body .navx button.nv svg{color:#fff}html body .navx button.nv:hover{background:var(--acc-hover)}
+html body .navx button.nv.on{box-shadow:0 0 0 2px var(--acc-borde)}
+
+/* logo «CONSCIENCIA MCE» */
+html body .marca{display:flex;align-items:center;gap:10px}
+html body .marca img.wm{width:118px;height:auto;display:block}
+html body .marca .by{font-family:var(--font-body);font-weight:600;font-size:10.5px;letter-spacing:.08em;color:var(--dim);margin:0;padding-left:10px;border-left:1px solid var(--line-strong)}
+html body #entrar .marca{justify-content:center}html body #entrar .marca img.wm{display:block;width:170px}
+
+/* puntitos azules arriba, como la cabecera de la plataforma */
+html body main{position:relative}
+html body main::before{content:"";position:absolute;left:0;right:0;top:0;height:220px;pointer-events:none;z-index:0;
+  background-image:radial-gradient(circle,rgba(77,131,255,.55) 1px,transparent 1.6px);background-size:13px 13px;
+  -webkit-mask-image:radial-gradient(ellipse 65% 100% at 88% 0%,#000 0%,transparent 72%);mask-image:radial-gradient(ellipse 65% 100% at 88% 0%,#000 0%,transparent 72%);opacity:.55}
+html body .vista{position:relative;z-index:1}
+html body textarea,html body .campo,html body .caja2,html body .placa input,html body .placa textarea{background-color:#0A0A0D}
 #lnkEsc{display:none!important}
 </style>
 </head>
@@ -228,8 +309,7 @@ h4.paso{font-size:12px;margin:34px 0 14px}
 
 <section id="entrar">
   <div class="caja">
-    <img class="sello" src="atlas-sticker.webp" alt="">
-    <div class="marca"><img src="atlas-sticker.webp" alt=""><div><b>Studio <i>MCE</i></b><span class="by">CONSCIENCIA MCE</span></div></div>
+    <div class="marca"><img class="wm" src="mce-wordmark.svg" alt="Consciencia MCE"><span class="by">STUDIO</span></div>
     <h1>Antes de editar, <em>la dirección.</em></h1>
     <p>Pegá la llave de tu estudio. Se guarda en esta computadora.</p>
     <input class="campo" id="llave" type="password" placeholder="Escribí cualquier cosa (es una demo)" autocomplete="off">
@@ -240,7 +320,7 @@ h4.paso{font-size:12px;margin:34px 0 14px}
 
 <div id="app">
   <aside>
-    <div class="marca"><img src="atlas-sticker.webp" alt=""><div><b>Studio <i>MCE</i></b><span class="by">CONSCIENCIA MCE</span></div></div>
+    <div class="marca"><img class="wm" src="mce-wordmark.svg" alt="Consciencia MCE"><span class="by">STUDIO</span></div>
     <button class="btn blanco nuevo" id="btnNuevo">＋ Nuevo video</button>
     <div class="bib"><h6 class="eyeb">Mis videos</h6><div id="lista"></div></div>
     <div class="pie">

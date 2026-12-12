@@ -13,18 +13,18 @@ const css=document.createElement('style');css.textContent=`
 .navx{display:flex;flex-direction:column;gap:3px}
 .navx button{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;font-size:13.5px;color:var(--hueso2);text-align:left;border:1px solid transparent;transition:.15s}
 .navx button svg{width:16px;height:16px;flex:none;color:var(--oro)}
-.navx button:hover{background:rgba(177,140,255,.06);color:var(--hueso)}
-.navx button.on{background:rgba(177,140,255,.1);border-color:var(--linea);color:var(--hueso)}
+.navx button:hover{background:rgba(77,131,255,.06);color:var(--hueso)}
+.navx button.on{background:rgba(77,131,255,.1);border-color:var(--linea);color:var(--hueso)}
 .navx button em{margin-left:auto;font-style:normal;font-size:11px;color:var(--tenue)}
-.navx button.nv{background:linear-gradient(180deg,#D9C8FF,#B18CFF);color:#120b22;font-weight:600;justify-content:center;margin-bottom:6px;border-radius:40px;box-shadow:0 6px 24px rgba(177,140,255,.22)}
-.navx button.nv svg{color:#120b22}.navx button.nv.on{box-shadow:0 0 0 2px rgba(217,200,255,.35)}
+.navx button.nv{background:linear-gradient(180deg,#7FA6FF,#4D83FF);color:#08142E;font-weight:600;justify-content:center;margin-bottom:6px;border-radius:40px;box-shadow:0 6px 24px rgba(77,131,255,.22)}
+.navx button.nv svg{color:#08142E}.navx button.nv.on{box-shadow:0 0 0 2px rgba(217,200,255,.35)}
 .seg{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--panel);border:1px solid var(--linea)}
 .seg button{padding:7px 14px;border-radius:9px;font-size:13px;color:var(--hueso2)}
-.seg button.on{background:var(--oro);color:#120b22;font-weight:600}
+.seg button.on{background:var(--oro);color:#08142E;font-weight:600}
 .barrax{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 20px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chipx{border-radius:999px;padding:5px 12px;font-size:12px;color:var(--hueso2);border:1px solid var(--linea)}
-.chipx:hover{border-color:var(--oroOsc)}.chipx.on{background:var(--oro);color:#120b22;border-color:transparent;font-weight:600}
+.chipx:hover{border-color:var(--oroOsc)}.chipx.on{background:var(--oro);color:#08142E;border-color:transparent;font-weight:600}
 .buscar{margin-left:auto;width:220px!important;padding:8px 12px!important;font-size:13px}
 .grupox{margin:0 0 28px}
 .grupox header{display:flex;align-items:baseline;gap:12px;margin-bottom:12px;flex-wrap:wrap}
@@ -52,16 +52,16 @@ const css=document.createElement('style');css.textContent=`
 .campo2 small{display:block;color:var(--tenue);font-size:12px;margin-top:6px}
 .tonos{display:flex;gap:6px;flex-wrap:wrap}
 .tonos button{border-radius:999px;padding:6px 12px;font-size:12.5px;color:var(--hueso2);border:1px solid var(--linea)}
-.tonos button.on{background:var(--oro);color:#120b22;border-color:transparent;font-weight:600}
-.usox{position:sticky;top:20px;border:1px solid var(--linea);border-radius:18px;padding:20px;background:rgba(177,140,255,.04)}
+.tonos button.on{background:var(--oro);color:#08142E;border-color:transparent;font-weight:600}
+.usox{position:sticky;top:20px;border:1px solid var(--linea);border-radius:18px;padding:20px;background:rgba(77,131,255,.04)}
 .usox b{font-family:var(--serif);font-size:18px;display:block;margin-bottom:10px}
 .usox li{color:var(--hueso2);font-size:13px;margin:0 0 8px 18px}
 textarea.campo{min-height:70px;resize:vertical;line-height:1.5}
-.idv{display:grid;gap:16px;padding:18px;border-radius:16px;border:1px solid var(--linea);background:linear-gradient(160deg,rgba(177,140,255,.07),rgba(14,11,26,.4));margin-bottom:6px}
+.idv{display:grid;gap:16px;padding:18px;border-radius:16px;border:1px solid var(--linea);background:linear-gradient(160deg,rgba(77,131,255,.07),rgba(14,11,26,.4));margin-bottom:6px}
 .idvTxt b{display:block;font-size:18px;margin:6px 0 2px}.idvTxt small{color:var(--tenue);font-size:12.5px}
 .idv .swx{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.idv .swx button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
 .idv .swx button.on{border-color:var(--hueso)}.idv .swx input[type=color]{width:32px;height:32px;border:0;background:none;padding:0;cursor:pointer}
-.idvPrev{--c:#B18CFF;position:relative;border-radius:14px;padding:18px 18px 14px;background:#0c0a16;border:1px solid var(--linea);overflow:hidden}
+.idvPrev{--c:#4D83FF;position:relative;border-radius:14px;padding:18px 18px 14px;background:#0A0A0D;border:1px solid var(--linea);overflow:hidden}
 .idvPrev i{position:absolute;inset:auto -30% -60% auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(closest-side,var(--c),transparent);opacity:.35}
 .idvPrev b{position:relative;display:block;font-size:22px;color:#fff;line-height:1.15}.idvPrev b::after{content:"";display:block;width:44px;height:4px;border-radius:4px;background:var(--c);margin-top:10px}
 .idvPrev small{position:relative;display:block;margin-top:10px;color:var(--tenue);font-size:12px}
@@ -76,16 +76,16 @@ textarea.campo{min-height:70px;resize:vertical;line-height:1.5}
 .bloque{margin-top:14px}
 .bloque label{display:flex;align-items:center;font-family:var(--ancha);font-weight:800;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--tenue);margin-bottom:6px}
 .bloque label button{margin-left:auto;text-transform:none;letter-spacing:0;font-family:var(--sans);font-weight:500;font-size:12px;color:var(--oro2);padding:3px 10px;border-radius:999px;border:1px solid var(--linea)}
-.bloque .txt{white-space:pre-wrap;padding:12px 14px;border-radius:12px;background:#0c0a16;border:1px solid var(--linea);font-size:13.5px;line-height:1.55;color:var(--hueso2)}
+.bloque .txt{white-space:pre-wrap;padding:12px 14px;border-radius:12px;background:#0A0A0D;border:1px solid var(--linea);font-size:13.5px;line-height:1.55;color:var(--hueso2)}
 .titulos{display:flex;flex-direction:column;gap:6px}
-.titulos button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border-radius:12px;background:#0c0a16;border:1px solid var(--linea);font-size:13.5px}
+.titulos button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border-radius:12px;background:#0A0A0D;border:1px solid var(--linea);font-size:13.5px}
 .titulos button:hover{border-color:var(--oroOsc)}
 .titulos button i{margin-left:auto;font-style:normal;font-size:11px;color:var(--tenue)}
 .caja2{position:relative;margin-top:12px}
-.caja2 textarea{width:100%;min-height:92px;resize:vertical;padding:12px 60px 12px 14px;border-radius:12px;background:#0c0a16;border:1px solid var(--linea);outline:none;font-size:14px;line-height:1.5}
+.caja2 textarea{width:100%;min-height:92px;resize:vertical;padding:12px 60px 12px 14px;border-radius:12px;background:#0A0A0D;border:1px solid var(--linea);outline:none;font-size:14px;line-height:1.5}
 .caja2 textarea:focus{border-color:var(--oroOsc)}
-.mic{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--oro2);background:rgba(177,140,255,.08);border:1px solid var(--linea)}
-.mic:hover{background:rgba(177,140,255,.16)}.mic svg{width:19px;height:19px}
+.mic{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--oro2);background:rgba(77,131,255,.08);border:1px solid var(--linea)}
+.mic:hover{background:rgba(77,131,255,.16)}.mic svg{width:19px;height:19px}
 .mic.on{background:#E05A47;color:#fff;border-color:transparent;animation:latido 1s infinite}
 @keyframes latido{0%{box-shadow:0 0 0 0 rgba(224,90,71,.55)}100%{box-shadow:0 0 0 14px rgba(224,90,71,0)}}
 .escucha{display:none;align-items:center;gap:8px;margin-top:8px;font-family:var(--ancha);font-weight:700;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#F08A78}
@@ -199,8 +199,8 @@ const TONOS=['Cercano','Directo','Inspirador','Profesional','Espiritual','Divert
 async function pintarMarca(){
   let m={};try{m=await (await API('/api/marca')).json()}catch(e){}
   const tonos=(m.tonos||'').split(',').map(x=>x.trim()).filter(Boolean);
-  const COLS=['#B18CFF','#3FCF8E','#E8B04B','#E07A5F','#4FA3E0','#F2A0B8','#F4F1FF','#111111'];
-  const col=/^#[0-9a-f]{6}$/i.test(m.color||'')?m.color:'#B18CFF', letra=m.letra||'serif';
+  const COLS=['#4D83FF','#3FCF8E','#E8B04B','#E07A5F','#4FA3E0','#F2A0B8','#F4F1FF','#111111'];
+  const col=/^#[0-9a-f]{6}$/i.test(m.color||'')?m.color:'#4D83FF', letra=m.letra||'serif';
   $('#marcaCuerpo').innerHTML=`<div class="marcax"><div class="formx">
    <div class="idv"><div class="idvTxt"><span class="eyeb">Identidad visual</span><b>Tus colores y tu letra</b><small>Carruseles e historias salen así, sin tener que elegirlo cada vez.</small></div>
     <div class="campo2"><label>Color de tu marca</label><div class="swx" id="mCols">${COLS.map(c=>`<button style="background:${c}" data-c="${c}" class="${c.toLowerCase()===col.toLowerCase()?'on':''}" title="${c}"></button>`).join('')}<input type="color" id="mColor" value="${col}" title="Otro color"></div></div>

@@ -28,15 +28,15 @@ const css=document.createElement('style');css.textContent=`
 .rc:hover .im .x{opacity:1}
 .rc .im .proc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:rgba(5,4,10,.7);font-size:12px;color:var(--oro2);text-align:center;padding:10px}
 .rc .et{padding:9px 10px 10px;font-size:12px;line-height:1.45;color:var(--hueso2);cursor:text;flex:1}
-.rc .et:hover{background:rgba(177,140,255,.05)}
+.rc .et:hover{background:rgba(77,131,255,.05)}
 .rc .et.vacia{color:var(--mal)}
 .rc .et small{display:block;color:var(--tenue);font-size:10.5px;margin-top:4px}
-.rc textarea{width:100%;min-height:80px;border:0;outline:none;background:#0c0a16;padding:9px 10px;font-size:12px;line-height:1.45;resize:vertical}
+.rc textarea{width:100%;min-height:80px;border:0;outline:none;background:#0A0A0D;padding:9px 10px;font-size:12px;line-height:1.45;resize:vertical}
 .recUsa{margin-top:22px;border:1px solid var(--linea);border-radius:16px;padding:16px;background:var(--panel)}
 .recUsa .fila{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .recUsa b{font-family:var(--serif);font-size:17px}
 .recUsa small{color:var(--tenue);font-size:12.5px;display:block;margin-top:6px}
-.recUsa select{background:#0c0a16;border:1px solid var(--linea);border-radius:10px;padding:8px 10px;color:var(--hueso);margin-left:auto}
+.recUsa select{background:#0A0A0D;border:1px solid var(--linea);border-radius:10px;padding:8px 10px;color:var(--hueso);margin-left:auto}
 .usados{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .usados div{width:74px;text-align:center;font-size:10.5px;color:var(--tenue)}
 .usados img{width:74px;height:74px;object-fit:cover;border-radius:10px;border:1px solid var(--linea);display:block;margin-bottom:3px}

@@ -82,8 +82,8 @@ h4.paso::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var
 .acc .btn.oro{padding:14px 28px;font-size:15px}
 .recTabs{margin:0 0 24px}
 .recPanel[hidden]{display:none!important}
-*{scrollbar-width:thin;scrollbar-color:rgba(177,140,255,.35) transparent}
-::-webkit-scrollbar{height:8px;width:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(177,140,255,.3);border-radius:8px}::-webkit-scrollbar-thumb:hover{background:rgba(177,140,255,.5)}
+*{scrollbar-width:thin;scrollbar-color:rgba(77,131,255,.35) transparent}
+::-webkit-scrollbar{height:8px;width:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(77,131,255,.3);border-radius:8px}::-webkit-scrollbar-thumb:hover{background:rgba(77,131,255,.5)}
 `;document.head.appendChild(css);
 // el título de indicaciones queda como subtítulo dentro de «Terminaciones»
 const ind=document.getElementById('indNuevo'); const hi=ind&&ind.previousElementSibling;

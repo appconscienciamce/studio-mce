@@ -66,10 +66,10 @@ const css=document.createElement('style');css.textContent=`
 .carrx{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
 .carrx .formx{gap:16px}
 .objs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.obj{text-align:left;border:1px solid var(--linea);border-radius:14px;padding:12px 13px;background:#0c0a16;transition:.15s}
+.obj{text-align:left;border:1px solid var(--linea);border-radius:14px;padding:12px 13px;background:#0A0A0D;transition:.15s}
 .obj:hover{border-color:var(--oroOsc)}.obj.on{border-color:var(--oro);box-shadow:0 0 0 1px var(--oro)}
 .obj b{display:block;font-size:14px}.obj small{display:block;color:var(--tenue);font-size:11.5px;line-height:1.35;margin-top:3px}
-.obj i{display:flex;gap:3px;margin-top:9px}.obj i s{flex:1;height:14px;border-radius:3px;background:rgba(255,255,255,.1)}.obj.on i s{background:rgba(177,140,255,.35)}
+.obj i{display:flex;gap:3px;margin-top:9px}.obj i s{flex:1;height:14px;border-radius:3px;background:rgba(255,255,255,.1)}.obj.on i s{background:rgba(77,131,255,.35)}
 .carrx.solo{grid-template-columns:minmax(0,1fr)}.carrx.solo .formx{max-width:860px}
 .pasoH{font-family:var(--ancha);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--oro2);margin:14px 0 -4px;font-weight:700}
 .pasoH:first-child{margin-top:0}
@@ -92,7 +92,7 @@ const css=document.createElement('style');css.textContent=`
 .ajus[open]{padding-bottom:14px}.ajusNota{font-size:12px;color:var(--tenue);margin:0 0 8px}
 @media(max-width:820px){.objs:not(.chicos){grid-template-columns:repeat(2,minmax(0,1fr))}}
 .secu{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px}
-.eta{flex:none;width:118px;aspect-ratio:9/14;border:1px solid var(--linea);border-radius:12px;background:#0c0a16;padding:9px;display:flex;flex-direction:column;gap:6px;position:relative}
+.eta{flex:none;width:118px;aspect-ratio:9/14;border:1px solid var(--linea);border-radius:12px;background:#0A0A0D;padding:9px;display:flex;flex-direction:column;gap:6px;position:relative}
 .eta .nro{font-family:var(--ancha);font-size:9px;letter-spacing:.16em;color:var(--tenue)}
 .eta input{background:none;border:0;border-bottom:1px solid transparent;font-weight:600;font-size:13px;padding:0;outline:none;width:100%}
 .eta input:focus{border-bottom-color:var(--oroOsc)}
@@ -108,7 +108,7 @@ const css=document.createElement('style');css.textContent=`
 .placas{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));align-items:start;gap:16px;margin-top:6px}
 .placa{display:flex;flex-direction:column;gap:8px}
 .placa canvas{width:100%;height:auto;border-radius:12px;border:1px solid var(--linea);display:block;background:#000;cursor:zoom-in}
-.placa input,.placa textarea{width:100%;background:#0c0a16;border:1px solid var(--linea);border-radius:10px;padding:8px 10px;font-size:12.5px;outline:none;line-height:1.45}
+.placa input,.placa textarea{width:100%;background:#0A0A0D;border:1px solid var(--linea);border-radius:10px;padding:8px 10px;font-size:12.5px;outline:none;line-height:1.45}
 .placa input{font-weight:600}.placa textarea{min-height:84px;resize:vertical}
 .placa input:focus,.placa textarea:focus{border-color:var(--oroOsc)}
 .placa .np{display:flex;align-items:center;font-family:var(--ancha);font-weight:800;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--tenue)}
@@ -118,14 +118,14 @@ const css=document.createElement('style');css.textContent=`
 .swx button.on{border-color:var(--hueso)}
 .swx input[type=color]{width:32px;height:32px;border:0;background:none;padding:0;cursor:pointer}
 .combos{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
-.combo{display:flex;align-items:center;gap:4px;padding:6px 7px;border-radius:10px;border:1px solid var(--linea);background:#0c0a16;text-align:left}
+.combo{display:flex;align-items:center;gap:4px;padding:6px 7px;border-radius:10px;border:1px solid var(--linea);background:#0A0A0D;text-align:left}
 .combo:hover{border-color:var(--oroOsc)}.combo.on{border-color:var(--oro);box-shadow:0 0 0 1px var(--oro)}
 .combo span{white-space:nowrap;font:700 11px/1 var(--sans);padding:5px 5px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 .combo i{width:9px;height:9px;border-radius:50%;flex:none}
 .combo span b{font:inherit}
 .combo small{font-size:10.5px;color:var(--hueso2);margin:0 0 0 3px!important;line-height:1.2}
 .alt{display:flex!important;align-items:center;gap:7px;margin:10px 0 4px!important;text-transform:none!important;letter-spacing:0!important;font:400 12.5px var(--sans)!important;color:var(--hueso2)!important;cursor:pointer}
-.tuMarca{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--linea);background:#0c0a16}
+.tuMarca{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--linea);background:#0A0A0D}
 .tuMarca span{width:22px;height:22px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
 .tuMarca b{font-size:14px}.tuMarca small{color:var(--tenue);font-size:12px;margin:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tuMarca button{margin-left:auto;font-size:12px;color:var(--oro2);border:1px solid var(--linea);border-radius:99px;padding:3px 10px}
@@ -195,7 +195,7 @@ $('#histMasObj').onclick=()=>{$('#histObjs2').hidden=!$('#histObjs2').hidden;pin
 // vista previa: cada historia como una pantalla de celular (solo mirar); para cambiarlas, «Ajustar etapas»
 function pintarTels(){
   const n=etapas.length;$('#histP3').textContent=`03 · Así van a quedar: ${n} historias`;
-  $('#histTels').style.setProperty('--ac',dis.acento||'#B18CFF');
+  $('#histTels').style.setProperty('--ac',dis.acento||'#4D83FF');
   $('#histTels').innerHTML=etapas.map((e,i)=>`<div class="tel"><span class="tn">${i+1}/${n}</span><i></i><b>${esc(e.nombre||'Historia '+(i+1))}</b><small>${esc(e.guia||'')}</small></div>`).join('');
 }
 // en historias el diseño sale de «Mi marca»: el panel de Diseño aparece recién con el resultado, para cambiar el look
