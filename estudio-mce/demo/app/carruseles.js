@@ -25,17 +25,19 @@ const MEDIDAS={'45':{nom:'4:5 vertical',w:1080,h:1350},'11':{nom:'1:1 cuadrado',
 const HIST={w:1080,h:1920};
 // textos de la pantalla según el tipo: carrusel (feed) o historias (9:16)
 const TIPOS={carrusel:{eyeb:'Carruseles',h2:'Tus ideas, <em>en carrusel.</em>',sub:'Escribí una idea o un guion, o elegí uno de tus videos. La IA arma las placas con tu marca; vos las retocás y las bajás listas para Instagram.',cant:[5,7,10],def:7,lbl:'Cantidad de placas',btn:'Crear carrusel',una:'placa',varias:'placas',ph:'Ej.: que cierre invitando a comentar «QUIERO»'},
- historias:{eyeb:'Historias',h2:'Creá una <em>secuencia.</em>',sub:'Elegí el objetivo y mirá la secuencia antes de crearla. La IA escribe cada historia según su etapa y te sugiere qué sticker poner.',cant:[3,5,7],def:5,lbl:'Cantidad de historias',btn:'Crear secuencia',una:'historia',varias:'historias',ph:'Ej.: que la última invite a responder «QUIERO» por mensaje'}};
+ historias:{eyeb:'Historias',h2:'Tus historias, <em>en 3 pasos.</em>',sub:'Contá de qué querés hablar, elegí qué querés lograr y la IA te arma las historias listas para subir: imágenes verticales con tu marca y un sticker sugerido para cada una.',cant:[3,5,7],def:5,lbl:'Cantidad de historias',btn:'Crear mis historias',una:'historia',varias:'historias',ph:'Ej.: que la última invite a responder «QUIERO» por mensaje'}};
 // (2026-12-12, pedido de Santi) ESTUDIO DE HISTORIAS: se elige el objetivo y sale la secuencia (etapas en orden).
 // La cantidad de historias = la cantidad de etapas. Cada etapa se puede renombrar, sacar, sumar o mover antes de crear.
+// (2026-12-12 v2, Alex: "no termino de entenderlo") 3 pasos guiados: 4 objetivos grandes (principal:1) y el resto en «Más objetivos».
 const OBJETIVOS=[
- {id:'trayectoria',nom:'Trayectoria',sub:'Tu historia: de dónde venís y por qué te pueden creer',et:[['Hook','una frase que despierte curiosidad por tu historia'],['De dónde vengo','el punto de partida, concreto y humano'],['El quiebre','el momento que lo cambió todo'],['Lo que aprendí','la lección, sin sermón'],['Hoy','dónde estás ahora y qué hacés'],['Cierre','invitá a responder o a seguirte']]},
- {id:'lifestyle',nom:'Lifestyle',sub:'Tu día real para que te conozcan y conecten',et:[['Hook','abrí con un momento del día que genere intriga'],['Momento','qué estás haciendo, como si lo vieran en vivo'],['Detrás de escena','algo que nadie ve de tu trabajo o tu vida'],['Reflexión','lo que pensás de eso, en una idea'],['Pregunta','cerrá con una pregunta para que respondan']]},
- {id:'vender',nom:'Vender',sub:'Llevar a la acción con una oferta clara',et:[['Hook','nombrá el dolor de quien mira en una pregunta'],['Problema','por qué le pasa, sin culparlo'],['Lo que cambia','cómo se ve la vida resuelta'],['Prueba','un caso, un resultado real o tu experiencia'],['Oferta','qué ofrecés, en simple'],['Acción','qué tiene que hacer ahora (link o palabra clave)']]},
+ {id:'conectar',principal:1,nom:'Conectar',sub:'Que te conozcan y confíen en vos',et:[['Gancho','un momento real que despierte curiosidad'],['Tu momento','qué estás viviendo o haciendo, como si lo vieran en vivo'],['Detrás de escena','algo que nadie ve de tu trabajo o tu vida'],['Lo que pensás','tu mirada sobre eso, en una idea'],['Pregunta','cerrá con una pregunta para que te respondan']]},
+ {id:'vender',principal:1,nom:'Vender',sub:'Llevar a la acción con una oferta clara',et:[['Gancho','nombrá el dolor de quien mira en una pregunta'],['Problema','por qué le pasa, sin culparlo'],['Lo que cambia','cómo se ve la vida resuelta'],['Prueba','un caso, un resultado real o tu experiencia'],['Oferta','qué ofrecés, en simple'],['Acción','qué tiene que hacer ahora (link o palabra clave)']]},
+ {id:'ensenar',principal:1,nom:'Enseñar',sub:'Dar valor y posicionarte como referente',et:[['Gancho','el error o mito que vas a desarmar'],['Por qué importa','qué se pierde por no saberlo'],['Paso 1','primer paso, concreto'],['Paso 2','segundo paso, concreto'],['Paso 3','tercer paso, concreto'],['Guardalo','invitá a guardar o compartir']]},
+ {id:'comunidad',principal:1,nom:'Que te respondan',sub:'Preguntas, encuestas y mensajes',et:[['Pregunta','una pregunta fácil de responder'],['Encuesta','dos opciones claras para votar'],['Tu opinión','qué pensás vos y por qué'],['Debate','una idea que invite a opinar'],['Invitación','que te escriban por mensaje']]},
+ {id:'trayectoria',nom:'Contar mi historia',sub:'Tu historia: de dónde venís y por qué te pueden creer',et:[['Gancho','una frase que despierte curiosidad por tu historia'],['De dónde vengo','el punto de partida, concreto y humano'],['El quiebre','el momento que lo cambió todo'],['Lo que aprendí','la lección, sin sermón'],['Hoy','dónde estás ahora y qué hacés'],['Cierre','invitá a responder o a seguirte']]},
+ {id:'lifestyle',nom:'Mostrar mi día',sub:'Tu día real para que te conozcan y conecten',et:[['Gancho','abrí con un momento del día que genere intriga'],['Momento','qué estás haciendo, como si lo vieran en vivo'],['Detrás de escena','algo que nadie ve de tu trabajo o tu vida'],['Reflexión','lo que pensás de eso, en una idea'],['Pregunta','cerrá con una pregunta para que respondan']]},
  {id:'lanzamiento',nom:'Lanzamiento',sub:'Generar expectativa antes de abrir algo nuevo',et:[['Intriga','algo se viene, sin decir qué'],['Problema','el problema que resuelve'],['Revelación','qué es'],['Beneficios','2 o 3 cosas que gana quien entra'],['Urgencia','por qué ahora (fecha, cupos)'],['Acción','anotate, respondé o tocá el link']]},
- {id:'ensenar',nom:'Enseñar',sub:'Dar valor y posicionarte como referente',et:[['Hook','el error o mito que vas a desarmar'],['Por qué importa','qué se pierde por no saberlo'],['Paso 1','primer paso, concreto'],['Paso 2','segundo paso, concreto'],['Paso 3','tercer paso, concreto'],['Guardalo','invitá a guardar o compartir']]},
- {id:'comunidad',nom:'Comunidad',sub:'Que respondan, voten y te escriban',et:[['Pregunta','una pregunta fácil de responder'],['Encuesta','dos opciones claras para votar'],['Tu opinión','qué pensás vos y por qué'],['Debate','una idea que invite a opinar'],['Invitación','que te escriban por mensaje']]},
- {id:'otro',nom:'Otro objetivo',sub:'Una secuencia simple que adaptás a lo que quieras',et:[['Hook','frená el scroll'],['Contexto','de qué se trata'],['Desarrollo','la idea central'],['Cierre','qué tiene que hacer quien mira']]},
+ {id:'otro',nom:'Otro objetivo',sub:'Una secuencia simple que adaptás a lo que quieras',et:[['Gancho','frená el scroll'],['Contexto','de qué se trata'],['Desarrollo','la idea central'],['Cierre','qué tiene que hacer quien mira']]},
 ];
 const DIS0={plantilla:'noche',acento:'#3FCF8E',letra:'serif',medida:'45',usuario:''};
 
@@ -48,6 +50,27 @@ const css=document.createElement('style');css.textContent=`
 .obj:hover{border-color:var(--oroOsc)}.obj.on{border-color:var(--oro);box-shadow:0 0 0 1px var(--oro)}
 .obj b{display:block;font-size:14px}.obj small{display:block;color:var(--tenue);font-size:11.5px;line-height:1.35;margin-top:3px}
 .obj i{display:flex;gap:3px;margin-top:9px}.obj i s{flex:1;height:14px;border-radius:3px;background:rgba(255,255,255,.1)}.obj.on i s{background:rgba(177,140,255,.35)}
+.carrx.solo{grid-template-columns:minmax(0,1fr)}.carrx.solo .formx{max-width:860px}
+.pasoH{font-family:var(--ancha);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--oro2);margin:14px 0 -4px;font-weight:700}
+.pasoH:first-child{margin-top:0}
+.objs:not(.chicos){grid-template-columns:repeat(4,minmax(0,1fr))}
+.objs:not(.chicos) .obj{padding:16px 15px}.objs:not(.chicos) .obj b{font-size:15.5px}
+.objs.chicos{margin-top:10px}.objs[hidden]{display:none!important}
+.masObj{margin-top:10px;font-size:12.5px;color:var(--oro2);border:0;background:none;padding:2px 0}
+.masObj:hover{color:var(--hueso)}
+.tels{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
+.tel{aspect-ratio:9/16;border-radius:16px;padding:12px 11px;display:flex;flex-direction:column;gap:7px;position:relative;overflow:hidden;
+ background:linear-gradient(170deg,color-mix(in srgb,var(--ac) 22%,#0d0b17),#0b0a12 70%);border:1px solid rgba(255,255,255,.09);box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.tel::before{content:'';position:absolute;top:7px;left:10px;right:10px;height:2px;border-radius:2px;background:rgba(255,255,255,.18)}
+.tel .tn{font-family:var(--ancha);font-size:9.5px;letter-spacing:.14em;color:rgba(255,255,255,.55);margin-top:6px}
+.tel i{width:22px;height:3px;border-radius:2px;background:var(--ac);margin-top:auto}
+.tel b{font-size:14.5px;line-height:1.2}
+.tel small{font-size:11px;line-height:1.35;color:rgba(255,255,255,.62);margin-bottom:auto}
+.ajus{margin-top:14px;border:1px solid var(--linea);border-radius:14px;padding:0 14px}
+.ajus summary{cursor:pointer;padding:12px 0;font-size:13px;color:var(--hueso2);list-style:none}
+.ajus summary::before{content:'▸ ';color:var(--oro2)}.ajus[open] summary::before{content:'▾ '}
+.ajus[open]{padding-bottom:14px}.ajusNota{font-size:12px;color:var(--tenue);margin:0 0 8px}
+@media(max-width:820px){.objs:not(.chicos){grid-template-columns:repeat(2,minmax(0,1fr))}}
 .secu{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px}
 .eta{flex:none;width:118px;aspect-ratio:9/14;border:1px solid var(--linea);border-radius:12px;background:#0c0a16;padding:9px;display:flex;flex-direction:column;gap:6px;position:relative}
 .eta .nro{font-family:var(--ancha);font-size:9px;letter-spacing:.16em;color:var(--tenue)}
@@ -109,14 +132,20 @@ $('main').insertAdjacentHTML('beforeend',`
  <p class="sub" id="carSub"></p>
  <div class="histo" id="carHisto"></div>
  <div class="carrx"><div class="formx" id="carForm">
-  <div class="campo2" id="histObj" style="display:none"><label>Objetivo</label><div class="objs" id="histObjs"></div></div>
-  <div class="campo2" id="histSec" style="display:none"><label>Vista previa de la secuencia <small style="display:inline;margin:0;text-transform:none;letter-spacing:0;font-family:var(--sans);font-weight:400">(renombrá, mové o sacá etapas)</small></label><div class="secu" id="histSecu"></div></div>
+  <h4 class="pasoH hiS">01 · ¿De qué querés hablar?</h4>
   <div class="campo2"><label id="carFuenteLbl">¿De dónde sale?</label>
    <div class="seg" id="carFuente"><button data-f="texto" class="on">Una idea o guion</button><button data-f="video">Uno de mis videos</button></div></div>
   <div class="campo2" id="carTexto"><div class="cam caja2" style="margin-top:0"><textarea class="pedido" id="carIdea" maxlength="6000" placeholder="Ej.: 5 señales de que estás creando desde el miedo y no desde lo que sos… Podés pegar un guion entero."></textarea></div></div>
   <div class="campo2" id="carVideo" style="display:none"><select class="campo selv" id="carSel"></select><small>Usa lo que dijiste en ese video.</small></div>
+  <h4 class="pasoH hiS">02 · ¿Qué querés lograr?</h4>
+  <div class="campo2 hiS" id="histObj"><div class="objs" id="histObjs"></div>
+   <button type="button" class="masObj" id="histMasObj">Más objetivos ▾</button><div class="objs chicos" id="histObjs2" hidden></div></div>
+  <h4 class="pasoH hiS" id="histP3">03 · Así van a quedar</h4>
+  <div class="campo2 hiS" id="histSec"><div class="tels" id="histTels"></div>
+   <details class="ajus" id="histAjus"><summary>Ajustar etapas e indicaciones</summary>
+    <p class="ajusNota">Renombrá, mové, sacá o sumá historias (de 3 a 9).</p><div class="secu" id="histSecu"></div><div id="histIndVa"></div></details></div>
   <div class="campo2" id="carCantCampo"><label id="carCantLbl">Cantidad de placas</label><div class="chips" id="carCant"></div></div>
-  <div class="campo2"><label>Indicaciones <small style="display:inline;margin:0;text-transform:none;letter-spacing:0;font-family:var(--sans);font-weight:400">(opcional)</small></label>
+  <div class="campo2" id="carIndCampo"><label>Indicaciones <small style="display:inline;margin:0;text-transform:none;letter-spacing:0;font-family:var(--sans);font-weight:400">(opcional)</small></label>
    <input class="campo" id="carInd" maxlength="600" placeholder="Ej.: que cierre invitando a comentar «QUIERO»"></div>
   <div class="acc"><button class="btn oro" id="carCrear">Crear carrusel</button><small id="carNota">Tarda unos 20 a 40 segundos.</small></div>
  </div>
@@ -125,17 +154,32 @@ $('main').insertAdjacentHTML('beforeend',`
 
 /* ---------- estado ---------- */
 let fuente='texto', cant=7, tipo='carrusel', actual=null, dis={...DIS0}, guardarT=null;
-let obj='trayectoria', etapas=OBJETIVOS[0].et.map(([nombre,guia])=>({nombre,guia}));
+let obj='conectar', etapas=OBJETIVOS[0].et.map(([nombre,guia])=>({nombre,guia}));
 function pintarObjs(){
-  $('#histObjs').innerHTML=OBJETIVOS.map(o=>`<button type="button" class="obj ${o.id===obj?'on':''}" data-o="${o.id}"><b>${o.nom}</b><small>${o.sub}</small><i>${o.et.map(()=>'<s></s>').join('')}</i></button>`).join('');
-  $$('#histObjs .obj').forEach(b=>b.onclick=()=>{obj=b.dataset.o;etapas=OBJETIVOS.find(o=>o.id===obj).et.map(([nombre,guia])=>({nombre,guia}));pintarObjs();pintarSecu()});
+  const bot=o=>`<button type="button" class="obj ${o.id===obj?'on':''}" data-o="${o.id}"><b>${o.nom}</b><small>${o.sub}</small></button>`;
+  $('#histObjs').innerHTML=OBJETIVOS.filter(o=>o.principal).map(bot).join('');
+  $('#histObjs2').innerHTML=OBJETIVOS.filter(o=>!o.principal).map(bot).join('');
+  if(!(OBJETIVOS.find(o=>o.id===obj)||{}).principal)$('#histObjs2').hidden=false;
+  $('#histMasObj').textContent=$('#histObjs2').hidden?'Más objetivos ▾':'Menos objetivos ▴';
+  $$('#histObj .obj').forEach(b=>b.onclick=()=>{obj=b.dataset.o;etapas=OBJETIVOS.find(o=>o.id===obj).et.map(([nombre,guia])=>({nombre,guia}));pintarObjs();pintarSecu()});
 }
-function pintarSecu(){
+$('#histMasObj').onclick=()=>{$('#histObjs2').hidden=!$('#histObjs2').hidden;pintarObjs()};
+// vista previa: cada historia como una pantalla de celular (solo mirar); para cambiarlas, «Ajustar etapas»
+function pintarTels(){
+  const n=etapas.length;$('#histP3').textContent=`03 · Así van a quedar: ${n} historias`;
+  $('#histTels').style.setProperty('--ac',dis.acento||'#B18CFF');
+  $('#histTels').innerHTML=etapas.map((e,i)=>`<div class="tel"><span class="tn">${i+1}/${n}</span><i></i><b>${esc(e.nombre||'Historia '+(i+1))}</b><small>${esc(e.guia||'')}</small></div>`).join('');
+}
+// en historias el diseño sale de «Mi marca»: el panel de Diseño aparece recién con el resultado, para cambiar el look
+function ajustarDis(){const ocultar=tipo==='historias'&&!actual;
+  $('#carDis').style.display=ocultar?'none':'';$('.carrx').classList.toggle('solo',ocultar);
+  $('#carNota').textContent=tipo==='historias'?`Tarda unos 30 segundos. Recibís ${etapas.length} imágenes verticales para subir, con un sticker sugerido en cada una.`:'Tarda unos 20 a 40 segundos.'}
+function pintarSecu(){pintarTels();if(tipo==='historias')ajustarDis();
   $('#histSecu').innerHTML=etapas.map((e,i)=>`<div class="eta" data-i="${i}"><span class="nro">${String(i+1).padStart(2,'0')}</span><input value="${esc(e.nombre)}" maxlength="40"><small>${esc(e.guia||'')}</small>
     <span class="ctl"><button type="button" data-m="-1" title="Mover antes" ${i?'':'disabled'}>‹</button><button type="button" data-m="1" title="Mover después" ${i<etapas.length-1?'':'disabled'}>›</button><button type="button" data-x title="Sacar" ${etapas.length>3?'':'disabled'}>✕</button></span></div>`).join('')
     +(etapas.length<9?'<div class="eta mas" id="histMas">＋ Etapa</div>':'');
   $$('#histSecu .eta[data-i]').forEach(d=>{const i=+d.dataset.i;
-    d.querySelector('input').oninput=e=>{etapas[i].nombre=e.target.value};
+    d.querySelector('input').oninput=e=>{etapas[i].nombre=e.target.value;pintarTels()};
     d.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const j=i+ +b.dataset.m;[etapas[i],etapas[j]]=[etapas[j],etapas[i]];pintarSecu()});
     d.querySelector('[data-x]').onclick=()=>{etapas.splice(i,1);pintarSecu()}});
   const m=$('#histMas');if(m)m.onclick=()=>{etapas.splice(etapas.length-1,0,{nombre:'Nueva etapa',guia:''});pintarSecu()};
@@ -146,8 +190,13 @@ $$('#carFuente button').forEach(b=>b.onclick=()=>{fuente=b.dataset.f;$$('#carFue
 function ponerTipo(tp){if(tp!==tipo){actual=null;$('#carRes').innerHTML=''}tipo=tp;const T=TIPOS[tp];
   $('#carEyeb').textContent=T.eyeb;$('#carH2').innerHTML=T.h2;$('#carSub').textContent=T.sub;$('#carCantLbl').textContent=T.lbl;
   $('#carCrear').textContent=T.btn;$('#carInd').placeholder=T.ph;cant=T.def;
-  const hi=tp==='historias';$('#histObj').style.display=hi?'':'none';$('#histSec').style.display=hi?'':'none';$('#carCantCampo').style.display=hi?'none':'';
-  $('#carFuenteLbl').textContent=hi?'¿Sobre qué?':'¿De dónde sale?';if(hi){pintarObjs();pintarSecu()}
+  $('#carIdea').placeholder=tp==='historias'?'Ej.: el día que dejé mi trabajo para dedicarme a esto, qué sentí y qué aprendí… Podés pegar un guion entero.':'Ej.: 5 señales de que estás creando desde el miedo y no desde lo que sos… Podés pegar un guion entero.';
+  const hi=tp==='historias';$$('#carForm .hiS').forEach(e=>e.style.display=hi?'':'none');$('#carCantCampo').style.display=hi?'none':'';
+  $('#carFuenteLbl').style.display=hi?'none':'';
+  // en historias las indicaciones van dentro de «Ajustar»; en carruseles, a la vista
+  if(hi)$('#histIndVa').appendChild($('#carIndCampo'));else $('#carCantCampo').after($('#carIndCampo'));
+  if(hi){pintarObjs();pintarSecu()}
+  ajustarDis();
   $('#carCant').innerHTML=T.cant.map(n=>`<button class="chipx ${n===cant?'on':''}" data-n="${n}">${n}</button>`).join('');
   $$('#carCant button').forEach(b=>b.onclick=()=>{cant=+b.dataset.n;$$('#carCant button').forEach(x=>x.classList.toggle('on',x===b))});}
 ponerTipo('carrusel');
@@ -156,7 +205,7 @@ async function pintarInicio(){
   const vs=LISTA.filter(t=>t.estado==='listo');
   $('#carSel').innerHTML=vs.length?vs.map(t=>`<option value="${t.id}">${esc(t.nombre.replace(/\.[^.]+$/,''))} · ${fecha(t.creado)}</option>`).join(''):'<option value="">Todavía no tenés videos terminados</option>';
   await tomarMarca();
-  await cargarFotos();pintarDis();pintarHisto();
+  await cargarFotos();pintarDis();pintarHisto();if(tipo==='historias')pintarTels();
 }
 async function pintarHisto(){
   let cs=[];try{cs=await (await API('/api/carruseles')).json()}catch(e){}
@@ -206,7 +255,7 @@ $('#carCrear').onclick=async()=>{
 /* ---------- editor de placas ---------- */
 function abrirCar(c,quieto){
   if((c.tipo||'carrusel')!==tipo)ponerTipo(c.tipo||'carrusel');
-  actual=c;if(c.diseno&&c.diseno.plantilla){const u=dis.usuario;dis={...DIS0,...c.diseno};if(!dis.usuario)dis.usuario=u;pintarDis()}
+  actual=c;ajustarDis();if(c.diseno&&c.diseno.plantilla){const u=dis.usuario;dis={...DIS0,...c.diseno};if(!dis.usuario)dis.usuario=u;pintarDis()}
   $$('#carHisto button').forEach(b=>b.classList.toggle('on',b.dataset.id===c.id));
   const n=c.slides.length, T=TIPOS[tipo], hi=tipo==='historias';
   $('#carRes').innerHTML=`<div class="cajax"><div class="cabx"><b>${esc(c.tema)}</b><small>${n} ${T.varias}${c.origen?' · del video '+esc(c.origen.replace(/\.[^.]+$/,'')):''}. Tocá cualquier texto para cambiarlo. Lo que va *entre asteriscos* sale resaltado.</small></div>
@@ -232,7 +281,7 @@ function abrirCar(c,quieto){
   $('#carBajar').onclick=bajarTodas;
   if($('#carCompartir'))$('#carCompartir').onclick=compartir;
   $('#carBorrar').onclick=async()=>{if(!confirm('¿Borrar '+(hi?'estas historias':'este carrusel')+'? No se puede deshacer.'))return;
-    await API('/api/carruseles',{method:'POST',body:JSON.stringify({id:actual.id,borrar:true})}).catch(()=>null);actual=null;$('#carRes').innerHTML='';pintarHisto();toast('Borrado')};
+    await API('/api/carruseles',{method:'POST',body:JSON.stringify({id:actual.id,borrar:true})}).catch(()=>null);actual=null;$('#carRes').innerHTML='';ajustarDis();pintarHisto();toast('Borrado')};
   dibujarTodas();if(!quieto)$('#carRes').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function rehacer(i){

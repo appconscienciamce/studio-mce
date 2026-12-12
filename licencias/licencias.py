@@ -6,7 +6,7 @@ Si el mismo código se intenta usar en otro servidor, se rechaza. El editor del 
 
 Administrar (en el VPS):
   python licencias.py nueva  "Nombre Cliente"      -> crea el código (se muestra UNA vez)
-  python licencias.py nueva  "Nombre Cliente" --compus 2 -> licencia PARA LA COMPU (editor instalado; opción B, 2026-12-11):
+  python licencias.py nueva  "Nombre Cliente" --compus 1 -> licencia PARA LA COMPU (siempre 1 compu por codigo, Romina 2026-12-12) (editor instalado; opción B, 2026-12-11):
                                                     se activa una vez por compu, hasta N compus; sin chequeos ni corte a distancia
   python licencias.py lista                        -> clientes, estado, servidor atado, último chequeo
   python licencias.py cortar "Nombre Cliente"      -> corta la licencia (su editor deja de editar)
@@ -135,7 +135,8 @@ def cli():
         d[c] = {"cliente": nombre, "creada": ahora(), "activa": True, "huella": None, "dominio": None,
                 "activada": None, "ultimo_chequeo": None, "ip": None}
         if "--compus" in args:
-            d[c].update(tipo="compu", max_compus=int(args[args.index("--compus") + 1]), compus=[])
+            # (Romina 2026-12-12) UN codigo por compu, para tener mayor control: se ignora un numero mayor a 1
+            d[c].update(tipo="compu", max_compus=1, compus=[])
         guardar(d); claves()
         if d[c].get("tipo") == "compu":
             print(f"Licencia de {nombre} para {d[c]['max_compus']} compu(s): {c}\n"
