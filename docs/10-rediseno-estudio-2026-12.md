@@ -69,11 +69,32 @@ Pedido de Santi: que, desde que alguien entra hasta que tiene una pieza terminad
   - Después se analizan como cualquier foto o video subido.
 - **Falta de parte de MCE:** crear el proyecto de Google Cloud y pasar el ID de cliente. Sin eso no se puede probar.
 
+## Segunda vuelta (12-12, tarde)
+
+- **Historias en 3 pasos guiados.** La primera versión costaba entenderla, así que ahora el orden es:
+  - 01, de qué querés hablar;
+  - 02, qué querés lograr: Conectar, Vender, Enseñar o Que te respondan, y el resto en «Más objetivos»;
+  - 03, así van a quedar: las historias como pantallas de celular.
+
+  Editar las etapas y las indicaciones queda plegado en «Ajustar». El panel de Diseño aparece recién con el resultado.
+- **Combinaciones de color como las historias de Santi.** Hay 8 combinaciones de dos cajas:
+  - el título en caja oscura, con la palabra *resaltada* en color;
+  - la bajada en caja clara;
+  - el llamado final en una caja de color.
+
+  También se puede **alternar claro y oscuro** entre historias, y cambiar el color de una sola con 🎨.
+- **La estética de la plataforma de Consciencia MCE** (plataforma.conscienciamce.com), que reemplaza la dorada con serif:
+  - letra Inter, fondo #080808, acento azul #2563EB y tarjetas grises de 18px;
+  - el logo wordmark y la cabecera de «códigos», con puntitos azules que titilan (`mce-fondo.js`);
+  - sin las ventanas de Mac.
+- **Link externo de prueba:** https://studio-mce.2-25-106-209.sslip.io. Es la web de Studio MCE servida desde el VPS de SINAPSIS, sobre el motor del editor. Se entra con la llave del editor.
+
 ## Pendiente
 
 1. **Los 6 formatos definitivos de Santi:** cambiar `FORMATOS_VISIBLES` y las muestras (videos y portadas de ejemplo).
 2. **Google Drive:** proyecto de Cloud de MCE → botón en Recursos (ver arriba).
 3. **Carruseles:** la misma tira horizontal que historias, opcional (hoy es grilla).
 4. **Biblioteca de recursos:** buscador por lo que se ve en cada foto y video (la IA ya lo anota) y uso por pieza.
-5. **Plantillas de historias por estilo visual**, además de las de color (Noche / Papel / Tu color / con foto).
+5. **Más recursos de las historias de Santi:** flechas dibujadas a mano, texto chico de máquina de escribir, frases grandes sin caja («ÉXITO INTEGRAL») y subrayado tipo pincel.
 6. **Auditoría completa en Windows** con el paquete instalado (hecha en la instalación de prueba; falta en una compu limpia).
+7. **Dominio propio para Studio MCE** (por ejemplo estudio.conscienciamce.com) y la instalación en el servidor de MCE, en lugar del link de prueba.
