@@ -102,7 +102,14 @@ def leer(tid):
 
 def escribir(t):
     f = TRAB / t["id"] / "estado.json"
-    tmp = f.with_suffix(".tmp"); tmp.write_text(json.dumps(t, ensure_ascii=False, indent=1), encoding="utf-8"); tmp.replace(f)
+    tmp = f.with_suffix(".tmp"); tmp.write_text(json.dumps(t, ensure_ascii=False, indent=1), encoding="utf-8")
+    for i in range(20):  # en Windows falla si alguien lee estado.json justo en ese momento: reintentar
+        try:
+            tmp.replace(f); return
+        except PermissionError:
+            if i == 19:
+                raise
+            time.sleep(0.05 * (i + 1))
 
 
 def publico(t):
