@@ -821,6 +821,7 @@ async def carruseles(req):
                 c["slides"] = [{"titulo": str(s.get("titulo", ""))[:140], "texto": str(s.get("texto", ""))[:420],
                                 **({"sticker": str(s.get("sticker") or "")[:160]} if s.get("sticker") else {}),
                                 **({"etapa": str(s.get("etapa"))[:40]} if s.get("etapa") else {}),
+                                **({"combo": str(s.get("combo"))} if re.fullmatch(r"[a-z]{2,20}", str(s.get("combo") or "")) else {}),  # color de esa historia
                                 **({"foto": str(s.get("foto"))} if re.fullmatch(r"-|[\w-]{4,40}", str(s.get("foto") or "")) else {})}
                                for s in q["slides"][:12] if isinstance(s, dict)]
             if isinstance(q.get("diseno"), dict):

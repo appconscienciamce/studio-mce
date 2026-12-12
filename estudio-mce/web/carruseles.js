@@ -19,6 +19,26 @@ const PLANTILLAS=[
  {id:'suave',nom:'Suave · tu foto',foto:true},
 ];
 const esFoto=()=>!!(PLANTILLAS.find(p=>p.id===dis.plantilla)||{}).foto;
+// (2026-12-12, Alex) COMBINACIONES DE COLOR para historias, como las de las cuentas de referencia (REFERENCIAS.md):
+// caja = fondo del rótulo, fg = su letra, hl/hlFg = la palabra resaltada (*así*), fondo/tit/txt = versión sin foto.
+// Se elige una para toda la secuencia, se puede alternar claro/oscuro entre historias y cambiar el color de una sola.
+const COMBOS=[
+ {id:'marca',nom:'Tu marca'},
+ {id:'mostaza',nom:'Negro, blanco y mostaza',caja:'#111111',fg:'#FFFFFF',caja2:'#FFFFFF',fg2:'#111111',hl:'#F2B632',hlFg:'#111111',fondo:['#1C1913','#0A0907'],tit:'#F5EFE3',txt:'rgba(245,239,227,.84)'},
+ {id:'rojo',nom:'Negro, blanco y rojo',caja:'#111111',fg:'#FFFFFF',caja2:'#FFFFFF',fg2:'#111111',hl:'#FF3B5C',hlFg:'#FFFFFF',fondo:['#161616','#050505'],tit:'#FFFFFF',txt:'rgba(255,255,255,.86)'},
+ {id:'blanco',nom:'Blanco, negro y rojo',caja:'#FFFFFF',fg:'#111111',caja2:'#111111',fg2:'#FFFFFF',hl:'#E5484D',hlFg:'#FFFFFF',fondo:['#F6F4F0','#E9E5DE'],tit:'#111111',txt:'rgba(17,17,17,.8)'},
+ {id:'crema',nom:'Café, crema y terracota',caja:'#2A211B',fg:'#F5EEE3',caja2:'#F5EEE3',fg2:'#2A211B',hl:'#E07A5F',hlFg:'#FFFFFF',fondo:['#F4EDE2','#E7DCCB'],tit:'#2A211B',txt:'rgba(42,33,27,.8)'},
+ {id:'rosa',nom:'Blanco, ciruela y rosa',caja:'#FFFFFF',fg:'#2B1B22',caja2:'#2B1B22',fg2:'#FFFFFF',hl:'#F2B8C6',hlFg:'#2B1B22',fondo:['#F8EEF0','#EED9DF'],tit:'#2B1B22',txt:'rgba(43,27,34,.8)'},
+ {id:'bosque',nom:'Bosque, crema y oro',caja:'#1F3A2E',fg:'#F5EEE3',caja2:'#F5EEE3',fg2:'#1F3A2E',hl:'#E9C46A',hlFg:'#1F3A2E',fondo:['#1F3A2E','#11231B'],tit:'#F5EEE3',txt:'rgba(245,238,227,.84)'},
+ {id:'azul',nom:'Azul, blanco y amarillo',caja:'#14213D',fg:'#FFFFFF',caja2:'#FFFFFF',fg2:'#14213D',hl:'#FFD23F',hlFg:'#14213D',fondo:['#14213D','#0A1222'],tit:'#FFFFFF',txt:'rgba(255,255,255,.85)'},
+];
+// combinación de la historia i (la propia de esa historia, o la de la secuencia; con «alternar», en las pares se dan vuelta las cajas)
+function comboDe(i){const s=(actual&&actual.slides[i])||{};let K=COMBOS.find(c=>c.id===(s.combo||dis.combo))||COMBOS[0];
+  if(K.id==='marca'){const a=dis.acento||'#E5484D';K={...K,caja:'#111111',fg:'#FFFFFF',caja2:'#FFFFFF',fg2:'#111111',hl:a,hlFg:tinta(a),fondo:null}}
+  if(!s.combo&&String(dis.alternar)==='1'&&i%2===1)K={...K,caja:K.caja2,fg:K.fg2,caja2:K.caja,fg2:K.fg,...(K.fondo?{fondo:[K.tit,mezcla(K.tit,'#000000',.08)],tit:K.fondo[0],txt:K.fondo[0]}:{})};
+  return K}
+// la palabra resaltada: en caja oscura va en letra de color (como «grupo de entrenamiento» en mostaza); en caja clara, en caja de color
+const resalte=(K,caja)=>luz(caja)<.45?{hlFg:K.hl}:{hlBg:K.hl,hlFg:K.hlFg};
 const ACENTOS=['#3FCF8E','#C9A96E','#E07A5F','#7C6CF2','#3FA7D6','#E8B4BC','#F2C94C'];
 const LETRAS={serif:{nom:'Elegante',tit:"'Playfair Display'",peso:'700'},moderna:{nom:'Moderna',tit:"'Montserrat'",peso:'800'}};
 const MEDIDAS={'45':{nom:'4:5 vertical',w:1080,h:1350},'11':{nom:'1:1 cuadrado',w:1080,h:1080}};
@@ -97,6 +117,14 @@ const css=document.createElement('style');css.textContent=`
 .swx button{width:28px;height:28px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
 .swx button.on{border-color:var(--hueso)}
 .swx input[type=color]{width:32px;height:32px;border:0;background:none;padding:0;cursor:pointer}
+.combos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.combo{display:flex;align-items:center;gap:4px;padding:6px 7px;border-radius:10px;border:1px solid var(--linea);background:#0c0a16;text-align:left}
+.combo:hover{border-color:var(--oroOsc)}.combo.on{border-color:var(--oro);box-shadow:0 0 0 1px var(--oro)}
+.combo span{font:700 11px/1 var(--sans);padding:5px 5px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.combo i{width:9px;height:9px;border-radius:50%;flex:none}
+.combo span b{font:inherit}
+.combo small{font-size:10.5px;color:var(--hueso2);margin:0 0 0 3px!important;line-height:1.2}
+.alt{display:flex!important;align-items:center;gap:7px;margin:10px 0 4px!important;text-transform:none!important;letter-spacing:0!important;font:400 12.5px var(--sans)!important;color:var(--hueso2)!important;cursor:pointer}
 .tuMarca{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--linea);background:#0c0a16}
 .tuMarca span{width:22px;height:22px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
 .tuMarca b{font-size:14px}.tuMarca small{color:var(--tenue);font-size:12px;margin:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -227,9 +255,12 @@ function pintarDis(){
   const d=dis;
   $('#carDis').innerHTML=`<b>Diseño</b>
    <div class="campo2" style="margin-top:6px"><label>Estilo</label><div class="chips" data-k="plantilla">${PLANTILLAS.map(p=>`<button class="chipx ${d.plantilla===p.id?'on':''}" data-v="${p.id}">${p.nom}</button>`).join('')}</div>${esFoto()?`<small>${FOTOS.length?'Usa tus fotos de «Recursos». Cambiá la de cada '+TIPOS[tipo].una+' con 🖼 Foto.':'Subí tus fotos en «Recursos» y aparecen de fondo.'}</small>`:''}</div>
+   ${tipo==='historias'?`<div class="campo2" style="margin-top:14px"><label>Colores</label><div class="combos">${COMBOS.map(k=>{const K=k.id==='marca'?{caja:'#111111',fg:'#FFFFFF',caja2:'#FFFFFF',fg2:'#111111',hl:d.acento}:k;return `<button type="button" class="combo ${(d.combo||'marca')===k.id?'on':''}" data-c="${k.id}" title="${k.nom}"><span style="background:${K.caja};color:${K.fg}">A<b style="color:${K.hl}">a</b></span><span style="background:${K.caja2};color:${K.fg2}">Aa</span><i style="background:${K.hl}"></i><small>${k.nom}</small></button>`}).join('')}</div><label class="alt"><input type="checkbox" id="carAlt" ${String(d.alternar)==='1'?'checked':''}> Alternar claro y oscuro entre historias</label><small>Para cambiar el color de una sola historia, tocá 🎨 debajo de ella.</small></div>`:''}
    <div class="campo2" style="margin-top:14px"><label>Tu marca</label><div class="tuMarca"><span style="background:${d.acento}"></span><b style="font-family:${LETRAS[d.letra]?LETRAS[d.letra].tit:'inherit'}">${LETRAS[d.letra]?LETRAS[d.letra].nom:''}</b><small>${esc(d.usuario||'sin usuario')}</small><button type="button" id="carIrMarca">Cambiar</button></div><small>Color, letra y usuario salen de «Mi marca».</small></div>
    <div class="campo2" style="margin-top:14px;${tipo==='historias'?'display:none':''}"><label>Medida</label><div class="chips" data-k="medida">${Object.entries(MEDIDAS).map(([k,v])=>`<button class="chipx ${d.medida===k?'on':''}" data-v="${k}">${v.nom}</button>`).join('')}</div></div>`;
   $$('#carDis .chips').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>cambiarDis(g.dataset.k,b.dataset.v)));
+  $$('#carDis .combo').forEach(b=>b.onclick=()=>{if(actual)actual.slides.forEach(x=>delete x.combo);cambiarDis('combo',b.dataset.c)});
+  const al=$('#carAlt');if(al)al.onchange=()=>cambiarDis('alternar',al.checked?'1':'');
   $('#carIrMarca').onclick=()=>{const b=document.querySelector('.navx [data-v=vMarca]');if(b)b.click()};
 }
 function cambiarDis(k,v,sinRepintar){dis[k]=v;localStorage.setItem('carDis',JSON.stringify(dis));if(!sinRepintar)pintarDis();
@@ -264,7 +295,7 @@ function abrirCar(c,quieto){
     <button class="btn chico" id="carBorrar" style="margin-left:auto">Borrar</button></div>
    <div class="placas ${hi?'tira':''}">${c.slides.map((s,i)=>`<div class="placa" data-i="${i}">${hi?`<span class="etq">${String(i+1).padStart(2,'0')} · ${esc(s.etapa||('Historia '+(i+1)))}</span>`:''}<span class="np">${hi?'':i===0?'Portada':i===n-1?'Cierre':'Placa '+(i+1)}<button class="bf" data-f="${i}">🖼 Foto</button><button data-b="${i}">⬇ PNG</button></span>
      <canvas></canvas><input value="${esc(s.titulo)}" data-k="titulo"><textarea data-k="texto">${esc(s.texto)}</textarea>${hi?`<small style="color:var(--tenue);font-size:11px;margin-top:-2px">Sticker sugerido (lo ponés en Instagram):</small><input data-k="sticker" value="${esc(s.sticker||'')}" placeholder="Ej.: Encuesta: ¿Te pasa? Sí / Todo el tiempo" style="font-weight:400">`:''}
-     <span class="ctl2"><button type="button" data-r="${i}">↻ Rehacer</button>${hi?`<button type="button" data-mv="-1" ${i?'':'disabled'}>‹</button><button type="button" data-mv="1" ${i<n-1?'':'disabled'}>›</button><button type="button" data-del ${n>3?'':'disabled'}>✕</button>`:''}</span></div>`).join('')}</div>
+     <span class="ctl2"><button type="button" data-r="${i}">↻ Rehacer</button>${hi?`<button type="button" data-co title="Cambiar el color de esta historia">🎨</button><button type="button" data-mv="-1" ${i?'':'disabled'}>‹</button><button type="button" data-mv="1" ${i<n-1?'':'disabled'}>›</button><button type="button" data-del ${n>3?'':'disabled'}>✕</button>`:''}</span></div>`).join('')}</div>
    <div class="bloque" style="margin-top:22px;${hi?'display:none':''}"><label>Texto para publicar<button id="carCopiar">Copiar</button></label>
     <textarea class="campo" id="carCaption" style="min-height:120px">${esc(c.caption||'')}</textarea></div></div>`;
   $$('#carRes .placa').forEach(p=>{const i=+p.dataset.i;
@@ -273,6 +304,7 @@ function abrirCar(c,quieto){
     p.querySelector('[data-b]').onclick=()=>bajarUna(i);
     p.querySelector('[data-f]').onclick=()=>elegirFoto(i);
     p.querySelector('[data-r]').onclick=()=>rehacer(i);
+    const co=p.querySelector('[data-co]');if(co)co.onclick=()=>{const S=actual.slides[i],act=comboDe(i).id,j=COMBOS.findIndex(k=>k.id===(S.combo||act));S.combo=COMBOS[(j+1)%COMBOS.length].id;dibujar(i);guardarLuego()};
     p.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const j=i+ +b.dataset.mv,S=actual.slides;[S[i],S[j]]=[S[j],S[i]];guardarLuego();abrirCar(actual,true)});
     const del=p.querySelector('[data-del]');if(del)del.onclick=()=>{actual.slides.splice(i,1);guardarLuego();abrirCar(actual,true)}});
   $('#carRes').classList.toggle('confoto',esFoto());
@@ -344,25 +376,25 @@ function pintar(cv,i){
 // lugar libre abajo para el sticker; la última lleva el llamado a la acción en una pastilla.
 function pintarHistoria(cv,i){
   if(esFoto())return pintarHistFoto(cv,i);
-  const c=actual, n=c.slides.length, s=sinAst(c.slides[i]), W=HIST.w, Hh=HIST.h, P=paleta(), L=LETRAS[dis.letra]||LETRAS.serif, ult=i===n-1;
+  const c=actual, n=c.slides.length, s=sinAst(c.slides[i]), W=HIST.w, Hh=HIST.h, K=comboDe(i), pro=!!K.fondo, P=pro?{fondo:K.fondo,tit:K.tit,txt:K.txt,sut:K.txt,acento:K.hl}:paleta(), L=LETRAS[dis.letra]||LETRAS.serif, ult=i===n-1;
   cv.width=W;cv.height=Hh;const x=cv.getContext('2d');
   const g=x.createLinearGradient(0,0,W*.3,Hh);g.addColorStop(0,P.fondo[0]);g.addColorStop(1,P.fondo[1]);x.fillStyle=g;x.fillRect(0,0,W,Hh);
-  if(dis.plantilla!=='color'){const [ar,ag,ab]=hex(P.acento),k=dis.plantilla==='papel'?.14:.2;
+  if(!pro&&dis.plantilla!=='color'){const [ar,ag,ab]=hex(P.acento),k=dis.plantilla==='papel'?.14:.2;
     [[W*.85,Hh*.12],[W*.1,Hh*.9]].forEach(([cx,cy],j)=>{const r=x.createRadialGradient(cx,cy,0,cx,cy,W*.85);r.addColorStop(0,`rgba(${ar},${ag},${ab},${j?k*.6:k})`);r.addColorStop(1,`rgba(${ar},${ag},${ab},0)`);x.fillStyle=r;x.fillRect(0,0,W,Hh)})}
   const m=110, an=W-m*2, may=dis.letra==='moderna', tit=sz=>`${L.peso} ${sz}px ${L.tit}, Georgia, serif`, cue=sz=>`400 ${sz}px 'Poppins', system-ui, sans-serif`;
   const arriba=300, abajo=Hh-(s.sticker&&!ult?760:520), alto=abajo-arriba;
   x.textAlign='center';x.textBaseline='alphabetic';
-  const T=encajar(x,s.titulo,tit,may?104:124,54,an,alto*.55,1.1,may);
+  const raw=String((c.slides[i]||{}).titulo||''),TB=medir(x,may?raw.toUpperCase():raw,tit,may?104:124,54,an,alto*.55,1.1);  // con *resaltado*
   let C={s:0,ls:[]}, pill=null;
   if(ult){x.font="700 44px 'Montserrat', sans-serif";const tx=String(s.texto||'').toUpperCase();const ls=lineas(x,tx,an-80);pill={ls,h:ls.length*58+70}}
-  else C=encajar(x,s.texto,cue,50,32,an,alto-T.ls.length*T.s*1.1-80,1.45);
-  const total=T.ls.length*T.s*1.1+(ult?90+pill.h:(C.ls.length?70+C.ls.length*C.s*1.45:0));
-  let y=arriba+Math.max(0,(alto-total)/2)+T.s*.85;
-  x.fillStyle=P.acento;x.fillRect(W/2-45,y-T.s*.85-60,90,6);
-  x.font=tit(T.s);x.fillStyle=P.tit;T.ls.forEach(l=>{x.fillText(l,W/2,y);y+=T.s*1.1});
+  else C=encajar(x,s.texto,cue,50,32,an,alto-TB.h-80,1.45);
+  const total=TB.h+(ult?90+pill.h:(C.ls.length?70+C.ls.length*C.s*1.45:0));
+  const top=arriba+Math.max(0,(alto-total)/2);
+  x.fillStyle=P.acento;x.fillRect(W/2-45,top-60,90,6);
+  let y=escribir(x,TB,W/2,top,'center',{fg:P.tit,hlBg:P.acento,hlFg:pro?K.hlFg:tinta(P.acento),rad:8})+TB.sz*.85;x.textAlign='center';const T={s:TB.sz};
   if(ult){y+=90-T.s*1.1+T.s*.25;const pw=Math.min(an,Math.max(...pill.ls.map(l=>{x.font="700 44px 'Montserrat', sans-serif";return x.measureText(l).width}))+120);
     const px=(W-pw)/2;x.fillStyle=P.acento;x.beginPath();x.roundRect?x.roundRect(px,y,pw,pill.h,pill.h<140?pill.h/2:40):x.rect(px,y,pw,pill.h);x.fill();
-    x.fillStyle=dis.plantilla==='color'?(luz(dis.acento)>.4?'#FFFFFF':'#111111'):(luz(P.acento)>.4?'#0B0F0D':'#FFFFFF');x.font="700 44px 'Montserrat', sans-serif";
+    x.fillStyle=pro?K.hlFg:dis.plantilla==='color'?(luz(dis.acento)>.4?'#FFFFFF':'#111111'):(luz(P.acento)>.4?'#0B0F0D':'#FFFFFF');x.font="700 44px 'Montserrat', sans-serif";
     pill.ls.forEach((l,j)=>x.fillText(l,W/2,y+35+44+j*58-4));
     if(dis.usuario){x.font="600 34px 'Poppins', sans-serif";x.fillStyle=P.sut;x.fillText(dis.usuario,W/2,y+pill.h+90)}}
   else if(C.ls.length){y+=70-T.s*.1;x.font=cue(C.s);x.fillStyle=P.txt;C.ls.forEach(l=>{x.fillText(l,W/2,y);y+=C.s*1.45})}
@@ -402,14 +434,14 @@ const rr=(x,a,b,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect
 // texto con *resaltados*: palabras con marca, renglones que respetan el ancho
 function tokens(t){const out=[];let on=false;String(t||'').split('\n').forEach((par,pi)=>{if(pi)out.push({br:1});par.split(/(\*)/).forEach(p=>{if(p==='*'){on=!on;return}p.split(/\s+/).filter(Boolean).forEach(w=>out.push({w,hl:on}))})});return out}
 // espacio entre palabras: más aire donde empieza o termina un resaltado, para que el recuadro no pise la palabra de al lado
-const hueco=(x,a,b,sz)=>x.measureText(' ').width+(a&&b&&a.hl!==b.hl?sz*.26:0);
+const hueco=(x,a,b,sz,sinCaja)=>x.measureText(' ').width+(!sinCaja&&a&&b&&a.hl!==b.hl?sz*.26:0);  // el aire extra es solo para la caja de color
 function envolver(x,tk,ancho,sz){const L=[];let cur=[],w=0;
   tk.forEach(t=>{if(t.br){if(cur.length)L.push(cur);cur=[];w=0;return}const tw=x.measureText(t.w).width,g=cur.length?hueco(x,cur[cur.length-1],t,sz):0;
     if(cur.length&&w+g+tw>ancho){L.push(cur);cur=[];w=0;w=tw}else w+=g+tw;cur.push({...t,tw})});
   if(cur.length)L.push(cur);return L}
-const anchoL=(x,l,sz)=>l.reduce((a,t,j)=>a+t.tw+(j?hueco(x,l[j-1],t,sz):0),0);
-function renglon(x,l,X,Y,sz,al,e){const tot=anchoL(x,l,sz),x0=al==='center'?X-tot/2:X;x.textAlign='left';
-  const pos=[];let cx=x0;l.forEach((t,j)=>{if(j)cx+=hueco(x,l[j-1],t,sz);pos.push(cx);cx+=t.tw});
+const anchoL=(x,l,sz,sinCaja)=>l.reduce((a,t,j)=>a+t.tw+(j?hueco(x,l[j-1],t,sz,sinCaja):0),0);
+function renglon(x,l,X,Y,sz,al,e){const sc=!e.hlBg,tot=anchoL(x,l,sz,sc),x0=al==='center'?X-tot/2:X;x.textAlign='left';
+  const pos=[];let cx=x0;l.forEach((t,j)=>{if(j)cx+=hueco(x,l[j-1],t,sz,sc);pos.push(cx);cx+=t.tw});
   if(e.hlBg){let j=0;while(j<l.length){if(!l[j].hl){j++;continue}const a=j;while(j<l.length&&l[j].hl)j++;
     const gx=pos[a],gw=pos[j-1]+l[j-1].tw-gx,p=sz*.16;x.fillStyle=e.hlBg;rr(x,gx-p,Y-sz*.86,gw+p*2,sz*1.12,e.rad==null?sz*.1:e.rad);x.fill()}}
   l.forEach((t,j)=>{x.fillStyle=t.hl?(e.hlFg||e.fg):e.fg;x.fillText(t.w,pos[j],Y)})}
@@ -449,21 +481,21 @@ function pintarSuave(cv,i){
 }
 // HISTORIAS con foto: rótulos (cada renglón en su caja, como el texto con fondo de Instagram)
 function rotulos(x,B,X,top,e){x.font=B.fn(B.sz);const lh=B.sz*B.inter,p=B.sz*.36;let y=top;
-  B.L.forEach(l=>{const w=anchoL(x,l,B.sz);x.fillStyle=e.caja;rr(x,X-w/2-p,y,w+p*2,lh+2,B.sz*.24);x.fill();
+  B.L.forEach(l=>{const w=anchoL(x,l,B.sz,!e.hlBg);x.fillStyle=e.caja;rr(x,X-w/2-p,y,w+p*2,lh+2,B.sz*.24);x.fill();
     renglon(x,l,X,y+lh*.5+B.sz*.33,B.sz,'center',{fg:e.fg,hlBg:e.hlBg,hlFg:e.hlFg,rad:6});y+=lh});return y}
 function pintarHistFoto(cv,i){
   const c=actual,n=c.slides.length,s=c.slides[i],W=HIST.w,H=HIST.h,ult=i===n-1,imp=dis.plantilla==='impacto',A=dis.acento||'#E5484D';
   cv.width=W;cv.height=H;const x=cv.getContext('2d');x.textBaseline='alphabetic';
   fondoFoto(x,W,H,i,imp);velo(x,W,H*.45,0,0,.35);
   const T=z=>imp?`800 ${z}px 'Playfair Display', Georgia, serif`:`600 ${z}px 'Poppins', sans-serif`,C=z=>imp?`700 ${z}px 'Playfair Display', Georgia, serif`:`500 ${z}px 'Poppins', sans-serif`;
-  const an=W-260,hl={hlBg:A,hlFg:tinta(A)};
+  const an=W-260,K=comboDe(i);
   const Tb=medir(x,s.titulo,T,imp?92:76,44,an,600,1.3),Cb=(s.texto&&!ult)?medir(x,s.texto,C,imp?50:44,32,an,460,1.34):null;
-  let y=300;y=rotulos(x,Tb,W/2,y,{caja:'#FFFFFF',fg:'#111111',...hl});
-  if(Cb)rotulos(x,Cb,W/2,y+26,imp?{caja:'#FFFFFF',fg:'#111111',...hl}:{caja:'rgba(0,0,0,.6)',fg:'#FFFFFF',...hl});
+  let y=300;y=rotulos(x,Tb,W/2,y,{caja:K.caja,fg:K.fg,...resalte(K,K.caja)});
+  if(Cb)rotulos(x,Cb,W/2,y+18,{caja:K.caja2,fg:K.fg2,...resalte(K,K.caja2)});
   if(ult&&s.texto){x.font="700 42px 'Poppins', sans-serif";const t=String(s.texto).replace(/\*/g,'').toUpperCase(),w=x.measureText(t).width+150,px=(W-w)/2,py=H-620;
-    x.fillStyle='rgba(255,255,255,.95)';rr(x,px,py,w,104,52);x.fill();
-    x.strokeStyle='#111';x.lineWidth=5;x.beginPath();x.arc(px+58,py+52,11,0,7);x.stroke();x.beginPath();x.moveTo(px+66,py+44);x.lineTo(px+80,py+30);x.stroke();
-    x.fillStyle='#111111';x.textAlign='center';x.fillText(t,W/2+22,py+67);
+    x.fillStyle=K.hl;rr(x,px,py,w,104,52);x.fill();const pf=K.hlFg;
+    x.strokeStyle=pf;x.lineWidth=5;x.beginPath();x.arc(px+58,py+52,11,0,7);x.stroke();x.beginPath();x.moveTo(px+66,py+44);x.lineTo(px+80,py+30);x.stroke();
+    x.fillStyle=pf;x.textAlign='center';x.fillText(t,W/2+22,py+67);
     if(dis.usuario){x.font="600 32px 'Poppins', sans-serif";x.fillStyle='rgba(255,255,255,.9)';x.fillText(dis.usuario,W/2,py+180)}x.textAlign='left'}
 }
 
