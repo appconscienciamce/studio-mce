@@ -159,7 +159,7 @@ const opciones=sel=>`<option value="">No usar</option>${R.albumes.length?`<optio
 const NOMBRES={basico:'Básico','basico-fotos':'Básico con fotos',cine:'Cine','cine-fotos':'Cine con imágenes'};
 function bloqueUsa(cod,id,sel){
   const listos=R.items.filter(x=>x.estado==='listo'&&x.etiqueta).length;
-  if(!R.estilos.includes(cod))return `<div class="recUsa" id="${id}"><div class="fila"><b>Tus fotos y videos</b></div><small>Este estilo no los usa. Entran en: ${R.estilos.map(c=>NOMBRES[c]||c).join(', ')}.</small></div>`;
+  if(!R.estilos.includes(cod))return `<div id="${id}" hidden></div>`;   // (2026-12-12) si el formato no los usa, no se muestra nada
   if(!listos)return `<div class="recUsa" id="${id}"><div class="fila"><b>Tus fotos y videos</b></div><small>Todavía no subiste ninguno. Subilos en «Recursos» y la IA los pone en el momento justo.</small></div>`;
   const extra=cod==='basico-fotos'||cod==='cine-fotos'?'Si ninguno encaja en un momento, ahí pone una imagen de IA.':'Solo pone los tuyos, donde encajan.';
   return `<div class="recUsa" id="${id}"><div class="fila"><b>Tus fotos y videos</b><select>${opciones(sel)}</select></div>

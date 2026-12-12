@@ -62,7 +62,10 @@ h4.paso::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var
 .formatos.seis{grid-template-columns:repeat(3,1fr);gap:14px}
 @media(max-width:1100px){.formatos.seis{grid-template-columns:repeat(2,1fr)}}
 .fmt{border-radius:18px;padding:14px;background:rgba(14,11,26,.72)!important;backdrop-filter:blur(8px)}
-.fmt .mini{max-height:none;aspect-ratio:4/5}
+.fmt .mini{max-height:none;aspect-ratio:16/11}.fmt .mini img{object-position:50% 30%}
+.formatos.seis .fmt .ideal{display:none}
+.avzNota{color:var(--tenue);font-size:12.5px;margin:-4px 0 14px}
+.avz .chk{margin-top:10px}
 .fmt b{font-size:16px}.fmt small{font-size:12.5px;line-height:1.45}
 .cortes{margin-top:22px}.cortes .preg{font-size:15px;color:var(--hueso2)}
 .cortes .op{border-radius:14px;padding:13px 15px;background:rgba(14,11,26,.6)}
@@ -79,6 +82,8 @@ h4.paso::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var
 .acc .btn.oro{padding:14px 28px;font-size:15px}
 .recTabs{margin:0 0 24px}
 .recPanel[hidden]{display:none!important}
+*{scrollbar-width:thin;scrollbar-color:rgba(177,140,255,.35) transparent}
+::-webkit-scrollbar{height:8px;width:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(177,140,255,.3);border-radius:8px}::-webkit-scrollbar-thumb:hover{background:rgba(177,140,255,.5)}
 `;document.head.appendChild(css);
 // el título de indicaciones queda como subtítulo dentro de «Terminaciones»
 const ind=document.getElementById('indNuevo'); const hi=ind&&ind.previousElementSibling;

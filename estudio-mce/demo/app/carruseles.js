@@ -25,13 +25,43 @@ const MEDIDAS={'45':{nom:'4:5 vertical',w:1080,h:1350},'11':{nom:'1:1 cuadrado',
 const HIST={w:1080,h:1920};
 // textos de la pantalla según el tipo: carrusel (feed) o historias (9:16)
 const TIPOS={carrusel:{eyeb:'Carruseles',h2:'Tus ideas, <em>en carrusel.</em>',sub:'Escribí una idea o un guion, o elegí uno de tus videos. La IA arma las placas con tu marca; vos las retocás y las bajás listas para Instagram.',cant:[5,7,10],def:7,lbl:'Cantidad de placas',btn:'Crear carrusel',una:'placa',varias:'placas',ph:'Ej.: que cierre invitando a comentar «QUIERO»'},
- historias:{eyeb:'Historias',h2:'Tus ideas, <em>en historias.</em>',sub:'Una secuencia de historias para Instagram (9:16) que se lee en segundos y termina con una acción: responder, votar o tocar tu link. La IA te sugiere qué sticker poner en cada una.',cant:[3,5,7],def:5,lbl:'Cantidad de historias',btn:'Crear historias',una:'historia',varias:'historias',ph:'Ej.: que la última invite a responder «QUIERO» por mensaje'}};
+ historias:{eyeb:'Historias',h2:'Creá una <em>secuencia.</em>',sub:'Elegí el objetivo y mirá la secuencia antes de crearla. La IA escribe cada historia según su etapa y te sugiere qué sticker poner.',cant:[3,5,7],def:5,lbl:'Cantidad de historias',btn:'Crear secuencia',una:'historia',varias:'historias',ph:'Ej.: que la última invite a responder «QUIERO» por mensaje'}};
+// (2026-12-12, pedido de Santi) ESTUDIO DE HISTORIAS: se elige el objetivo y sale la secuencia (etapas en orden).
+// La cantidad de historias = la cantidad de etapas. Cada etapa se puede renombrar, sacar, sumar o mover antes de crear.
+const OBJETIVOS=[
+ {id:'trayectoria',nom:'Trayectoria',sub:'Tu historia: de dónde venís y por qué te pueden creer',et:[['Hook','una frase que despierte curiosidad por tu historia'],['De dónde vengo','el punto de partida, concreto y humano'],['El quiebre','el momento que lo cambió todo'],['Lo que aprendí','la lección, sin sermón'],['Hoy','dónde estás ahora y qué hacés'],['Cierre','invitá a responder o a seguirte']]},
+ {id:'lifestyle',nom:'Lifestyle',sub:'Tu día real para que te conozcan y conecten',et:[['Hook','abrí con un momento del día que genere intriga'],['Momento','qué estás haciendo, como si lo vieran en vivo'],['Detrás de escena','algo que nadie ve de tu trabajo o tu vida'],['Reflexión','lo que pensás de eso, en una idea'],['Pregunta','cerrá con una pregunta para que respondan']]},
+ {id:'vender',nom:'Vender',sub:'Llevar a la acción con una oferta clara',et:[['Hook','nombrá el dolor de quien mira en una pregunta'],['Problema','por qué le pasa, sin culparlo'],['Lo que cambia','cómo se ve la vida resuelta'],['Prueba','un caso, un resultado real o tu experiencia'],['Oferta','qué ofrecés, en simple'],['Acción','qué tiene que hacer ahora (link o palabra clave)']]},
+ {id:'lanzamiento',nom:'Lanzamiento',sub:'Generar expectativa antes de abrir algo nuevo',et:[['Intriga','algo se viene, sin decir qué'],['Problema','el problema que resuelve'],['Revelación','qué es'],['Beneficios','2 o 3 cosas que gana quien entra'],['Urgencia','por qué ahora (fecha, cupos)'],['Acción','anotate, respondé o tocá el link']]},
+ {id:'ensenar',nom:'Enseñar',sub:'Dar valor y posicionarte como referente',et:[['Hook','el error o mito que vas a desarmar'],['Por qué importa','qué se pierde por no saberlo'],['Paso 1','primer paso, concreto'],['Paso 2','segundo paso, concreto'],['Paso 3','tercer paso, concreto'],['Guardalo','invitá a guardar o compartir']]},
+ {id:'comunidad',nom:'Comunidad',sub:'Que respondan, voten y te escriban',et:[['Pregunta','una pregunta fácil de responder'],['Encuesta','dos opciones claras para votar'],['Tu opinión','qué pensás vos y por qué'],['Debate','una idea que invite a opinar'],['Invitación','que te escriban por mensaje']]},
+ {id:'otro',nom:'Otro objetivo',sub:'Una secuencia simple que adaptás a lo que quieras',et:[['Hook','frená el scroll'],['Contexto','de qué se trata'],['Desarrollo','la idea central'],['Cierre','qué tiene que hacer quien mira']]},
+];
 const DIS0={plantilla:'noche',acento:'#3FCF8E',letra:'serif',medida:'45',usuario:''};
 
 /* ---------- estilos ---------- */
 const css=document.createElement('style');css.textContent=`
 .carrx{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
 .carrx .formx{gap:16px}
+.objs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.obj{text-align:left;border:1px solid var(--linea);border-radius:14px;padding:12px 13px;background:#0c0a16;transition:.15s}
+.obj:hover{border-color:var(--oroOsc)}.obj.on{border-color:var(--oro);box-shadow:0 0 0 1px var(--oro)}
+.obj b{display:block;font-size:14px}.obj small{display:block;color:var(--tenue);font-size:11.5px;line-height:1.35;margin-top:3px}
+.obj i{display:flex;gap:3px;margin-top:9px}.obj i s{flex:1;height:14px;border-radius:3px;background:rgba(255,255,255,.1)}.obj.on i s{background:rgba(177,140,255,.35)}
+.secu{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px}
+.eta{flex:none;width:118px;aspect-ratio:9/14;border:1px solid var(--linea);border-radius:12px;background:#0c0a16;padding:9px;display:flex;flex-direction:column;gap:6px;position:relative}
+.eta .nro{font-family:var(--ancha);font-size:9px;letter-spacing:.16em;color:var(--tenue)}
+.eta input{background:none;border:0;border-bottom:1px solid transparent;font-weight:600;font-size:13px;padding:0;outline:none;width:100%}
+.eta input:focus{border-bottom-color:var(--oroOsc)}
+.eta small{color:var(--tenue);font-size:10.5px;line-height:1.3;flex:1;overflow:hidden}
+.eta .ctl{display:flex;gap:2px}.eta .ctl button{flex:1;font-size:12px;color:var(--hueso2);border:1px solid var(--linea);border-radius:7px;padding:1px 0}
+.eta .ctl button:hover{border-color:var(--oroOsc);color:var(--hueso)}
+.eta.mas{align-items:center;justify-content:center;color:var(--oro2);font-size:13px;border-style:dashed;cursor:pointer}
+.placas.tira{display:flex;overflow-x:auto;gap:14px;padding-bottom:12px}
+.placas.tira .placa{flex:none;width:200px}
+.placa .etq{font-family:var(--ancha);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--oro)}
+.placa .ctl2{display:flex;gap:4px}.placa .ctl2 button{font-size:11.5px;color:var(--oro2);border:1px solid var(--linea);border-radius:99px;padding:2px 9px}
+.placa .ctl2 button:hover{border-color:var(--oroOsc)}.placa .ctl2 button:disabled{opacity:.4}
 .placas{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));align-items:start;gap:16px;margin-top:6px}
 .placa{display:flex;flex-direction:column;gap:8px}
 .placa canvas{width:100%;height:auto;border-radius:12px;border:1px solid var(--linea);display:block;background:#000;cursor:zoom-in}
@@ -79,11 +109,13 @@ $('main').insertAdjacentHTML('beforeend',`
  <p class="sub" id="carSub"></p>
  <div class="histo" id="carHisto"></div>
  <div class="carrx"><div class="formx" id="carForm">
-  <div class="campo2"><label>¿De dónde sale?</label>
+  <div class="campo2" id="histObj" style="display:none"><label>Objetivo</label><div class="objs" id="histObjs"></div></div>
+  <div class="campo2" id="histSec" style="display:none"><label>Vista previa de la secuencia <small style="display:inline;margin:0;text-transform:none;letter-spacing:0;font-family:var(--sans);font-weight:400">(renombrá, mové o sacá etapas)</small></label><div class="secu" id="histSecu"></div></div>
+  <div class="campo2"><label id="carFuenteLbl">¿De dónde sale?</label>
    <div class="seg" id="carFuente"><button data-f="texto" class="on">Una idea o guion</button><button data-f="video">Uno de mis videos</button></div></div>
   <div class="campo2" id="carTexto"><div class="cam caja2" style="margin-top:0"><textarea class="pedido" id="carIdea" maxlength="6000" placeholder="Ej.: 5 señales de que estás creando desde el miedo y no desde lo que sos… Podés pegar un guion entero."></textarea></div></div>
   <div class="campo2" id="carVideo" style="display:none"><select class="campo selv" id="carSel"></select><small>Usa lo que dijiste en ese video.</small></div>
-  <div class="campo2"><label id="carCantLbl">Cantidad de placas</label><div class="chips" id="carCant"></div></div>
+  <div class="campo2" id="carCantCampo"><label id="carCantLbl">Cantidad de placas</label><div class="chips" id="carCant"></div></div>
   <div class="campo2"><label>Indicaciones <small style="display:inline;margin:0;text-transform:none;letter-spacing:0;font-family:var(--sans);font-weight:400">(opcional)</small></label>
    <input class="campo" id="carInd" maxlength="600" placeholder="Ej.: que cierre invitando a comentar «QUIERO»"></div>
   <div class="acc"><button class="btn oro" id="carCrear">Crear carrusel</button><small id="carNota">Tarda unos 20 a 40 segundos.</small></div>
@@ -93,12 +125,29 @@ $('main').insertAdjacentHTML('beforeend',`
 
 /* ---------- estado ---------- */
 let fuente='texto', cant=7, tipo='carrusel', actual=null, dis={...DIS0}, guardarT=null;
+let obj='trayectoria', etapas=OBJETIVOS[0].et.map(([nombre,guia])=>({nombre,guia}));
+function pintarObjs(){
+  $('#histObjs').innerHTML=OBJETIVOS.map(o=>`<button type="button" class="obj ${o.id===obj?'on':''}" data-o="${o.id}"><b>${o.nom}</b><small>${o.sub}</small><i>${o.et.map(()=>'<s></s>').join('')}</i></button>`).join('');
+  $$('#histObjs .obj').forEach(b=>b.onclick=()=>{obj=b.dataset.o;etapas=OBJETIVOS.find(o=>o.id===obj).et.map(([nombre,guia])=>({nombre,guia}));pintarObjs();pintarSecu()});
+}
+function pintarSecu(){
+  $('#histSecu').innerHTML=etapas.map((e,i)=>`<div class="eta" data-i="${i}"><span class="nro">${String(i+1).padStart(2,'0')}</span><input value="${esc(e.nombre)}" maxlength="40"><small>${esc(e.guia||'')}</small>
+    <span class="ctl"><button type="button" data-m="-1" title="Mover antes" ${i?'':'disabled'}>‹</button><button type="button" data-m="1" title="Mover después" ${i<etapas.length-1?'':'disabled'}>›</button><button type="button" data-x title="Sacar" ${etapas.length>3?'':'disabled'}>✕</button></span></div>`).join('')
+    +(etapas.length<9?'<div class="eta mas" id="histMas">＋ Etapa</div>':'');
+  $$('#histSecu .eta[data-i]').forEach(d=>{const i=+d.dataset.i;
+    d.querySelector('input').oninput=e=>{etapas[i].nombre=e.target.value};
+    d.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const j=i+ +b.dataset.m;[etapas[i],etapas[j]]=[etapas[j],etapas[i]];pintarSecu()});
+    d.querySelector('[data-x]').onclick=()=>{etapas.splice(i,1);pintarSecu()}});
+  const m=$('#histMas');if(m)m.onclick=()=>{etapas.splice(etapas.length-1,0,{nombre:'Nueva etapa',guia:''});pintarSecu()};
+}
 try{dis={...DIS0,...JSON.parse(localStorage.getItem('carDis')||'{}')}}catch(e){}
 $$('#carFuente button').forEach(b=>b.onclick=()=>{fuente=b.dataset.f;$$('#carFuente button').forEach(x=>x.classList.toggle('on',x===b));
   $('#carTexto').style.display=fuente==='texto'?'':'none';$('#carVideo').style.display=fuente==='video'?'':'none'});
 function ponerTipo(tp){if(tp!==tipo){actual=null;$('#carRes').innerHTML=''}tipo=tp;const T=TIPOS[tp];
   $('#carEyeb').textContent=T.eyeb;$('#carH2').innerHTML=T.h2;$('#carSub').textContent=T.sub;$('#carCantLbl').textContent=T.lbl;
   $('#carCrear').textContent=T.btn;$('#carInd').placeholder=T.ph;cant=T.def;
+  const hi=tp==='historias';$('#histObj').style.display=hi?'':'none';$('#histSec').style.display=hi?'':'none';$('#carCantCampo').style.display=hi?'none':'';
+  $('#carFuenteLbl').textContent=hi?'¿Sobre qué?':'¿De dónde sale?';if(hi){pintarObjs();pintarSecu()}
   $('#carCant').innerHTML=T.cant.map(n=>`<button class="chipx ${n===cant?'on':''}" data-n="${n}">${n}</button>`).join('');
   $$('#carCant button').forEach(b=>b.onclick=()=>{cant=+b.dataset.n;$$('#carCant button').forEach(x=>x.classList.toggle('on',x===b))});}
 ponerTipo('carrusel');
@@ -141,6 +190,9 @@ function cambiarDis(k,v,sinRepintar){dis[k]=v;localStorage.setItem('carDis',JSON
 /* ---------- crear ---------- */
 $('#carCrear').onclick=async()=>{
   const cuerpo={tipo,placas:cant,indicaciones:$('#carInd').value.trim(),diseno:dis};
+  if(tipo==='historias'){const et=etapas.map(e=>({nombre:(e.nombre||'').trim(),guia:e.guia})).filter(e=>e.nombre);
+    if(et.length<3){toast('La secuencia necesita al menos 3 etapas');return}
+    cuerpo.etapas=et;cuerpo.placas=et.length;cuerpo.objetivo=(OBJETIVOS.find(o=>o.id===obj)||{}).nom||''}
   if(fuente==='texto'){cuerpo.texto=$('#carIdea').value.trim();if(cuerpo.texto.length<12){toast('Contame la idea con un poco más de detalle');$('#carIdea').focus();return}}
   else{cuerpo.tid=$('#carSel').value;if(!cuerpo.tid){toast('Primero terminá un video, o escribí una idea');return}}
   const b=$('#carCrear');b.disabled=true;b.textContent='Escribiendo las '+TIPOS[tipo].varias+'…';
@@ -152,7 +204,7 @@ $('#carCrear').onclick=async()=>{
 };
 
 /* ---------- editor de placas ---------- */
-function abrirCar(c){
+function abrirCar(c,quieto){
   if((c.tipo||'carrusel')!==tipo)ponerTipo(c.tipo||'carrusel');
   actual=c;if(c.diseno&&c.diseno.plantilla){const u=dis.usuario;dis={...DIS0,...c.diseno};if(!dis.usuario)dis.usuario=u;pintarDis()}
   $$('#carHisto button').forEach(b=>b.classList.toggle('on',b.dataset.id===c.id));
@@ -161,15 +213,19 @@ function abrirCar(c){
    <div class="acc" style="margin:12px 0 6px;flex-wrap:wrap;gap:8px"><button class="btn oro" id="carBajar">⬇ Descargar las ${n} ${T.varias}</button>
     ${navigator.canShare?'<button class="btn" id="carCompartir">Compartir / guardar en el celu</button>':''}
     <button class="btn chico" id="carBorrar" style="margin-left:auto">Borrar</button></div>
-   <div class="placas">${c.slides.map((s,i)=>`<div class="placa" data-i="${i}"><span class="np">${hi?'Historia '+(i+1)+(i===n-1?' · cierre':''):i===0?'Portada':i===n-1?'Cierre':'Placa '+(i+1)}<button class="bf" data-f="${i}">🖼 Foto</button><button data-b="${i}">⬇ PNG</button></span>
-     <canvas></canvas><input value="${esc(s.titulo)}" data-k="titulo"><textarea data-k="texto">${esc(s.texto)}</textarea>${hi?`<small style="color:var(--tenue);font-size:11px;margin-top:-2px">Sticker sugerido (lo ponés en Instagram):</small><input data-k="sticker" value="${esc(s.sticker||'')}" placeholder="Ej.: Encuesta: ¿Te pasa? Sí / Todo el tiempo" style="font-weight:400">`:''}</div>`).join('')}</div>
+   <div class="placas ${hi?'tira':''}">${c.slides.map((s,i)=>`<div class="placa" data-i="${i}">${hi?`<span class="etq">${String(i+1).padStart(2,'0')} · ${esc(s.etapa||('Historia '+(i+1)))}</span>`:''}<span class="np">${hi?'':i===0?'Portada':i===n-1?'Cierre':'Placa '+(i+1)}<button class="bf" data-f="${i}">🖼 Foto</button><button data-b="${i}">⬇ PNG</button></span>
+     <canvas></canvas><input value="${esc(s.titulo)}" data-k="titulo"><textarea data-k="texto">${esc(s.texto)}</textarea>${hi?`<small style="color:var(--tenue);font-size:11px;margin-top:-2px">Sticker sugerido (lo ponés en Instagram):</small><input data-k="sticker" value="${esc(s.sticker||'')}" placeholder="Ej.: Encuesta: ¿Te pasa? Sí / Todo el tiempo" style="font-weight:400">`:''}
+     <span class="ctl2"><button type="button" data-r="${i}">↻ Rehacer</button>${hi?`<button type="button" data-mv="-1" ${i?'':'disabled'}>‹</button><button type="button" data-mv="1" ${i<n-1?'':'disabled'}>›</button><button type="button" data-del ${n>3?'':'disabled'}>✕</button>`:''}</span></div>`).join('')}</div>
    <div class="bloque" style="margin-top:22px;${hi?'display:none':''}"><label>Texto para publicar<button id="carCopiar">Copiar</button></label>
     <textarea class="campo" id="carCaption" style="min-height:120px">${esc(c.caption||'')}</textarea></div></div>`;
   $$('#carRes .placa').forEach(p=>{const i=+p.dataset.i;
     p.querySelectorAll('input,textarea').forEach(e=>e.oninput=()=>{actual.slides[i][e.dataset.k]=e.value;if(e.dataset.k!=='sticker')dibujar(i);guardarLuego()});
     p.querySelector('canvas').onclick=()=>lupa(i);
     p.querySelector('[data-b]').onclick=()=>bajarUna(i);
-    p.querySelector('[data-f]').onclick=()=>elegirFoto(i)});
+    p.querySelector('[data-f]').onclick=()=>elegirFoto(i);
+    p.querySelector('[data-r]').onclick=()=>rehacer(i);
+    p.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const j=i+ +b.dataset.mv,S=actual.slides;[S[i],S[j]]=[S[j],S[i]];guardarLuego();abrirCar(actual,true)});
+    const del=p.querySelector('[data-del]');if(del)del.onclick=()=>{actual.slides.splice(i,1);guardarLuego();abrirCar(actual,true)}});
   $('#carRes').classList.toggle('confoto',esFoto());
   $('#carCaption').oninput=e=>{actual.caption=e.target.value;guardarLuego()};
   $('#carCopiar').onclick=()=>copiar($('#carCaption').value);
@@ -177,8 +233,14 @@ function abrirCar(c){
   if($('#carCompartir'))$('#carCompartir').onclick=compartir;
   $('#carBorrar').onclick=async()=>{if(!confirm('¿Borrar '+(hi?'estas historias':'este carrusel')+'? No se puede deshacer.'))return;
     await API('/api/carruseles',{method:'POST',body:JSON.stringify({id:actual.id,borrar:true})}).catch(()=>null);actual=null;$('#carRes').innerHTML='';pintarHisto();toast('Borrado')};
-  dibujarTodas();$('#carRes').scrollIntoView({behavior:'smooth',block:'start'});
+  dibujarTodas();if(!quieto)$('#carRes').scrollIntoView({behavior:'smooth',block:'start'});
 }
+async function rehacer(i){
+  const b=document.querySelector(`#carRes [data-r="${i}"]`);if(b){b.disabled=true;b.textContent='Escribiendo…'}
+  const r=await API('/api/carrusel/una',{method:'POST',body:JSON.stringify({tipo:actual.tipo,i,slides:actual.slides,indicaciones:$('#carInd').value.trim()})}).catch(()=>null);
+  const j=r?await r.json().catch(()=>({})):{};
+  if(!r||!r.ok){toast(j.error||'No se pudo. Probá de nuevo.');if(b){b.disabled=false;b.textContent='↻ Rehacer'}return}
+  actual.slides[i]={...actual.slides[i],...j};guardarLuego();abrirCar(actual,true);toast('Listo: '+(actual.tipo==='historias'?'historia':'placa')+' '+(i+1)+' nueva')}
 function guardarLuego(){clearTimeout(guardarT);guardarT=setTimeout(()=>{if(actual)API('/api/carruseles',{method:'POST',body:JSON.stringify({id:actual.id,slides:actual.slides,caption:actual.caption,diseno:dis})}).catch(()=>{})},900)}
 
 /* ---------- dibujo ---------- */

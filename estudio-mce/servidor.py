@@ -820,6 +820,7 @@ async def carruseles(req):
             if isinstance(q.get("slides"), list):
                 c["slides"] = [{"titulo": str(s.get("titulo", ""))[:140], "texto": str(s.get("texto", ""))[:420],
                                 **({"sticker": str(s.get("sticker") or "")[:160]} if s.get("sticker") else {}),
+                                **({"etapa": str(s.get("etapa"))[:40]} if s.get("etapa") else {}),
                                 **({"foto": str(s.get("foto"))} if re.fullmatch(r"-|[\w-]{4,40}", str(s.get("foto") or "")) else {})}
                                for s in q["slides"][:12] if isinstance(s, dict)]
             if isinstance(q.get("diseno"), dict):
@@ -829,6 +830,64 @@ async def carruseles(req):
         (CARRUSELES / f"{h}.json").write_text(json.dumps(todos, ensure_ascii=False, indent=1), encoding="utf-8")
         return JSONResponse({"ok": True})
     return JSONResponse(todos)
+
+
+def etapas_de(q):
+    """(2026-12-12) secuencia de historias elegida en el estudio: [{"nombre","guia"}], de 3 a 9."""
+    out = []
+    for e in (q.get("etapas") or [])[:9]:
+        if isinstance(e, dict) and str(e.get("nombre") or "").strip():
+            out.append({"nombre": str(e["nombre"]).strip()[:40], "guia": str(e.get("guia") or "").strip()[:240]})
+    return out if len(out) >= 3 else []
+
+
+async def carrusel_una(req):
+    """Rehace UNA historia (o placa) de la secuencia con el contexto de las otras."""
+    k, v = exigir(req)
+    if not v:
+        return JSONResponse({"error": "llave"}, 401)
+    try:
+        q = await req.json()
+    except Exception:
+        return JSONResponse({"error": "datos"}, 400)
+    if not formatos_ia:
+        return JSONResponse({"error": "La IA no está disponible en este momento."}, 503)
+    hist = q.get("tipo") == "historias"
+    slides = [s for s in (q.get("slides") or []) if isinstance(s, dict)][:12]
+    try:
+        i = int(q.get("i"))
+    except Exception:
+        return JSONResponse({"error": "datos"}, 400)
+    if not slides or not 0 <= i < len(slides):
+        return JSONResponse({"error": "datos"}, 400)
+    m = marca_de(huella(k))
+    resumen = "\n".join(f"{j + 1}. [{str(s.get('etapa') or '')[:40]}] {str(s.get('titulo') or '')[:140]} — {str(s.get('texto') or '')[:300]}"
+                        for j, s in enumerate(slides))
+    etapa = str(q.get("etapa") or slides[i].get("etapa") or "").strip()[:40]
+    guia = str(q.get("guia") or "").strip()[:240]
+    sis = ("Escribís historias y carruseles de Instagram de un creador, en español rioplatense neutro (voseo), con SU voz: "
+           "auténtico, claro, sin promesas exageradas, sin emojis. No inventes datos. Marcá entre asteriscos la palabra de más peso del título. "
+           "Respondé SOLO un JSON.")
+    ped = (f"Secuencia actual:\n{resumen}\n\nReescribí SOLO la número {i + 1}" + (f" (etapa: {etapa}; {guia})" if etapa else "")
+           + ": que sea distinta a la actual, que encaje con la anterior y la siguiente, 'titulo' de 2 a 9 palabras y 'texto' de máx. "
+           + ("22" if hist else "38") + " palabras.\n"
+           + (f"Marca: {json.dumps(m, ensure_ascii=False)}\n" if m else "")
+           + (f"Indicaciones de la persona: {str(q.get('indicaciones'))[:600]}\n" if q.get("indicaciones") else "")
+           + ("'sticker' = el sticker de Instagram que conviene y su texto (ej.: 'Encuesta: ¿Te pasa? Sí / No'; tipos: encuesta, pregunta, deslizador, cuestionario o link) o vacío si no hace falta.\n" if hist else "")
+           + ('Devolvé {"titulo": "...", "texto": "...", "sticker": ""}' if hist else 'Devolvé {"titulo": "...", "texto": "..."}'))
+    import asyncio
+    try:
+        r = await asyncio.to_thread(formatos_ia.llm, sis, ped, str(CARRUSELES / f"{huella(k)}.log"), "")
+        s = {"titulo": str(r.get("titulo", "")).strip()[:140], "texto": str(r.get("texto", "")).strip()[:420]}
+        if not s["titulo"]:
+            raise ValueError("vacio")
+        if hist:
+            s["sticker"] = str(r.get("sticker") or "").strip()[:160]
+        if etapa:
+            s["etapa"] = etapa
+    except Exception:
+        return JSONResponse({"error": "No pude rehacerla ahora. Probá de nuevo."}, 502)
+    return JSONResponse(s)
 
 
 async def carrusel(req):
@@ -843,7 +902,8 @@ async def carrusel(req):
     except Exception:
         return JSONResponse({"error": "datos"}, 400)
     hist = q.get("tipo") == "historias"
-    n = max(3, min(7, int(q.get("placas") or 5))) if hist else max(4, min(10, int(q.get("placas") or 7)))
+    etapas = etapas_de(q) if hist else []
+    n = len(etapas) if etapas else (max(3, min(7, int(q.get("placas") or 5))) if hist else max(4, min(10, int(q.get("placas") or 7))))
     texto = str(q.get("texto") or "").strip()[:6000]; origen = ""
     if q.get("tid"):
         tid = str(q["tid"])
@@ -864,7 +924,14 @@ async def carrusel(req):
            "En cada 'titulo' marcá entre asteriscos la palabra o las 2-3 palabras de más peso (ej.: 'El marketing tradicional *quedó obsoleto*'); "
            "en 'texto' marcá como mucho una. El diseño las resalta con un recuadro de color. "
            "Respondé SOLO un JSON.")
-    if hist:
+    if hist and etapas:
+        cuerpo = (f"Armá una secuencia de {n} HISTORIAS de Instagram (9:16) con objetivo «{str(q.get('objetivo') or '')[:60]}». "
+                  "Cada historia se lee en 2 o 3 segundos y cumple SU etapa, en este orden:\n"
+                  + "".join(f"- Historia {i + 1} = {e['nombre'].upper()}: {e['guia'] or 'cumplí esta etapa'}\n" for i, e in enumerate(etapas))
+                  + "- 'titulo' de 2 a 9 palabras y 'texto' de máx. 22 palabras. Si la última es una acción, 'texto' = el llamado en máx. 5 palabras (va dentro de un botón).\n"
+                  "- En cada historia, 'sticker' = el sticker de Instagram que conviene poner y con qué texto "
+                  "(encuesta, pregunta, deslizador, cuestionario o link). No en todas: 2 o 3 en total, el resto vacío.\n")
+    elif hist:
         cuerpo = (f"Armá una secuencia de {n} HISTORIAS de Instagram (9:16) que se lean en 2 o 3 segundos cada una:\n"
                   "- Historia 1 = GANCHO: una pregunta o frase que identifique al que mira, en 'titulo' (máx. 9 palabras); 'texto' de máx. 12 palabras.\n"
                   f"- Historias 2 a {n - 1} = una idea corta por historia: 'titulo' de 2 a 7 palabras y 'texto' de máx. 22 palabras.\n"
@@ -894,6 +961,8 @@ async def carrusel(req):
         slides = [{"titulo": str(s.get("titulo", "")).strip()[:140], "texto": str(s.get("texto", "")).strip()[:420],
                    **({"sticker": str(s.get("sticker")).strip()[:160]} if hist and s.get("sticker") else {})}
                   for s in (r.get("slides") or []) if isinstance(s, dict)][:12]
+        for i, s in enumerate(slides[:len(etapas)]):
+            s["etapa"] = etapas[i]["nombre"]
         if len(slides) < 3:
             raise ValueError("pocas placas")
     except Exception:
@@ -1168,6 +1237,7 @@ app = Starlette(routes=[
     Route("/api/marca", R(marca), methods=["GET", "POST"]),
     Route("/api/ajustes", R(ajustes), methods=["GET", "POST"]),
     Route("/api/carrusel", R(carrusel), methods=["POST"]),
+    Route("/api/carrusel/una", R(carrusel_una), methods=["POST"]),
     Route("/api/carruseles", R(carruseles), methods=["GET", "POST"]),
     Route("/api/recursos", R(recursos_lista)),
     Route("/api/recursos/subir", R(recursos_subir), methods=["POST"]),

@@ -252,11 +252,14 @@ h4.paso{font-size:12px;margin:34px 0 14px}
     <!-- NUEVO -->
     <section class="vista on" id="vNuevo">
       <div class="banda" id="bandaLic"></div>
-      <span class="eyeb">Nuevo video</span>
-      <h2>Grabá. Subí. <em>Listo.</em></h2>
-      <p class="sub">Subí tu video tal cual lo grabaste o ya cortado, como prefieras. Si viene crudo lo cortamos nosotros; en los dos casos le ponemos subtítulos, imágenes y el estilo que elijas.</p>
+      <span class="eyeb">Reels</span>
+      <h2>Elegí tu <em>formato.</em></h2>
+      <p class="sub">Elegí cómo querés que se vea, subí tu video y listo. Lo demás lo resolvemos nosotros.</p>
 
-      <h4 class="paso">01 · Tu video</h4>
+      <h4 class="paso">01 · Formato</h4>
+      <div id="formatos"></div>
+
+      <h4 class="paso">02 · Tu video</h4>
       <div class="drop" id="drop">
         <svg class="glifo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>
         <b>Arrastrá tu video acá</b>
@@ -278,13 +281,11 @@ h4.paso{font-size:12px;margin:34px 0 14px}
         </div>
       </div>
 
-      <h4 class="paso">02 · Formato</h4>
-      <div id="formatos"></div>
       <div class="extra" id="extra"></div>
 
-      <h4 class="paso">04 · Terminaciones</h4>
       <!-- (2026-12-12) la transcripción pasa a «Opciones avanzadas»: por defecto elige sola la mejor disponible -->
       <details class="avz" id="avz"><summary>Opciones avanzadas <span id="avzRes"></span></summary>
+      <p class="avzNota">Ya está todo en lo recomendado: corte para revisar, audio mejorado y la mejor transcripción disponible. Tocá solo si querés cambiar algo.</p>
       <div class="cortes trans" id="bloqueTrans">
         <p class="preg">Transcripción</p>
         <div class="ops tres">
@@ -303,11 +304,11 @@ h4.paso{font-size:12px;margin:34px 0 14px}
         </div>
         <small class="ccnota" id="ccNota" style="display:none">Las opciones con CapCut funcionan en la versión instalada en tu compu, con CapCut instalado.</small>
       </div>
-      </details>
-
       <label class="chk" id="filaRev"><input type="checkbox" id="chkRev" checked> Quiero revisar el corte antes de que aplique el formato <small style="color:var(--tenue)">(recomendado)</small></label>
       <input type="checkbox" id="chkSinCorte" hidden>
       <label class="chk"><input type="checkbox" id="chkAudio" checked> Mejorar el audio con IA <small style="color:var(--tenue)">(saca el ruido de fondo sin cambiar tu voz)</small></label>
+      </details>
+
       <!-- (Alex 2026-12-11) música de fondo: SOLO la que elige la persona. El editor nunca pone música por su cuenta. -->
       <label class="chk"><input type="checkbox" id="chkMusica"> Agregar mi música de fondo <small style="color:var(--tenue)">(baja sola cuando hablás)</small></label>
       <div id="filaMusica" style="display:none;margin:4px 0 6px 26px">
@@ -625,12 +626,12 @@ function elegirCortes(v){
 }
 </script>
 <script src="/musica.js?v=20261211b"></script>
-<script src="/estudio.js?v=20261212a"></script>
+<script src="/estudio.js?v=20261212c"></script>
 <script src="extras.js"></script>
 <script src="orbita.js"></script>
 <script src="anuncios.js"></script>
-<script src="carruseles.js?v=20261212a"></script>
-<script src="recursos.js?v=20261212a"></script>
+<script src="carruseles.js?v=20261212b"></script>
+<script src="recursos.js?v=20261212b"></script>
 <script src="ajustes.js?v=20261211c"></script>
 </body>
 </html>
