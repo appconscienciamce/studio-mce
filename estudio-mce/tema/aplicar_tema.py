@@ -32,7 +32,8 @@ HTML = [
     # jerarquía: el dorado solo en la acción principal de cada pantalla
     ('class="btn oro nuevo" id="btnNuevo">＋ Nuevo video', 'class="btn blanco nuevo" id="btnNuevo">＋ Nuevo video', 1),
     ('<h4 class="paso">1 · Tu video</h4>', '<h4 class="paso">01 · Tu video</h4>', 1),
-    ('<h4 class="paso">2 · El estilo</h4>', '<h4 class="paso">02 · El estilo</h4>', 1),
+    ('<h4 class="paso">2 · Formato</h4>', '<h4 class="paso">02 · Formato</h4>', 1),
+    ('<h4 class="paso">4 · Terminaciones</h4>', '<h4 class="paso">04 · Terminaciones</h4>', 1),
     ('>3 · Tu título <', '>03 · Tu título <', 1),
     ('>3 · Tu gancho <', '>03 · Tu gancho <', 1),
     ('<div style="font-size:30px">🎬</div>', GLIFO, 2),

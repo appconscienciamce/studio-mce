@@ -44,6 +44,10 @@ const css=document.createElement('style');css.textContent=`
 .swx button{width:28px;height:28px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
 .swx button.on{border-color:var(--hueso)}
 .swx input[type=color]{width:32px;height:32px;border:0;background:none;padding:0;cursor:pointer}
+.tuMarca{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--linea);background:#0c0a16}
+.tuMarca span{width:22px;height:22px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.tuMarca b{font-size:14px}.tuMarca small{color:var(--tenue);font-size:12px;margin:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tuMarca button{margin-left:auto;font-size:12px;color:var(--oro2);border:1px solid var(--linea);border-radius:99px;padding:3px 10px}
 .histo{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;margin:0 0 22px}
 .histo button{flex:none;max-width:220px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--linea);background:var(--panel);font-size:12.5px}
 .histo button:hover,.histo button.on{border-color:var(--oroOsc)}
@@ -102,7 +106,7 @@ ponerTipo('carrusel');
 async function pintarInicio(){
   const vs=LISTA.filter(t=>t.estado==='listo');
   $('#carSel').innerHTML=vs.length?vs.map(t=>`<option value="${t.id}">${esc(t.nombre.replace(/\.[^.]+$/,''))} · ${fecha(t.creado)}</option>`).join(''):'<option value="">Todavía no tenés videos terminados</option>';
-  if(!dis.usuario){try{const m=await (await API('/api/marca')).json();if(m.nombre){dis.usuario=m.nombre}}catch(e){}}
+  await tomarMarca();
   await cargarFotos();pintarDis();pintarHisto();
 }
 async function pintarHisto(){
@@ -112,19 +116,23 @@ async function pintarHisto(){
   $$('#carHisto button').forEach(b=>b.onclick=()=>{const c=cs.find(x=>x.id===b.dataset.id);if(c){abrirCar(c)}});
 }
 
+/* ---------- la identidad visual sale de «Mi marca» (2026-12-12): color, letra y usuario no se eligen acá ---------- */
+let MARCA={};
+async function tomarMarca(){try{MARCA=await (await API('/api/marca')).json()}catch(e){MARCA={}}
+  if(/^#[0-9a-f]{6}$/i.test(MARCA.color||''))dis.acento=MARCA.color;
+  if(MARCA.letra)dis.letra=MARCA.letra;
+  dis.usuario=MARCA.usuario||MARCA.nombre||dis.usuario||'';
+  if(actual){actual.diseno={...(actual.diseno||{}),acento:dis.acento,letra:dis.letra,usuario:dis.usuario}}}
+addEventListener('marca-guardada',()=>tomarMarca().then(()=>{if(document.getElementById('carDis'))pintarDis();if(actual)dibujarTodas()}));
 /* ---------- panel de diseño ---------- */
 function pintarDis(){
   const d=dis;
   $('#carDis').innerHTML=`<b>Diseño</b>
-   <div class="campo2" style="margin-top:6px"><label>Estilo</label><div class="chips" data-k="plantilla">${PLANTILLAS.map(p=>`<button class="chipx ${d.plantilla===p.id?'on':''}" data-v="${p.id}">${p.nom}</button>`).join('')}</div>${esFoto()?`<small>${FOTOS.length?'Usa tus fotos de «Mis fotos y videos». Cambiá la de cada '+TIPOS[tipo].una+' con 🖼 Foto.':'Subí tus fotos en «Mis fotos y videos» y aparecen de fondo.'}</small>`:''}</div>
-   <div class="campo2" style="margin-top:14px"><label>Color de tu marca</label><div class="swx">${ACENTOS.map(c=>`<button style="background:${c}" data-c="${c}" class="${d.acento.toLowerCase()===c.toLowerCase()?'on':''}"></button>`).join('')}<input type="color" id="carColor" value="${d.acento}" title="Otro color"></div></div>
-   <div class="campo2" style="margin-top:14px"><label>Letra de títulos</label><div class="chips" data-k="letra">${Object.entries(LETRAS).map(([k,v])=>`<button class="chipx ${d.letra===k?'on':''}" data-v="${k}">${v.nom}</button>`).join('')}</div></div>
-   <div class="campo2" style="margin-top:14px;${tipo==='historias'?'display:none':''}"><label>Medida</label><div class="chips" data-k="medida">${Object.entries(MEDIDAS).map(([k,v])=>`<button class="chipx ${d.medida===k?'on':''}" data-v="${k}">${v.nom}</button>`).join('')}</div></div>
-   <div class="campo2" style="margin-top:14px"><label>Tu usuario o nombre</label><input class="campo" id="carUsuario" maxlength="40" value="${esc(d.usuario||'')}" placeholder="@tuusuario"><small>${tipo==='historias'?'En historias va solo en la última (Instagram ya muestra tu cuenta arriba).':'Va abajo en cada placa.'}</small></div>`;
+   <div class="campo2" style="margin-top:6px"><label>Estilo</label><div class="chips" data-k="plantilla">${PLANTILLAS.map(p=>`<button class="chipx ${d.plantilla===p.id?'on':''}" data-v="${p.id}">${p.nom}</button>`).join('')}</div>${esFoto()?`<small>${FOTOS.length?'Usa tus fotos de «Recursos». Cambiá la de cada '+TIPOS[tipo].una+' con 🖼 Foto.':'Subí tus fotos en «Recursos» y aparecen de fondo.'}</small>`:''}</div>
+   <div class="campo2" style="margin-top:14px"><label>Tu marca</label><div class="tuMarca"><span style="background:${d.acento}"></span><b style="font-family:${LETRAS[d.letra]?LETRAS[d.letra].tit:'inherit'}">${LETRAS[d.letra]?LETRAS[d.letra].nom:''}</b><small>${esc(d.usuario||'sin usuario')}</small><button type="button" id="carIrMarca">Cambiar</button></div><small>Color, letra y usuario salen de «Mi marca».</small></div>
+   <div class="campo2" style="margin-top:14px;${tipo==='historias'?'display:none':''}"><label>Medida</label><div class="chips" data-k="medida">${Object.entries(MEDIDAS).map(([k,v])=>`<button class="chipx ${d.medida===k?'on':''}" data-v="${k}">${v.nom}</button>`).join('')}</div></div>`;
   $$('#carDis .chips').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>cambiarDis(g.dataset.k,b.dataset.v)));
-  $$('#carDis .swx button').forEach(b=>b.onclick=()=>cambiarDis('acento',b.dataset.c));
-  $('#carColor').oninput=e=>cambiarDis('acento',e.target.value,true);
-  $('#carUsuario').oninput=e=>cambiarDis('usuario',e.target.value,true);
+  $('#carIrMarca').onclick=()=>{const b=document.querySelector('.navx [data-v=vMarca]');if(b)b.click()};
 }
 function cambiarDis(k,v,sinRepintar){dis[k]=v;localStorage.setItem('carDis',JSON.stringify(dis));if(!sinRepintar)pintarDis();
   $('#carRes').classList.toggle('confoto',esFoto());
@@ -272,7 +280,7 @@ function elegirFoto(i){
   const d=document.createElement('div');d.className='lupa';d.style.cursor='default';const act=fotoDe(i);
   d.innerHTML=`<div class="cajax" style="max-width:760px;width:100%;max-height:82vh;overflow:auto"><div class="cabx"><b>Foto de fondo</b><small>Elegí una de tus fotos para esta ${TIPOS[tipo].una}.</small></div>
    <div class="fotx">${FOTOS.map(id=>`<button data-id="${id}" class="${id===act?'on':''}"><img src="${urlFoto(id,1)}" loading="lazy" alt=""></button>`).join('')}<button data-id="-" style="aspect-ratio:4/5;color:var(--tenue);font-size:12px">Sin foto</button></div>
-   ${FOTOS.length?'':'<p style="color:var(--tenue);font-size:13px;margin-top:10px">Todavía no subiste fotos. Subilas en «Mis fotos y videos».</p>'}</div>`;
+   ${FOTOS.length?'':'<p style="color:var(--tenue);font-size:13px;margin-top:10px">Todavía no subiste fotos. Subilas en «Recursos».</p>'}</div>`;
   d.onclick=e=>{if(e.target===d)d.remove()};document.body.appendChild(d);
   d.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{actual.slides[i].foto=b.dataset.id;d.remove();await fuentes();dibujar(i);guardarLuego()})}
 function fondoFoto(x,W,H,i,oscuro){const id=fotoDe(i),im=id&&LISTAS[id];

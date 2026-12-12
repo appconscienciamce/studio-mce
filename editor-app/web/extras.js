@@ -57,6 +57,14 @@ const css=document.createElement('style');css.textContent=`
 .usox b{font-family:var(--serif);font-size:18px;display:block;margin-bottom:10px}
 .usox li{color:var(--hueso2);font-size:13px;margin:0 0 8px 18px}
 textarea.campo{min-height:70px;resize:vertical;line-height:1.5}
+.idv{display:grid;gap:16px;padding:18px;border-radius:16px;border:1px solid var(--linea);background:linear-gradient(160deg,rgba(177,140,255,.07),rgba(14,11,26,.4));margin-bottom:6px}
+.idvTxt b{display:block;font-size:18px;margin:6px 0 2px}.idvTxt small{color:var(--tenue);font-size:12.5px}
+.idv .swx{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.idv .swx button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.idv .swx button.on{border-color:var(--hueso)}.idv .swx input[type=color]{width:32px;height:32px;border:0;background:none;padding:0;cursor:pointer}
+.idvPrev{--c:#B18CFF;position:relative;border-radius:14px;padding:18px 18px 14px;background:#0c0a16;border:1px solid var(--linea);overflow:hidden}
+.idvPrev i{position:absolute;inset:auto -30% -60% auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(closest-side,var(--c),transparent);opacity:.35}
+.idvPrev b{position:relative;display:block;font-size:22px;color:#fff;line-height:1.15}.idvPrev b::after{content:"";display:block;width:44px;height:4px;border-radius:4px;background:var(--c);margin-top:10px}
+.idvPrev small{position:relative;display:block;margin-top:10px;color:var(--tenue);font-size:12px}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);opacity:0;padding:10px 16px;border-radius:12px;background:var(--panel2);border:1px solid var(--oroOsc);font-size:13px;transition:.3s;z-index:90;pointer-events:none}
 .toast.on{opacity:1;transform:translateX(-50%)}
 /* bloques bajo el video */
@@ -191,7 +199,15 @@ const TONOS=['Cercano','Directo','Inspirador','Profesional','Espiritual','Divert
 async function pintarMarca(){
   let m={};try{m=await (await API('/api/marca')).json()}catch(e){}
   const tonos=(m.tonos||'').split(',').map(x=>x.trim()).filter(Boolean);
+  const COLS=['#B18CFF','#3FCF8E','#E8B04B','#E07A5F','#4FA3E0','#F2A0B8','#F4F1FF','#111111'];
+  const col=/^#[0-9a-f]{6}$/i.test(m.color||'')?m.color:'#B18CFF', letra=m.letra||'serif';
   $('#marcaCuerpo').innerHTML=`<div class="marcax"><div class="formx">
+   <div class="idv"><div class="idvTxt"><span class="eyeb">Identidad visual</span><b>Tus colores y tu letra</b><small>Carruseles e historias salen así, sin tener que elegirlo cada vez.</small></div>
+    <div class="campo2"><label>Color de tu marca</label><div class="swx" id="mCols">${COLS.map(c=>`<button style="background:${c}" data-c="${c}" class="${c.toLowerCase()===col.toLowerCase()?'on':''}" title="${c}"></button>`).join('')}<input type="color" id="mColor" value="${col}" title="Otro color"></div></div>
+    <div class="campo2"><label>Letra de títulos</label><div class="tonos" id="mLetra"><button data-l="serif" class="${letra==='serif'?'on':''}" style="font-family:'Playfair Display';font-weight:700">Elegante</button><button data-l="moderna" class="${letra==='moderna'?'on':''}" style="font-family:'Montserrat';font-weight:800">Moderna</button></div></div>
+    <div class="campo2"><label>Tu usuario</label><input class="campo" id="mUsuario" maxlength="40" value="${esc(m.usuario||'')}" placeholder="@tuusuario"><small>Va en tus carruseles y en la última historia.</small></div>
+    <div class="idvPrev" id="mPrev"><i></i><b>Así se ven tus títulos</b><small>${esc(m.usuario||'@tuusuario')}</small></div>
+   </div>
    <div class="campo2"><label>Tu nombre o el de tu marca</label><input class="campo" id="mNombre" maxlength="80" value="${esc(m.nombre||'')}" placeholder="Ej.: Alex Morales · Sinapsis"></div>
    <div class="campo2"><label>A quién le hablás</label><input class="campo" id="mPublico" maxlength="300" value="${esc(m.publico||'')}" placeholder="Ej.: creadores que quieren mostrarse tal como son"></div>
    <div class="campo2"><label>Tono de voz</label><div class="tonos" id="mTonos">${TONOS.map(x=>`<button class="${tonos.includes(x)?'on':''}">${x}</button>`).join('')}</div><small>Lo usa la IA para títulos, ganchos y textos para publicar.</small></div>
@@ -207,10 +223,16 @@ async function pintarMarca(){
    <li>En los <b style="display:inline;font-family:var(--sans);font-size:13px">textos para publicar</b> de cada video terminado.</li></ul>
    <p style="color:var(--tenue);font-size:12px;margin-top:10px">Vos ponés lo auténtico; la IA se encarga de optimizar el proceso.</p></div></div>`;
   $$('#mTonos button').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
+  let mCol=col, mLet=letra;
+  const prev=()=>{const p=$('#mPrev');p.style.setProperty('--c',mCol);p.querySelector('b').style.fontFamily=mLet==='serif'?"'Playfair Display'":"'Montserrat'";p.querySelector('b').style.fontWeight=mLet==='serif'?700:800;p.querySelector('small').textContent=$('#mUsuario').value||'@tuusuario'};
+  $$('#mCols button').forEach(b=>b.onclick=()=>{mCol=b.dataset.c;$('#mColor').value=mCol;$$('#mCols button').forEach(x=>x.classList.toggle('on',x===b));prev()});
+  $('#mColor').oninput=e=>{mCol=e.target.value;$$('#mCols button').forEach(x=>x.classList.remove('on'));prev()};
+  $$('#mLetra button').forEach(b=>b.onclick=()=>{mLet=b.dataset.l;$$('#mLetra button').forEach(x=>x.classList.toggle('on',x===b));prev()});
+  $('#mUsuario').oninput=prev; prev();
   $('#mGuardar').onclick=async()=>{const b=$('#mGuardar');b.disabled=true;
     const r=await API('/api/marca',{method:'POST',body:JSON.stringify({nombre:$('#mNombre').value,publico:$('#mPublico').value,tonos:$$('#mTonos button.on').map(b=>b.textContent).join(', '),
-      siempre:$('#mSiempre').value,nunca:$('#mNunca').value,firma:$('#mFirma').value,frases:$('#mFrases').value})}).catch(()=>null);
-    b.disabled=false;toast(r&&r.ok?'Marca guardada: la usamos en tus próximos videos':'No se pudo guardar. Probá de nuevo.')};
+      siempre:$('#mSiempre').value,nunca:$('#mNunca').value,firma:$('#mFirma').value,frases:$('#mFrases').value,color:mCol,letra:mLet,usuario:$('#mUsuario').value})}).catch(()=>null);
+    b.disabled=false;if(r&&r.ok)window.dispatchEvent(new Event('marca-guardada'));toast(r&&r.ok?'Marca guardada: la usamos en tus próximos videos, carruseles e historias':'No se pudo guardar. Probá de nuevo.')};
 }
 
 /* ---------- TEXTOS PARA PUBLICAR ---------- */

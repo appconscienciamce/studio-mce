@@ -160,7 +160,7 @@ const NOMBRES={basico:'Básico','basico-fotos':'Básico con fotos',cine:'Cine','
 function bloqueUsa(cod,id,sel){
   const listos=R.items.filter(x=>x.estado==='listo'&&x.etiqueta).length;
   if(!R.estilos.includes(cod))return `<div class="recUsa" id="${id}"><div class="fila"><b>Tus fotos y videos</b></div><small>Este estilo no los usa. Entran en: ${R.estilos.map(c=>NOMBRES[c]||c).join(', ')}.</small></div>`;
-  if(!listos)return `<div class="recUsa" id="${id}"><div class="fila"><b>Tus fotos y videos</b></div><small>Todavía no subiste ninguno. Subilos en «Mis fotos y videos» y la IA los pone en el momento justo.</small></div>`;
+  if(!listos)return `<div class="recUsa" id="${id}"><div class="fila"><b>Tus fotos y videos</b></div><small>Todavía no subiste ninguno. Subilos en «Recursos» y la IA los pone en el momento justo.</small></div>`;
   const extra=cod==='basico-fotos'||cod==='cine-fotos'?'Si ninguno encaja en un momento, ahí pone una imagen de IA.':'Solo pone los tuyos, donde encajan.';
   return `<div class="recUsa" id="${id}"><div class="fila"><b>Tus fotos y videos</b><select>${opciones(sel)}</select></div>
    <small>La IA elige de tus ${listos} archivos los que encajan con lo que decís. ${extra} Si querés uno en un momento puntual, decilo en las indicaciones («cuando digo templo, poné el video de Karnak»).</small></div>`;

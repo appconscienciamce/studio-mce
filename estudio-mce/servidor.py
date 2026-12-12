@@ -186,7 +186,8 @@ def mezclar_musica(final, pista, vol, log):
 
 
 MARCAS = BASE / "datos" / "marcas"; MARCAS.mkdir(parents=True, exist_ok=True)
-CAMPOS_MARCA = {"nombre": 80, "tonos": 200, "siempre": 300, "nunca": 300, "firma": 140, "publico": 300, "frases": 600}
+CAMPOS_MARCA = {"nombre": 80, "tonos": 200, "siempre": 300, "nunca": 300, "firma": 140, "publico": 300, "frases": 600,
+                "color": 7, "letra": 10, "usuario": 40}   # (2026-12-12) identidad visual: la usan carruseles e historias
 
 
 def marca_de(dueno):
@@ -726,6 +727,10 @@ async def marca(req):
         except Exception:
             return JSONResponse({"error": "datos"}, 400)
         m = {c: str(q.get(c) or "").strip()[:n] for c, n in CAMPOS_MARCA.items()}
+        if m["color"] and not re.fullmatch(r"#[0-9A-Fa-f]{6}", m["color"]):
+            m["color"] = ""
+        if m["letra"] not in ("", "serif", "moderna"):
+            m["letra"] = ""
         (MARCAS / f"{h}.json").write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding="utf-8")
         return JSONResponse({"ok": True, **m})
     return JSONResponse(marca_de(h))
