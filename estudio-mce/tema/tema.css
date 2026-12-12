@@ -283,8 +283,7 @@ html body #entrar .marca{justify-content:center}html body #entrar .marca img.wm{
 
 /* puntitos azules arriba, como la cabecera de la plataforma */
 html body main{position:relative}
-html body main::before{content:"";position:absolute;left:0;right:0;top:0;height:220px;pointer-events:none;z-index:0;
-  background-image:radial-gradient(circle,rgba(77,131,255,.55) 1px,transparent 1.6px);background-size:13px 13px;
-  -webkit-mask-image:radial-gradient(ellipse 65% 100% at 88% 0%,#000 0%,transparent 72%);mask-image:radial-gradient(ellipse 65% 100% at 88% 0%,#000 0%,transparent 72%);opacity:.55}
+html body .mceCodigos{position:absolute;left:0;top:0;pointer-events:none;z-index:0;
+  -webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
 html body .vista{position:relative;z-index:1}
 html body textarea,html body .campo,html body .caja2,html body .placa input,html body .placa textarea{background-color:#0A0A0D}

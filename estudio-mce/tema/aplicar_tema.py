@@ -100,12 +100,16 @@ def main():
     h, n = re.subn(r'<meta name="theme-color" content="#[0-9a-fA-F]{3,8}">', '<meta name="theme-color" content="#080808">', h)
     if n != 1: sys.exit("FRENO: no encontré el theme-color")
     h = aplicar(h, HTML, "index.html")
+    # (12-12) cabecera de «códigos» (puntitos azules que titilan) como la de la plataforma de MCE
+    if h.count("</body>") != 1: sys.exit("FRENO: no encontré </body> en index.html")
+    h = h.replace("</body>", '<script src="/mce-fondo.js?v=20261212b"></script>\n</body>')
     (web / "index.html").write_text(h, encoding="utf-8")
 
     # logos e íconos
     (web / "logo.svg").unlink(missing_ok=True)
     for f in ("atlas-sticker.webp", "atlas-mark.webp", "logo.webp", "mce-logo.webp", "sello-mce.webp", "icono.ico", "mce-wordmark.svg"):
         shutil.copy(AQUI / "marca" / f, web / f)
+    shutil.copy(AQUI / "mce-fondo.js", web / "mce-fondo.js")
     for n_ in ("192", "512"):
         shutil.copy(AQUI / "marca" / f"icono-{n_}.png", web / f"icono-{n_}.png")
     (web / "manifest.json").write_text(
