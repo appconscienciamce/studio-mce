@@ -323,6 +323,7 @@ def servir():
         Route("/chequeo", chequeo, methods=["POST"]),
         Route("/paquete", paquete, methods=["POST"]),
         Route("/instalar.sh", instalar),
+        *__import__("actualizaciones").rutas(),   # (Romina 2026-12-12) actualizacion automatica: ver actualizaciones.py
     ])
     claves()
     uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("LIC_PORT", 8820)), log_level="warning")

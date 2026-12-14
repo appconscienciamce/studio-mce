@@ -87,7 +87,7 @@ Pedido de Santi: que, desde que alguien entra hasta que tiene una pieza terminad
   - letra Inter, fondo #080808, acento azul #2563EB y tarjetas grises de 18px;
   - el logo wordmark y la cabecera de «códigos», con puntitos azules que titilan (`mce-fondo.js`);
   - sin las ventanas de Mac.
-- **Link externo de prueba:** https://studio-mce.2-25-106-209.sslip.io. Es la web de Studio MCE servida desde el VPS de SINAPSIS, sobre el motor del editor. Se entra con la llave del editor.
+- **Link externo de prueba:** https://studio-mce.TU-DOMINIO.com. Es la web de Studio MCE servida desde el VPS de SINAPSIS, sobre el motor del editor. Se entra con la llave del editor.
 
 ## Pendiente
 

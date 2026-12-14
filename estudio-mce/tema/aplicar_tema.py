@@ -103,6 +103,8 @@ def main():
     # (12-12) cabecera de «códigos» (puntitos azules que titilan) como la de la plataforma de MCE
     if h.count("</body>") != 1: sys.exit("FRENO: no encontré </body> en index.html")
     h = h.replace("</body>", '<script src="/mce-fondo.js?v=20261212b"></script>\n</body>')
+    # (12-14) módulo Landing: motor de SINAPSIS + formatos de MCE (Escritorio/bootcamp, Granate, Esmeralda) + la pantalla
+    h = h.replace("</body>", '<script src="/landing-formatos.js?v=20261214"></script>\n<script src="/landing-formatos-mce.js?v=20261214"></script>\n<script src="/landing-mce.js?v=20261214"></script>\n</body>')
     (web / "index.html").write_text(h, encoding="utf-8")
 
     # logos e íconos
@@ -110,6 +112,17 @@ def main():
     for f in ("atlas-sticker.webp", "atlas-mark.webp", "logo.webp", "mce-logo.webp", "sello-mce.webp", "icono.ico", "mce-wordmark.svg"):
         shutil.copy(AQUI / "marca" / f, web / f)
     shutil.copy(AQUI / "mce-fondo.js", web / "mce-fondo.js")
+    motor = pathlib.Path.home() / "herramientas" / "dashboard-proto" / "landing-formatos.js"
+    if not motor.exists(): sys.exit("FRENO: no encontré el motor de landings en " + str(motor))
+    m = motor.read_text(encoding="utf-8")  # sin el formato Partículas (es de SINAPSIS, no va en MCE)
+    m = re.sub(r"\n  \{ id: 'particulas', [^\n]*\},", "", m)
+    m = re.sub(r"\nconst P_CSS = `.*?\n(?=const H_CSS = `)", "\n", m, flags=re.S)
+    m = m.replace("const RENDER = { particulas, holograma,", "const RENDER = { holograma,")
+    m = re.sub(r"\n/\* =+ FORMATO 1 · PARTÍCULAS =+ \*/\nfunction particulas\(.*?\n}\n", "\n", m, flags=re.S)
+    if re.search(r"particulas\.js|cerebro3d|function particulas|id: 'particulas'", m): sys.exit("FRENO: el motor de landings todavía trae partículas")
+    (web / "landing-formatos.js").write_text(m, encoding="utf-8")
+    for f in ("landing-formatos-mce.js", "landing-mce.js"):
+        shutil.copy(AQUI / "landing" / f, web / f)
     for n_ in ("192", "512"):
         shutil.copy(AQUI / "marca" / f"icono-{n_}.png", web / f"icono-{n_}.png")
     (web / "manifest.json").write_text(

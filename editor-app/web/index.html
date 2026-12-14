@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Editor Consciente">
 <meta name="theme-color" content="#05040a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=JetBrains+Mono:wght@400;500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Montserrat:wght@600;700;800&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--hueso:#f4f1ff;--hueso2:#b9b3cf;--tenue:#7d7697;--oro:#B18CFF;--oro2:#D9C8FF;--oroOsc:#5B3FB8;--ok:#D9C8FF;--mal:#E07A5F;
@@ -155,6 +155,18 @@ h2 em,h1 em,h3 em{font-style:italic!important;font-weight:300!important;letter-s
 .caja{background:rgba(12,10,22,.78)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 aside{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 @media(min-width:1000px){#entrar{justify-content:flex-end;padding-right:11vw}}
+
+/* ===== ESTÉTICA ECLIPSE (como el formato Eclipse de Tu landing) · 2026-12-12 ===== */
+:root{--iri:linear-gradient(100deg,#e2ccff 0%,#b07cff 45%,#8e5cff 75%,#b07cff 100%);--rosa:#b07cff;--agua:#8e6bff;--amarillo:#f2c14e;
+  --sans:'Jost',system-ui,sans-serif;--serif:'Montserrat',system-ui,sans-serif}
+body{font-family:'Jost',system-ui,sans-serif!important}
+h1,h2,h3,.caja h1{font-family:'Montserrat',sans-serif!important;font-weight:800!important;letter-spacing:-.035em!important;color:#fff!important}
+h1 em,h2 em,h3 em,.ini-tit em{font-style:normal!important;font-weight:500!important;letter-spacing:-.03em!important;background:none!important;-webkit-text-fill-color:#b07cff!important;color:#b07cff!important}
+.eyebrow,.eyeb,h4.paso{color:#f2c14e!important}
+.btn{font-family:'Montserrat',sans-serif!important;font-weight:600!important}
+.btn.oro{background:linear-gradient(180deg,#c49bff,#6a35e8)!important;color:#fff!important;box-shadow:0 10px 34px -8px rgba(106,53,232,.75),inset 0 1px 0 rgba(255,255,255,.3)!important;font-weight:700!important}
+.marca b{background:none!important;-webkit-text-fill-color:#b07cff!important;color:#b07cff!important}
+body{background:radial-gradient(1100px 700px at 12% -8%,rgba(106,53,232,.24),transparent 62%),radial-gradient(900px 620px at 100% 10%,rgba(176,124,255,.09),transparent 60%),linear-gradient(180deg,#06050d,#05040b) fixed!important}
 </style>
 </head>
 <body>
@@ -560,6 +572,6 @@ function elegirCortes(v){
 <script src="/recursos.js?v=20261212b"></script>
 <script src="/musica.js?v=20261211b"></script>
 <script src="/ajustes.js?v=20261211c"></script>
-<script src="/estudio.js?v=20261212c"></script>
+<script src="/estudio.js?v=20261212t"></script>
 </body>
 </html>

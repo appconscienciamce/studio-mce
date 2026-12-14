@@ -23,7 +23,8 @@ const EJEMPLO = {
 const FORMATOS = [
   { id: 'holograma', nombre: 'Holograma', desc: 'Una figura dorada que flota y gira, con línea de escaneo y aire de templo.', colores: { fondo: '#070604', a1: '#f3c766', a2: '#fff1c4', a3: '#b07a2a' } },
   { id: 'escritorio', nombre: 'Escritorio', desc: 'Tu página es una compu: ventanas que se arrastran, carpetas, notas y un mapa de capítulos.', colores: { fondo: '#141414', a1: '#d9a740', a2: '#efede6', a3: '#8a6b2e' } },
-  { id: 'aurora', nombre: 'Aurora', desc: 'Luces de colores que se mueven detrás de tarjetas de vidrio y letras gigantes.', colores: { fondo: '#06070f', a1: '#7cf7d4', a2: '#7a7bff', a3: '#ff6bd6' } }
+  { id: 'aurora', nombre: 'Aurora', desc: 'Luces de colores que se mueven detrás de tarjetas de vidrio y letras gigantes.', colores: { fondo: '#06070f', a1: '#7cf7d4', a2: '#7a7bff', a3: '#ff6bd6' } },
+  { id: 'eclipse', nombre: 'Eclipse', desc: 'Noche con estrellas y luna que sube: portada con tu producto, programa numerado, cuenta regresiva y tarjeta de compra. Ideal para cursos y eventos en vivo.', colores: { fondo: '#05040b', a1: '#b07cff', a2: '#f2c14e', a3: '#6a35e8' } }
 ];
 const FIGURAS = [['esfera', 'Esfera'], ['anillo', 'Anillo'], ['corazon', 'Corazón'], ['galaxia', 'Galaxia'], ['diamante', 'Diamante']];
 
@@ -282,7 +283,153 @@ addEventListener('scroll',upd,{passive:true});upd();nav.querySelectorAll('[data-
   return doc(d, fmt, E_CSS, 'family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500', cuerpo, js);
 }
 
-const RENDER = { holograma, aurora, escritorio };
+/* ================= FORMATO 5 · ECLIPSE =================
+   Estructura modelada de una landing de curso en vivo (barra de cuenta regresiva, portada partida con tarjeta del producto,
+   números, "lo que dejás / lo que viene", manifiesto que se enciende al bajar, programa numerado, bonos, tarjeta de compra
+   con tarjetas fantasma, cierre con luna que sube). Diseño, luna y textos propios. */
+const X_CSS = `body{background:var(--bg);color:#f3f0fa;font-family:'Jost',system-ui,sans-serif;font-weight:400}
+#estrellas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.sec{min-height:auto;padding:110px 7vw;display:block}
+.cuenta{position:relative;z-index:5;background:color-mix(in srgb,var(--bg) 70%,#000);border-bottom:1px solid var(--linea);display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 16px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:rgba(243,240,250,.7)}
+.cuenta .dig{display:flex;gap:8px}.cuenta .dig span{display:grid;place-items:center;min-width:44px;padding:4px 6px;border:1px solid color-mix(in srgb,var(--a1) 40%,transparent);border-radius:8px;background:rgba(255,255,255,.03);font-family:'Montserrat';font-weight:800;font-size:17px;letter-spacing:0;color:#fff;line-height:1.05}.cuenta .dig small{display:block;font-family:'Jost';font-weight:500;font-size:9px;letter-spacing:.18em;color:rgba(243,240,250,.5)}
+.cab{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px 7vw;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--linea)}
+.cab b{font-family:'Montserrat';font-weight:800;font-size:18px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}.cab b i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,var(--a1) 45%,transparent 70%);box-shadow:0 0 18px var(--a1)}
+.cab nav{display:flex;gap:28px;align-items:center;font-size:14px;color:rgba(243,240,250,.72)}.cab nav a:not(.boton):hover{color:#fff}
+.kicker{font-size:12px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:var(--a2);display:flex;align-items:center;gap:10px;margin-bottom:22px}.kicker i{width:6px;height:6px;border-radius:50%;background:var(--a2);box-shadow:0 0 10px var(--a2)}
+.centro{text-align:center;max-width:900px;margin:0 auto}.centro .kicker{justify-content:center}
+h1,h2{font-family:'Montserrat',sans-serif;font-weight:800;letter-spacing:-.035em;line-height:1.02;color:#fff}h1{font-size:clamp(42px,5.6vw,84px)}h2{font-size:clamp(34px,4.4vw,62px)}
+.dest{color:var(--a1);font-weight:500}
+.bajada{margin-top:22px;font-size:clamp(17px,1.4vw,20px);font-weight:300;color:rgba(243,240,250,.74);max-width:560px}.centro .bajada{margin-left:auto;margin-right:auto}
+.boton{display:inline-flex;gap:10px;align-items:center;padding:15px 30px;border-radius:999px;background:linear-gradient(180deg,color-mix(in srgb,var(--a1) 85%,#fff),var(--a3));color:#fff;font-family:'Montserrat';font-weight:700;font-size:15px;box-shadow:0 10px 40px -8px color-mix(in srgb,var(--a3) 75%,transparent),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .25s,box-shadow .25s}.boton:hover{transform:translateY(-2px);box-shadow:0 16px 50px -8px color-mix(in srgb,var(--a1) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+.boton.chico{padding:10px 20px;font-size:13px}.boton.grande{padding:19px 40px;font-size:17px}
+/* portada */
+.hero{min-height:calc(100vh - 120px);display:grid;grid-template-columns:1.05fr .95fr;gap:5vw;align-items:center;padding-top:70px;padding-bottom:90px;overflow:hidden}
+.hero .luz{position:absolute;left:-10vw;top:10%;width:46vw;height:46vw;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--a3) 22%,transparent),transparent 65%);filter:blur(30px);z-index:-1}
+.precio-h{margin-top:28px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.precio-h b{font-family:'Montserrat';font-weight:800;font-size:clamp(34px,3.2vw,46px);letter-spacing:-.03em;color:#fff}.precio-h s{color:rgba(243,240,250,.42);font-size:18px}
+.nota-h{margin-top:16px;font-size:14px;font-weight:500;color:var(--a1);letter-spacing:.02em}
+.escena{position:relative;aspect-ratio:1/1;display:grid;place-items:center}
+.orbita{position:absolute;inset:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--a1) 22%,transparent);animation:gira 60s linear infinite}.orbita.o2{inset:9%;border-style:dashed;border-color:color-mix(in srgb,var(--a2) 22%,transparent);animation-duration:90s;animation-direction:reverse}
+.orbita::before{content:'';position:absolute;top:-4px;left:50%;width:8px;height:8px;border-radius:50%;background:var(--a1);box-shadow:0 0 14px var(--a1)}.orbita.o2::before{background:var(--a2);box-shadow:0 0 14px var(--a2);top:auto;bottom:-4px}
+@keyframes gira{to{transform:rotate(360deg)}}
+.prod{position:relative;width:74%;aspect-ratio:4/5;border-radius:22px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:radial-gradient(120% 80% at 70% 15%,color-mix(in srgb,var(--a1) 45%,transparent),transparent 60%),radial-gradient(90% 70% at 10% 100%,color-mix(in srgb,var(--a3) 55%,transparent),transparent 70%),#0b0816;box-shadow:0 40px 90px -30px color-mix(in srgb,var(--a3) 80%,transparent),0 0 0 1px rgba(255,255,255,.04);transform:perspective(900px) rotateY(-8deg) rotateX(3deg);transition:transform .6s}.prod:hover{transform:perspective(900px) rotateY(0) rotateX(0)}
+.prod img{width:100%;height:100%;object-fit:cover;display:block}
+.prod .gen{position:absolute;inset:0;padding:9% 9% 10%;display:flex;flex-direction:column}
+.prod .gen .mrc{font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:rgba(255,255,255,.75)}.prod .gen .kk{margin-top:auto;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--a2)}
+.prod .gen .nm{margin-top:8px;font-family:'Montserrat';font-weight:800;font-size:clamp(28px,3vw,44px);line-height:.95;letter-spacing:-.03em;text-transform:uppercase;color:#fff;text-shadow:0 0 30px color-mix(in srgb,var(--a1) 60%,transparent)}
+.prod .gen .sello{align-self:flex-start;margin-top:18px;padding:8px 14px;border-radius:10px;background:var(--a2);color:#14101f;font-family:'Montserrat';font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.02em;max-width:85%}
+.prod .gen .luna{position:absolute;right:-18%;top:12%;width:62%;aspect-ratio:1;opacity:.9}
+/* luna propia: círculo con relieve hecho con gradientes */
+.luna{border-radius:50%;background:radial-gradient(circle at 30% 34%,rgba(255,255,255,.18) 0 7%,transparent 8%),radial-gradient(circle at 62% 58%,rgba(0,0,0,.18) 0 9%,transparent 10%),radial-gradient(circle at 44% 72%,rgba(0,0,0,.14) 0 6%,transparent 7%),radial-gradient(circle at 70% 30%,rgba(0,0,0,.12) 0 5%,transparent 6%),radial-gradient(circle at 38% 38%,#f4ecff,color-mix(in srgb,var(--a1) 55%,#cfc4e6) 55%,color-mix(in srgb,var(--a3) 70%,#000) 100%);box-shadow:0 0 60px color-mix(in srgb,var(--a1) 55%,transparent),0 0 160px color-mix(in srgb,var(--a3) 45%,transparent),inset -18px -14px 40px rgba(0,0,0,.45)}
+/* números */
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:20px;padding:40px 7vw 30px;position:relative;z-index:2;text-align:center}
+.num b{display:block;font-family:'Montserrat';font-weight:800;font-size:clamp(38px,4vw,58px);letter-spacing:-.03em;color:#fff;line-height:1}.num span{display:block;margin-top:8px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:rgba(243,240,250,.55)}
+/* dolor */
+.panel{margin:0 4vw;border-radius:34px;background:radial-gradient(70% 50% at 50% 0%,color-mix(in srgb,var(--a3) 16%,transparent),transparent 70%),rgba(255,255,255,.015);border:1px solid var(--linea)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:5vw;margin-top:60px;text-align:left;align-items:start}
+.duo .lbl{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:rgba(243,240,250,.5);margin-bottom:18px}.duo .lbl.si{color:var(--a1)}
+.tach{display:grid;gap:14px}.tach span{position:relative;display:inline-block;justify-self:start;font-family:'Montserrat';font-weight:700;font-size:clamp(20px,2vw,28px);color:rgba(243,240,250,.6)}
+.tach span::after{content:'';position:absolute;left:-2%;top:55%;height:3px;width:0;background:var(--a1);border-radius:3px;box-shadow:0 0 12px var(--a1);transition:width .8s cubic-bezier(.2,.8,.2,1)}.tach.vis span::after{width:104%}.tach.vis span:nth-child(2)::after{transition-delay:.25s}.tach.vis span:nth-child(3)::after{transition-delay:.5s}.tach.vis span:nth-child(4)::after{transition-delay:.75s}
+.grande-si{font-family:'Montserrat';font-weight:500;font-size:clamp(34px,4vw,60px);line-height:1.02;letter-spacing:-.03em;color:var(--a1);text-shadow:0 0 40px color-mix(in srgb,var(--a1) 40%,transparent)}
+/* manifiesto */
+.manif{position:relative;padding:150px 7vw;text-align:center;overflow:hidden}
+.manif .luna{position:absolute;left:50%;top:50%;width:min(46vw,440px);aspect-ratio:1;transform:translate(-50%,-50%) scale(.85);opacity:.28;transition:opacity .2s linear}
+.manif .halo{position:absolute;left:50%;top:50%;width:90vw;height:90vw;max-width:1100px;max-height:1100px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--a3) 22%,transparent),transparent 60%);pointer-events:none}
+.frase{position:relative;max-width:980px;margin:0 auto;font-family:'Montserrat';font-weight:700;font-size:clamp(28px,3.6vw,52px);line-height:1.18;letter-spacing:-.025em}
+.frase .p{color:rgba(243,240,250,.16);transition:color .35s}.frase .p.on{color:#fff}.frase .p.on.d{color:var(--a1)}
+/* programa */
+.mods{max-width:860px;margin:56px auto 0;text-align:left}
+.mod{display:grid;grid-template-columns:44px 1fr;gap:6px 14px;padding:22px 0;border-bottom:1px solid var(--linea)}
+.mod .n{font-family:'Montserrat';font-weight:800;font-size:18px;color:var(--a2)}.mod b{font-weight:600;font-size:18px;color:#fff;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mod b em{font-style:normal;font-size:11px;font-weight:600;letter-spacing:.1em;padding:3px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--a2) 55%,transparent);color:var(--a2)}
+.mod p{grid-column:2;color:rgba(243,240,250,.66);font-weight:300}
+.corte{display:flex;align-items:center;gap:16px;margin:8px 0;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--a2)}.corte::before,.corte::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--a2) 45%,transparent),transparent)}
+/* bonos y voces */
+.bonos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:54px;text-align:left}
+.bono{position:relative;padding:28px 24px;border-radius:20px;border:1px solid var(--linea);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01));overflow:hidden;transition:transform .3s,border-color .3s}.bono:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--a1) 50%,transparent)}
+.bono::before{content:'';position:absolute;right:-40px;top:-40px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--a1) 35%,transparent),transparent 70%)}
+.bono .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--a1) 16%,transparent);color:var(--a1);font-size:18px;margin-bottom:18px}.bono b{font-size:18px;font-weight:500;color:#fff;line-height:1.35}
+.voz{padding:28px;border-radius:20px;border:1px solid var(--linea);background:rgba(255,255,255,.025);text-align:left}.voz blockquote{font-size:18px;font-weight:300;line-height:1.55;color:rgba(243,240,250,.88)}.voz figcaption{margin-top:16px;font-size:13px;color:rgba(243,240,250,.55)}.voz figcaption b{color:var(--a1);font-weight:600}
+.voces{margin-top:50px}
+/* compra */
+.compra{overflow:hidden}
+.checks{list-style:none;display:grid;gap:10px;margin:26px auto 0;max-width:560px;text-align:left}.checks li{padding-left:30px;position:relative;color:rgba(243,240,250,.8)}.checks li::before{content:'✓';position:absolute;left:0;color:var(--a1);font-weight:700}
+.cdg{display:flex;gap:10px;justify-content:center;margin-top:26px}.cdg span{min-width:64px;padding:10px 8px;border-radius:12px;border:1px solid var(--linea);background:rgba(255,255,255,.03);font-family:'Montserrat';font-weight:800;font-size:28px;color:#fff;line-height:1}.cdg small{display:block;margin-top:6px;font-family:'Jost';font-size:10px;font-weight:500;letter-spacing:.2em;color:rgba(243,240,250,.5)}
+.mesa{position:relative;display:flex;justify-content:center;align-items:center;margin-top:70px;perspective:1200px;min-height:560px}
+.fantasma{position:absolute;width:300px;height:470px;border-radius:26px;border:1px solid var(--linea);background:radial-gradient(90% 60% at 50% 0%,color-mix(in srgb,var(--a1) 22%,transparent),transparent 70%),rgba(255,255,255,.02);opacity:.45;filter:blur(1.5px)}
+.fantasma.i{transform:translateX(-300px) rotateY(28deg) scale(.86)}.fantasma.d{transform:translateX(300px) rotateY(-28deg) scale(.86)}
+.caja{position:relative;z-index:2;width:min(380px,92vw);padding:22px 22px 28px;border-radius:28px;border:1px solid transparent;background:linear-gradient(#0d0a19,#0d0a19) padding-box,linear-gradient(160deg,color-mix(in srgb,var(--a1) 85%,#fff),transparent 40%,transparent 60%,var(--a2)) border-box;box-shadow:0 40px 100px -30px color-mix(in srgb,var(--a3) 85%,transparent);text-align:center}
+.caja .mini{aspect-ratio:16/10;border-radius:16px;overflow:hidden;position:relative;background:radial-gradient(120% 90% at 75% 10%,color-mix(in srgb,var(--a1) 50%,transparent),transparent 60%),radial-gradient(90% 80% at 0% 100%,color-mix(in srgb,var(--a3) 60%,transparent),transparent 70%),#0b0816;display:grid;place-items:center;padding:18px}
+.caja .mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.caja .mini span{position:relative;font-family:'Montserrat';font-weight:800;font-size:24px;line-height:1;text-transform:uppercase;color:#fff;letter-spacing:-.02em}
+.caja .tag{display:inline-block;margin-top:18px;padding:5px 14px;border-radius:999px;border:1px solid var(--linea);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:rgba(243,240,250,.7)}
+.caja .pr{margin-top:14px;font-family:'Montserrat';font-weight:800;font-size:54px;letter-spacing:-.04em;color:#fff;line-height:1}.caja .pr s{display:block;font-family:'Jost';font-weight:400;font-size:16px;letter-spacing:0;color:rgba(243,240,250,.42);margin-bottom:6px}
+.caja .boton{width:100%;justify-content:center;margin-top:22px}.caja .nota{margin-top:12px;font-size:12.5px;opacity:.6}
+/* preguntas y cierre */
+.faq{margin:50px auto 0;text-align:left}.faq summary{font-family:'Montserrat';font-weight:600;color:#fff}.faq p{font-weight:300}
+.final{position:relative;text-align:center;padding:150px 7vw 0;overflow:hidden}
+.final .luna{width:min(70vw,620px);aspect-ratio:1;margin:70px auto -38%;transform:translateY(var(--sube,30%));transition:transform .1s linear}
+.final .bruma{position:absolute;left:0;right:0;bottom:0;height:35%;background:linear-gradient(transparent,var(--bg));z-index:3;pointer-events:none}
+footer{text-align:center;justify-content:center;flex-direction:column;align-items:center}
+@media(max-width:900px){.cab nav a:not(.boton){display:none}.hero{grid-template-columns:1fr;text-align:left;padding-top:40px}.escena{max-width:420px;margin:0 auto;width:100%}.duo{grid-template-columns:1fr}.fantasma{display:none}.mesa{min-height:0}.panel{margin:0 10px;border-radius:24px}.cuenta{font-size:11px;gap:10px}.cuenta .lb{display:none}.manif,.final{padding-top:100px}}
+@media(prefers-reduced-motion:reduce){.orbita{animation:none}.tach span::after{transition:none}}`;
+function eclipse(d, fmt) {
+  const H = d.hero || {}, P = d.problema || {}, PI = d.pilares || {}, O = d.oferta || {}, C = d.cierre || {};
+  const tes = (d.testimonios || []).filter(t => t && t.texto), faq = (d.faq || []).filter(x => x && x.p);
+  const incl = (O.incluye || []).filter(Boolean), items = (PI.items || []).filter(x => x && (x.titulo || x.texto));
+  const fecha = O.fecha && !isNaN(Date.parse(O.fecha)) ? new Date(O.fecha).toISOString() : '';
+  // números: salen de "Incluye" cuando arrancan con un número ("6 encuentros en vivo" → 6 / encuentros en vivo)
+  const nums = incl.map(x => String(x).match(/^\s*(\d+[\d.,]*\s*(?:h|hs|horas?|%|x)?)\s+(.{3,40})$/i)).filter(Boolean).slice(0, 4);
+  if (items.length && nums.length >= 1 && nums.length < 4) nums.push([0, String(items.length), 'pasos del método']);
+  const cta = H.cta || 'Quiero empezar', ctaO = O.cta || cta;
+  const genProd = `<div class="gen"><div class="luna"></div><div class="mrc">${e(d.marca)}</div><div class="kk">${e(H.kicker || '')}</div><div class="nm">${e(O.nombre || d.marca)}</div>${incl[0] ? `<div class="sello">${e(incl[0])}</div>` : ''}</div>`;
+  const prod = d.imagen ? `<img src="${e(d.imagen)}" alt="${e(O.nombre || d.marca)}">` : genProd;
+  const palabras = (txt, dest) => { const w = String(txt || '').split(/\s+/).filter(Boolean); return w.map(x => `<span class="p">${e(x)}</span>`).join(' ') + (dest ? ' ' + String(dest).split(/\s+/).filter(Boolean).map(x => `<span class="p d">${e(x)}</span>`).join(' ') : ''); };
+  const mitad = Math.ceil(items.length / 2);
+  let s = '';
+  if (fecha) s += `<div class="cuenta" data-fecha="${fecha}"><span class="lb">${e(O.nombre || 'Empieza')} empieza en</span><div class="dig"><span><b data-u="d">00</b><small>días</small></span><span><b data-u="h">00</b><small>hs</small></span><span><b data-u="m">00</b><small>min</small></span><span><b data-u="s">00</b><small>seg</small></span></div></div>`;
+  s += `<header class="cab"><b><i></i>${e(d.marca)}</b><nav>${items.length ? '<a href="#programa">Programa</a>' : ''}${tes.length ? '<a href="#voces">Opiniones</a>' : ''}${faq.length ? '<a href="#preguntas">Preguntas</a>' : ''}<a class="boton chico" href="${e(accion(d, ctaO))}">${e(ctaO)}</a></nav></header>`;
+  s += `<section class="sec hero" id="inicio"><div class="luz"></div><div class="txt">
+    ${H.kicker ? `<div class="kicker sube"><i></i>${e(H.kicker)}</div>` : ''}
+    <h1 class="rev">${e(H.titulo)} <span class="dest">${e(H.destacado)}</span></h1>
+    ${H.bajada ? `<p class="bajada sube">${e(H.bajada)}</p>` : ''}
+    ${O.precio ? `<div class="precio-h sube"><b>${e(O.precio)}</b>${O.precioAntes ? `<s>${e(O.precioAntes)}</s>` : ''}</div>` : ''}
+    <div class="acciones sube" style="margin-top:26px"><a class="boton" href="${e(accion(d, cta))}">${e(cta)} <span>→</span></a></div>
+    ${O.nota ? `<div class="nota-h sube">${e(O.nota)}</div>` : ''}</div>
+    <div class="escena sube"><div class="orbita"></div><div class="orbita o2"></div><div class="prod">${prod}</div></div></section>`;
+  if (nums.length >= 2) s += `<div class="nums">${nums.map(m => `<div class="num sube"><b data-cont="${e(m[1])}">${e(m[1])}</b><span>${e(m[2])}</span></div>`).join('')}</div>`;
+  if (P.titulo || P.texto) s += `<section class="sec panel" id="problema"><div class="centro"><div class="kicker sube"><i></i>${e(O.nombre ? 'Por qué existe ' + O.nombre : 'El problema')}</div>${h2(P.titulo, P.destacado)}
+    ${P.texto ? `<p class="bajada sube">${e(P.texto)}</p>` : ''}
+    ${(P.puntos || []).length ? `<div class="duo"><div><div class="lbl">Lo que dejás atrás</div><div class="tach sube">${P.puntos.slice(0, 4).map(x => `<span>${e(x)}</span>`).join('')}</div></div><div><div class="lbl si">Lo que viene</div><div class="grande-si sube">${e(H.destacado || C.destacado || '')}</div></div></div>` : ''}</div></section>`;
+  if (H.bajada) s += `<section class="manif" id="manifiesto"><div class="halo"></div><div class="luna"></div><p class="frase">${H.bajada ? palabras(H.bajada) : palabras(C.titulo, C.destacado)}</p></section>`;
+  if (items.length) s += `<section class="sec panel" id="programa"><div class="centro"><div class="kicker sube"><i></i>El programa</div>${h2(PI.titulo, PI.destacado)}</div>
+    <div class="mods">${items.map((x, k) => `${k === mitad && items.length > 3 ? '<div class="corte sube">· pausa para integrar ·</div>' : ''}<div class="mod sube"><span class="n">${k + 1}.</span><b>${e(x.titulo)} <em>PASO ${String(k + 1).padStart(2, '0')}</em></b><p>${e(x.texto)}</p></div>`).join('')}</div></section>`;
+  if (incl.length) s += `<section class="sec" id="incluye"><div class="centro"><div class="kicker sube"><i></i>Además recibís</div>${h2(O.titulo || 'Todo lo que', O.destacado || 'incluye.')}</div>
+    <div class="bonos">${incl.map((x, k) => `<div class="bono sube"><div class="ic">${['✦', '☾', '✧', '◈', '✺', '❖'][k % 6]}</div><b>${e(x)}</b></div>`).join('')}</div></section>`;
+  if (tes.length) s += `<section class="sec" id="voces"><div class="centro"><div class="kicker sube"><i></i>Lo que dicen</div>${h2('Personas que ya', 'lo vivieron.')}</div><div class="voces">${tes.map(t => `<figure class="voz sube"><blockquote>“${e(t.texto)}”</blockquote><figcaption><b>${e(t.nombre)}</b>${t.rol ? ` · ${e(t.rol)}` : ''}</figcaption></figure>`).join('')}</div></section>`;
+  if (O.nombre || O.precio) s += `<section class="sec panel compra" id="oferta"><div class="centro"><div class="kicker sube"><i></i>Inscribite</div>${h2(O.titulo || 'Tu lugar', O.destacado || 'te espera.')}
+    ${O.nombre ? `<p class="bajada sube">${e(O.nombre)}${d.marca && d.marca !== O.nombre ? ' · ' + e(d.marca) : ''}</p>` : ''}
+    ${incl.length ? `<ul class="checks sube">${incl.slice(0, 4).map(x => `<li>${e(x)}</li>`).join('')}</ul>` : ''}
+    ${fecha ? `<div class="cdg sube" data-fecha="${fecha}"><span><b data-u="d">00</b><small>DÍAS</small></span><span><b data-u="h">00</b><small>HS</small></span><span><b data-u="m">00</b><small>MIN</small></span><span><b data-u="s">00</b><small>SEG</small></span></div>` : ''}</div>
+    <div class="mesa"><div class="fantasma i"></div><div class="fantasma d"></div><div class="caja sube"><div class="mini">${d.imagen ? `<img src="${e(d.imagen)}" alt="">` : `<span>${e(O.nombre || d.marca)}</span>`}</div>
+      ${O.nota ? `<div class="tag">${e(O.nota)}</div>` : ''}<div class="pr">${O.precioAntes ? `<s>Antes ${e(O.precioAntes)}</s>` : ''}${e(O.precio || '')}</div>
+      <a class="boton" href="${e(accion(d, O.nombre))}">${e(ctaO)} <span>→</span></a>${incl.length > 4 ? `<div class="nota">+ ${incl.length - 4} cosas más incluidas</div>` : ''}</div></div></section>`;
+  if (faq.length) s += `<section class="sec" id="preguntas"><div class="centro"><div class="kicker sube"><i></i>Preguntas</div>${h2('Lo que suelen', 'preguntar.')}<div class="faq sube">${faq.map(x => `<details><summary>${e(x.p)}</summary><p>${e(x.r)}</p></details>`).join('')}</div></div></section>`;
+  s += `<section class="final" id="cierre"><div class="centro">${h2(C.titulo, C.destacado)}<div class="acciones sube" style="justify-content:center"><a class="boton grande" href="${e(accion(d, C.cta))}">${e(C.cta || cta)} <span>→</span></a></div></div><div class="luna"></div><div class="bruma"></div></section>`;
+  const js = `<script>(()=>{const $$=s=>[...document.querySelectorAll(s)],quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=document.createElement('canvas');cv.id='estrellas';document.body.prepend(cv);const x=cv.getContext('2d');let W,H,E=[];
+function tam(){const r=Math.min(devicePixelRatio||1,2);W=cv.width=innerWidth*r;H=cv.height=innerHeight*r;E=[...Array(Math.round(innerWidth*innerHeight/9000))].map(()=>({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.2+.3)*r,f:Math.random()*6.28,v:.4+Math.random()*1.4}))}tam();addEventListener('resize',tam);
+(function cu(t){x.clearRect(0,0,W,H);for(const s of E){const a=quieto?.5:.25+.6*Math.abs(Math.sin(t/1000*s.v+s.f));x.globalAlpha=a;x.fillStyle='#fff';x.beginPath();x.arc(s.x,s.y,s.r,0,6.283);x.fill()}if(!quieto)requestAnimationFrame(cu)})(0);
+const io=new IntersectionObserver(es=>es.forEach(v=>{if(v.isIntersecting){v.target.classList.add('vis');io.unobserve(v.target)}}),{threshold:.4});$$('.tach').forEach(el=>io.observe(el));
+const fr=document.querySelector('.frase'),pal=fr?[...fr.querySelectorAll('.p')]:[],lu=document.querySelector('.manif .luna'),fin=document.querySelector('.final .luna');
+function scr(){if(fr){const r=fr.getBoundingClientRect(),p=Math.min(1,Math.max(0,(innerHeight*.85-r.top)/(innerHeight*.6+r.height*.4)));const n=Math.round(p*pal.length);pal.forEach((w,i)=>w.classList.toggle('on',i<n));if(lu)lu.style.opacity=.18+p*.6}
+if(fin){const r=fin.parentElement.getBoundingClientRect(),p=Math.min(1,Math.max(0,1-(r.top/innerHeight)));fin.style.setProperty('--sube',(32-p*32)+'%')}}
+addEventListener('scroll',scr,{passive:true});scr();
+const cds=$$('[data-fecha]');if(cds.length){const tick=()=>{cds.forEach(c=>{let ms=Math.max(0,Date.parse(c.dataset.fecha)-Date.now());const u={d:Math.floor(ms/864e5),h:Math.floor(ms/36e5)%24,m:Math.floor(ms/6e4)%60,s:Math.floor(ms/1e3)%60};c.querySelectorAll('[data-u]').forEach(b=>b.textContent=String(u[b.dataset.u]).padStart(2,'0'))})};tick();setInterval(tick,1000)}
+const ion=new IntersectionObserver(es=>es.forEach(v=>{if(!v.isIntersecting)return;ion.unobserve(v.target);const el=v.target,m=el.dataset.cont.match(/^(\\d+)(.*)$/);if(!m||quieto)return;const fin=+m[1],suf=m[2];let t0=null;const step=t=>{t0=t0||t;const k=Math.min(1,(t-t0)/1100);el.textContent=Math.round(fin*(1-Math.pow(1-k,3)))+suf;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}),{threshold:.6});$$('[data-cont]').forEach(el=>ion.observe(el));
+})();<\/script>`;
+  return doc(d, fmt, X_CSS, 'family=Montserrat:wght@500;600;700;800&family=Jost:wght@300;400;500;600', s, js);
+}
+
+const RENDER = { holograma, aurora, escritorio, eclipse };
 window.LANDING_FORMATOS = {
   lista: FORMATOS, figuras: FIGURAS, ejemplo: EJEMPLO,
   render(id, datos) { const fmt = FORMATOS.find(f => f.id === id) || FORMATOS[0]; return RENDER[fmt.id](Object.assign({}, EJEMPLO, datos || {}), fmt); }

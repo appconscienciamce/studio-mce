@@ -10,12 +10,12 @@ const MAIL_ACTIVO = true; // true cuando el servidor tiene configurado el correo
 
 /* ---------------- datos fijos ---------------- */
 const RANGOS = [
-  { id: 'destello', n: 'Destello', d: 'Compraste una herramienta o curso suelto. Es tuyo para siempre.', precio: 'Compra única' },
-  { id: 'chispa', n: 'Chispa', d: 'Tu primer mes adentro: formación, directos y comunidad.', precio: 'Primer mes' },
-  { id: 'llama', n: 'Llama', d: 'Miembro activo. Toda la formación, Estudio de Edición y los directos mensuales.', precio: 'Mensual' },
-  { id: 'fuego', n: 'Fuego', d: 'Compromiso anual. Suma Órbita: tus cuentas en piloto automático.', precio: 'Anual' },
-  { id: 'sol', n: 'Sol', d: 'Mentoría 1 a 1: sesiones en vivo, plan propio y revisión de todo lo tuyo.', precio: 'Mentoría' },
-  { id: 'constelacion', n: 'Constelación', d: 'Círculo interno: socios y alumnos que ya escalaron.', precio: 'Por invitación' }
+  { id: 'destello', n: 'Compra suelta', d: 'Compraste una herramienta o curso suelto. Es tuyo para siempre.', precio: 'Compra única' },
+  { id: 'chispa', n: 'Primer mes', d: 'Tu primer mes adentro: formación, directos y comunidad.', precio: 'Primer mes' },
+  { id: 'llama', n: 'Mensual', d: 'Miembro activo. Toda la formación, Estudio de Edición y los directos mensuales.', precio: 'Mensual' },
+  { id: 'fuego', n: 'Anual', d: 'Compromiso anual. Suma Órbita: tus cuentas en piloto automático.', precio: 'Anual' },
+  { id: 'sol', n: 'Mentoría 1 a 1', d: 'Mentoría 1 a 1: sesiones en vivo, plan propio y revisión de todo lo tuyo.', precio: 'Mentoría' },
+  { id: 'constelacion', n: 'Socios', d: 'Círculo interno: socios y alumnos que ya escalaron.', precio: 'Por invitación' }
 ];
 const HERRAMIENTAS = {
   estudio: { tit: 'Estudio de Edición', sub: 'Tu editor de video con IA', min: 2, fondo: 'radial-gradient(circle at 70% 40%,#22164a,#07060d 70%)' },
@@ -309,7 +309,7 @@ async function vistaUnirme(codigo) {
   }
   $('#app').innerHTML = `<div class="auth vista"><div class="arte">
       <div style="position:absolute;inset:0;background:radial-gradient(600px 420px at 60% 35%,rgba(177,140,255,.22),transparent 70%)"></div>
-      <div style="position:absolute;top:7%;left:50%;transform:translateX(-50%);text-align:center"><div style="animation:latido 4s ease-in-out infinite">${logoSinapsis(260, true)}</div>
+      <div class="logo-quieto" style="position:absolute;top:7%;left:50%;transform:translateX(-50%);text-align:center"><div style="animation:latido 4s ease-in-out infinite">${logoSinapsis(260, true)}</div>
         <div style="font-family:'Cormorant Garamond',serif;font-weight:600;font-size:50px;letter-spacing:.3em;padding-left:.3em;margin-top:6px;line-height:1;background:linear-gradient(180deg,#EDE4FF,#B18CFF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">SINAPSIS</div></div>
       <div style="position:relative"><div class="eyebrow">Tu invitación</div><h1 style="margin:10px 0 12px">Bienvenido a tu <em>cerebro</em>.</h1>
         <p class="muted" style="max-width:440px">Te invitaron a SINAPSIS. Creá tu cuenta en un minuto.</p></div></div>
@@ -371,7 +371,7 @@ function bienvenida() {
 function vistaLogin() {
   $('#app').innerHTML = `<div class="auth vista"><div class="arte">
       <div style="position:absolute;inset:0;background:radial-gradient(600px 420px at 60% 35%,rgba(177,140,255,.22),transparent 70%)"></div>
-      <div style="position:absolute;top:7%;left:50%;transform:translateX(-50%);text-align:center"><div class="logo-quieto" style="animation:latido 4s ease-in-out infinite">${logoSinapsis(300, true)}</div>
+      <div class="logo-quieto" style="position:absolute;top:7%;left:50%;transform:translateX(-50%);text-align:center"><div style="animation:latido 4s ease-in-out infinite">${logoSinapsis(300, true)}</div>
         <div style="font-family:'Cormorant Garamond',serif;font-weight:600;font-size:58px;letter-spacing:.3em;padding-left:.3em;margin-top:6px;line-height:1;background:linear-gradient(180deg,#EDE4FF,#B18CFF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">SINAPSIS</div>
         <div style="font-family:var(--ancha);font-weight:700;font-size:10px;letter-spacing:.45em;color:#8a826f;margin-top:10px;padding-left:.45em">CENTRO DE CREADORES</div></div>
       <div style="position:relative"><h1 style="margin:10px 0 12px">Tu contenido,<br>en piloto <em>automático</em>.</h1>
@@ -439,8 +439,8 @@ function vistaOnboarding() {
      <div class="campo"><label>¿Qué te frena? (elegí los que quieras)</label>${opc('retos', ['Editar me lleva horas', 'No sé qué publicar', 'No soy constante', 'Me da vergüenza la cámara', 'No vendo con mi contenido', 'La tecnología'], true)}</div>
      <div class="campo"><label>Tu perfil (elegí los que quieras)</label>${opc('clase', ['Creativo', 'Vendedor', 'Operador', 'Técnico'], true)}</div>`
   ];
-  $('#app').innerHTML = `<div class="auth vista"><div class="arte"><div style="position:absolute;inset:0;background:radial-gradient(500px 400px at 50% 40%,rgba(177,140,255,.18),transparent 70%)"></div>
-     <div style="position:absolute;top:8%;left:50%;transform:translateX(-50%);opacity:.9">${OB.vistaPrev || logoSinapsis(260, true)}</div>
+  $('#app').innerHTML = `<div class="auth vista sin3d"><div class="arte"><div style="position:absolute;inset:0;background:radial-gradient(500px 400px at 50% 40%,rgba(177,140,255,.18),transparent 70%)"></div>
+     ${OB.vistaPrev ? `<div style="position:absolute;top:8%;left:50%;transform:translateX(-50%);opacity:.9">${OB.vistaPrev}</div>` : `<div class="logo-quieto" style="position:absolute;top:8%;left:50%;transform:translateX(-50%);opacity:.9">${logoSinapsis(260, true)}</div>`}
      <div style="position:relative"><div class="eyebrow">Tu cerebro se está armando</div><h2 style="margin:10px 0">Tres pasos y <em>entrás</em>.</h2>
      <p class="muted" style="max-width:420px">Lo que completes acá arma tu inicio, tu mapa y tu plan. Podés cambiarlo cuando quieras desde tu perfil.</p></div></div>
      <div class="form"><div class="caja"><div class="progreso-pasos">${[0, 1, 2].map(i => `<i class="${i <= p ? 'on' : ''}"></i>`).join('')}</div>
@@ -499,7 +499,7 @@ function navItems() {
   const n = [['inicio', 'Inicio', 'casa'], ['biblioteca', 'Formación', 'libro'], ['carta', 'Tu mapa', 'estrella'],
     ['grupo', 'Tu marca'], ['adn', 'ADN de Marca', 'adn', 'mk'], ['mesa', 'Mesa de trabajo', 'tablero', 'mk'], ['espia', 'Espía', 'ojo', 'mk'], ['resultados', 'Resultados', 'grafico', 'mk'],
     ['grupo', 'Herramientas'], ['landing', 'Tu landing', 'web', 'herr'], ['estudio', 'Estudio de Edición', 'film', 'herr'], ['orbita', 'Órbita', 'orbita', 'herr'], ['anuncios', 'Anuncios', 'megafono', 'herr'],
-    ['grupo', 'Crecer'], ['mentoria', 'Mentorías', 'corona'], ['growth', 'Growth Operator', 'grafico'], ['camino', 'Tu camino', 'escalera'], ['insignias', 'Insignias', 'medalla']];
+    ['grupo', 'Crecer'], ['mentoria', 'Mentorías', 'corona'], ['growth', 'Growth Operator', 'grafico']];
   if (esAdmin() && !VER) n.push(['grupo', 'Administrar'], ['admin', 'Administración', 'engranaje', PENDIENTES ? 'pend' : '']);
   return n;
 }
@@ -536,7 +536,7 @@ function popSonido(btn) {
 }
 function popYo(btn) {
   const nombre = yo().name || yo().email, r = RANGOS[rango()];
-  abrirPop(btn, `<div class="pop-cab" style="flex-direction:column;align-items:flex-start;gap:2px"><b>${esc(nombre)}</b><span class="tenue" style="font-size:12px">${esc(yo().email || '')} · ${esAdmin() && !VER ? 'Admin' : r.n}</span></div>
+  abrirPop(btn, `<div class="pop-cab" style="flex-direction:column;align-items:flex-start;gap:2px"><b>${esc(nombre)}</b><span class="tenue" style="font-size:12px">${esc(yo().email || '')} · ${esAdmin() && !VER ? 'Admin' : 'Alumno'}</span></div>
     <button class="pop-item" data-ir="perfil">${ico('usuario')}<span>Mi perfil</span></button>
     <button class="pop-item" data-ir="ajustes">${ico('ajustes')}<span>Ajustes</span></button>
     <a class="pop-item" target="_blank" href="${wa(WHATSAPP_SOPORTE, 'Hola, necesito ayuda con SINAPSIS')}">${ico('wa')}<span>Ayuda por WhatsApp</span></a>
@@ -552,7 +552,7 @@ function shell(contenido) {
     const chip = n[3] === 'pend' ? `<span class="chip nuevo">${PENDIENTES}</span>` : n[0] === 'mentoria' && rango() < 4 ? '<span class="chip nuevo">Aplicar</span>' : bloq ? `<span class="chip">${ico('candado', 'style="width:11px;height:11px"')}</span>` : '';
     return `<button class="${base === n[0] || (n[0] === 'biblioteca' && base === 'curso') ? 'on' : ''}" data-ir="${n[0]}" data-label="${n[1]}">${ico(n[2])}<span>${n[1]}</span>${chip}</button>`;
   }).join('');
-  const verComo = esAdmin() ? `<div class="demo" title="Ver la app como la ve un alumno"><span>Ver como:</span><select id="demo-sel"><option value="">Yo (admin)</option>${RANGOS.map((x, i) => `<option value="${i}" ${VER && VER.rango === i ? 'selected' : ''}>Alumno ${x.n}</option>`).join('')}</select></div>` : '';
+  const verComo = esAdmin() ? `<div class="demo" title="Ver la app como la ve un alumno"><span>Ver como:</span><select id="demo-sel"><option value="">Yo (admin)</option>${RANGOS.map((x, i) => `<option value="${i}" ${VER && VER.rango === i ? 'selected' : ''}>Alumno · ${x.n}</option>`).join('')}</select></div>` : '';
   const noti = ajustes().notificaciones ? notificaciones().filter(n => n.nueva).length : 0;
   const logo = logoSinapsis(30, true).replace(/width="30" height="30"/, 'width="100%" height="100%"');
   $('#app').innerHTML = `<div class="shell ${localStorage.getItem('sinapsis_menu_oculto') === '1' ? 'side-mini' : ''}">
@@ -574,9 +574,15 @@ function shell(contenido) {
       </div></div>
       <div class="vista">${contenido}</div></main>
     ${base === 'asistente' ? '' : `<button class="burbuja" id="burbuja" data-tip="Asistente" aria-label="Abrir el asistente">${ico('asistente')}</button>`}
-    <nav class="bnav">${[['inicio', 'Inicio', 'casa'], ['biblioteca', 'Formación', 'libro'], ['estudio', 'Estudio', 'film'], ['carta', 'Mapa', 'estrella'], [esAdmin() && !VER ? 'admin' : 'mesa', esAdmin() && !VER ? 'Admin' : 'Mesa', esAdmin() && !VER ? 'engranaje' : 'tablero']].map(n => `<button class="${base === n[0] ? 'on' : ''}" data-ir="${n[0]}">${ico(n[2])}${n[1]}</button>`).join('')}</nav>
+    <nav class="bnav">${[['inicio', 'Inicio', 'casa'], ['biblioteca', 'Formación', 'libro'], ['estudio', 'Estudio', 'film'], ['orbita', 'Órbita', 'orbita']].map(n => `<button class="${base === n[0] ? 'on' : ''}" data-ir="${n[0]}">${ico(n[2])}${n[1]}</button>`).join('')}<button id="bnav-mas" class="${['inicio', 'biblioteca', 'estudio', 'orbita', 'curso'].includes(base) ? '' : 'on'}">${ico('panel')}Más</button></nav>
+    <div class="hoja-m" id="hoja-m" hidden><div class="hoja-fondo" data-cerrar-hoja></div><div class="hoja-caja"><div class="hoja-tira"></div>
+      ${navItems().map(n => n[0] === 'grupo' ? `<div class="hoja-grupo">${n[1]}</div>` : `<button class="hoja-it ${base === n[0] ? 'on' : ''}" data-ir="${n[0]}">${ico(n[2])}<span>${n[1]}</span>${n[3] === 'herr' && !tieneHerr(n[0]) ? ico('candado', 'class="hoja-cand"') : ''}</button>`).join('')}
+      <div class="hoja-grupo">Cuenta</div><button class="hoja-it" data-ir="ajustes">${ico('engranaje')}<span>Ajustes</span></button></div></div>
   </div>`;
   document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
+  { const hm = document.getElementById('hoja-m'), bm = document.getElementById('bnav-mas');   // (12-12) celular: menú completo
+    if (hm && bm) { bm.onclick = () => { hm.hidden = false; requestAnimationFrame(() => hm.classList.add('ab')); };
+      hm.querySelectorAll('[data-cerrar-hoja]').forEach(x => x.onclick = () => { hm.classList.remove('ab'); setTimeout(() => hm.hidden = true, 250); }); } }
   document.title = (tituloRuta() ? tituloRuta() + ' · ' : '') + 'SINAPSIS';
   const mt = $('#menu-tg'); if (mt) mt.onclick = () => { const sh = document.querySelector('.shell'); const oc = !sh.classList.contains('side-mini'); sh.classList.toggle('side-mini', oc); localStorage.setItem('sinapsis_menu_oculto', oc ? '1' : '0'); };
   const ds = $('#demo-sel'); if (ds) ds.onchange = e => { const v = e.target.value; VER = v === '' ? null : { rango: +v, cursos: [] }; localStorage.setItem('sinapsis_vercomo', JSON.stringify(VER)); render(); toast(VER ? 'Ves la app como un alumno ' + RANGOS[+v].n : 'Volviste a tu vista de admin'); };
@@ -671,8 +677,6 @@ function vInicio() {
     </div>
     <div class="ini-der">
       <div class="ini-mini"><small>Próximo directo</small><h3>Revisión de videos en vivo</h3><div class="ini-cuenta" id="cuenta-directo">${cuentaAtras(proximoDirecto())}</div><p>Jueves 19:00 (Argentina) · traé un video</p></div>
-      <div class="ini-mini" data-go="camino"><small>Tu nivel</small><h3>${r.n}${sigR ? ` · próximo: ${sigR.n}` : ''}</h3>
-        ${prox ? `<div class="barra" style="margin:12px 0 6px"><i style="width:${prox.pct}%"></i></div><p>Próxima insignia: ${prox.n} · ${prox.falta}</p>` : '<p>Tenés todas las insignias.</p>'}</div>
       <div class="ini-herr">${['estudio', 'orbita', 'anuncios'].map(id => { const h = HERRAMIENTAS[id], ok = tieneHerr(id); return `<button class="ini-mini ini-h ${ok ? '' : 'bloq'}" data-go="${id}">${ico({ estudio: 'film', orbita: 'orbita', anuncios: 'megafono' }[id])}<span>${h.tit}</span>${ok ? '' : ico('candado', 'class="cand"')}</button>`; }).join('')}</div>
     </div>
   </div>`;
@@ -819,7 +823,7 @@ function ventaCurso(c) {
     <div class="eyebrow">${esc(c.tipo || 'Formación')}</div><h2 style="margin:6px 0">${esc(c.titulo)}</h2><p class="muted">${esc(c.subtitulo || '')}</p>
     ${c.descripcion ? `<p style="margin-top:10px;white-space:pre-line">${esc(c.descripcion)}</p>` : ''}
     <div style="margin:14px 0">${items.map(i => `<div class="check"><i>✓</i><span>${esc(i)}</span></div>`).join('')}</div>
-    <div class="dato" style="margin-bottom:14px"><small>Incluido desde el rango</small><b style="font-size:20px">${RANGOS[c.rango_min || 0].n}</b></div>
+    <div class="dato" style="margin-bottom:14px"><small>Acceso</small><b style="font-size:20px">Todavía no está en tu acceso</b></div>
     <div class="fila"><a class="btn oro" style="flex:1" target="_blank" href="${wa(WHATSAPP_SOPORTE, 'Hola, quiero acceso a ' + c.titulo + ' en SINAPSIS')}">${c.precio ? 'Quiero acceso · USD ' + c.precio : 'Quiero acceso'}</a><button class="btn linea" data-cerrar>Ahora no</button></div>
     ${c.precio ? '<p class="tenue" style="font-size:11.5px;margin-top:10px">Pago único: queda tuyo para siempre, aunque después no sigas en la membresía.</p>' : ''}`, 560);
 }
@@ -932,8 +936,8 @@ function vAnuncios() {
 
 /* ---------------- ÓRBITA ---------------- */
 function vOrbita() {
-  if (!(esAdmin() && !VER)) return paginaBloqueada('orbita', 'Cuentas que publican solas y te traen ventas.', ['Le das una idea o un producto y arma la cuenta completa: logo, portada, fijados y destacadas.', 'Publica sola en Instagram y Facebook, todos los días.', 'Cuando un reel funciona, crea variantes automáticamente.', 'Un panel con el camino completo: vistas → perfil → clic → venta.'], tieneHerr('orbita'));
-  return `<div class="fila" style="justify-content:space-between;flex-wrap:wrap;gap:12px"><div><div class="eyebrow">Herramienta</div><h1 style="margin:6px 0 4px"><em>Órbita</em></h1><p class="muted">Tus cuentas publican solas. Acá ves qué sale, qué salió y cómo le fue.</p></div>
+  if (!(esAdmin() && !VER)) return paginaBloqueada('orbita', 'Cuentas que publican solas y te traen ventas.', ['Le das tus videos ya editados y Órbita arma el calendario sola: elige el horario de cada cuenta y publica todos los días.', 'Varias cuentas a la vez, cada una con su nicho, en Instagram, Facebook, YouTube y TikTok.', 'Lee los números de cada video y te muestra cuáles funcionan de verdad: guardados, compartidos y comentarios.', 'Lo que mejor funciona pasa a anuncios, sin volver a editar.', 'Un panel con el recorrido completo: video editado → calendario → redes → números → anuncios.'], tieneHerr('orbita'));
+  return `<div class="fila" style="justify-content:space-between;flex-wrap:wrap;gap:12px"><div><div class="eyebrow">Herramienta</div><h1 style="margin:6px 0 4px"><em>Órbita</em></h1><p class="muted">Tus videos editados salen solos en todas tus cuentas y redes. Lo que funciona, pasa a anuncios.</p></div>
   <div class="fila" style="gap:8px;flex-wrap:wrap"><button class="btn oro chico" id="orb-conectar">+ Conectar cuentas</button><button class="btn linea chico" id="orb-comprobar">Comprobar conexión</button>
     ${location.hash.includes('/grande') ? '' : '<a class="btn linea chico" target="_blank" href="/#orbita/grande">Abrir en pestaña aparte ↗</a>'}</div></div>
   <div class="fila" id="orb-cuentas" style="gap:8px;flex-wrap:wrap;margin-top:16px"></div>
@@ -949,42 +953,97 @@ const orbPortada = p => p.portada ? pb.files.getURL(p, p.portada) : '';
 const orbNum = n => n == null ? '—' : n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.', ',') + ' mil' : String(n);
 async function cargarOrbita() {
   const [c, p] = await Promise.all([pb.collection('orbita_cuentas').getFullList({ sort: 'created' }),
-    pb.collection('orbita_piezas').getFullList({ sort: 'publicar_en', fields: 'id,collectionId,collectionName,cuenta,numero,titulo,pie,portada,estado,publicar_en,publicado_en,ig_enlace,fb_estado,error,intentos,numeros,duracion' })]);
+    pb.collection('orbita_piezas').getFullList({ sort: 'publicar_en', fields: 'id,collectionId,collectionName,cuenta,numero,titulo,pie,portada,estado,publicar_en,publicado_en,ig_enlace,ig_media,fb_estado,fb_video,yt_estado,yt_video,error,intentos,numeros,duracion,created' })]);
   ORB.cuentas = c; ORB.piezas = p; pintarOrbita();
 }
 function pintarOrbita() {
   const root = $('#orb-root'); if (!root) return;
   const ahora = Date.now(), d7 = 7 * 864e5, t = s => s ? orbFecha(s).getTime() : 0;
   const ps = ORB.piezas.filter(p => ORB.filtro === 'todas' || p.cuenta === ORB.filtro);
+  const cs = ORB.cuentas.filter(c => ORB.filtro === 'todas' || c.clave === ORB.filtro);
   const prog = ps.filter(p => p.estado === 'programado' || p.estado === 'publicando').sort((a, b) => t(a.publicar_en) - t(b.publicar_en));
   const pub = ps.filter(p => p.estado === 'publicado').sort((a, b) => t(b.publicado_en) - t(a.publicado_en));
+  const listos = ps.filter(p => p.estado === 'esperando' || p.estado === 'aprobado');
   const fall = ps.filter(p => p.estado === 'fallido' || (p.error && p.estado !== 'publicado'));
   const pub7 = pub.filter(p => ahora - t(p.publicado_en) < d7);
-  const vistas7 = pub7.reduce((s, p) => s + ((p.numeros || {}).views || 0), 0);
+  const suma = (arr, k) => arr.reduce((s, p) => s + ((p.numeros || {})[k] || 0), 0);
+  const vistas7 = suma(pub7, 'views'), guard7 = suma(pub7, 'saved');
   const ultimo = prog.length ? prog[prog.length - 1].publicar_en : null;
   const nomC = k => { const c = ORB.cuentas.find(x => x.clave === k); return c ? '@' + c.usuario : k; };
+  const colC = k => ORB_COLORES[Math.max(0, ORB.cuentas.findIndex(x => x.clave === k)) % ORB_COLORES.length];
+  const red = ORB_REDES.map(([id, nom, col]) => ({ id, nom, col, on: cs.filter(c => orbRedes(c)[id] === 'on').length }));
+  const candidatos = orbCandidatos(pub);
+
   $('#orb-cuentas').innerHTML = [['todas', 'Todas']].concat(ORB.cuentas.map(c => [c.clave, '@' + c.usuario + (c.activa ? '' : ' · en pausa')]))
-    .map(([k, n]) => `<button class="btn ${ORB.filtro === k ? 'oro' : 'linea'} chico" data-orbf="${k}">${esc(n)}</button>`).join('');
-  const kpi = [['Cuentas activas', ORB.cuentas.filter(c => c.activa).length, ORB.cuentas.length + ' en total'],
-    ['Programados', prog.length, ultimo ? 'hasta ' + orbHora(ultimo) : 'nada en la cola'],
-    ['Publicados · 7 días', pub7.length, pub.length + ' en total'],
-    ['Vistas · 7 días', orbNum(vistas7), pub7.some(p => p.numeros) ? 'leídas de Instagram' : 'se leen 1 vez por día']];
-  const fila = (p, modo) => `<div class="lista-item" style="margin-bottom:8px;gap:14px;align-items:center;cursor:default">
+    .map(([k, n]) => `<button class="btn ${ORB.filtro === k ? 'oro' : 'linea'} chico" data-orbf="${k}">${k === 'todas' ? '' : `<i class="orb-pt" style="background:${colC(k)}"></i>`}${esc(n)}</button>`).join('');
+
+  // 1) el recorrido: cómo funciona por dentro, con los números reales de cada paso
+  const pasos = [
+    ['film', 'Contenido listo', 'Los videos llegan editados desde el Estudio de Edición.', listos.length, listos.length === 1 ? 'esperando turno' : 'esperando turno', 'orb-s-cola'],
+    ['reloj', 'Automatización', 'Órbita elige el horario de cada cuenta y arma el calendario sola.', prog.length, ultimo ? 'en el calendario hasta el ' + orbFecha(ultimo).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: 'numeric', month: 'short' }) : 'nada en el calendario', 'orb-s-cal'],
+    ['red', 'Publicación en todas las redes', 'Sale a la vez en cada cuenta y en cada red conectada.', red.filter(r => r.on).length + ' de 4', 'redes funcionando', 'orb-s-redes'],
+    ['ojo', 'Números', 'Cada día lee vistas, guardados, comentarios y compartidos.', orbNum(vistas7), 'vistas en 7 días', 'orb-s-pub'],
+    ['megafono', 'Anuncios', 'Lo que mejor funciona pasa a anuncios, sin volver a editar.', candidatos.length, candidatos.length === 1 ? 'video listo para anunciar' : 'videos listos para anunciar', 'orb-s-ads']];
+  const recorrido = `<div class="card orb-flujo"><div class="cab"><div><div class="eyebrow">Cómo funciona por dentro</div><h3 style="margin-top:4px">Del video editado a todas tus redes, y de ahí a <em>anuncios</em></h3></div>
+    <span class="tenue" style="font-size:12px">${cs.length} ${cs.length === 1 ? 'cuenta' : 'cuentas'} · revisa la cola cada 10 min</span></div>
+    <div class="orb-pasos">${pasos.map((p, i) => `<button class="orb-paso" data-orbir="${p[5]}"><span class="orb-n">${i + 1}</span><div class="orb-pi">${ORB_ICO[p[0]]}</div>
+      <b>${p[1]}</b><span class="muted orb-pd">${p[2]}</span><span class="orb-v">${p[3]}</span><span class="tenue orb-vd">${p[4]}</span></button>`).join('<span class="orb-fl">→</span>')}</div></div>`;
+
+  // 2) redes conectadas por cuenta
+  const est = { on: ['●', 'Publicando', '#9fc79a'], off: ['●', 'Conectada, apagada', '#d9b26a'], no: ['○', 'Sin conectar', '#8a8478'], pronto: ['◌', 'En camino', '#8a8478'] };
+  const redes = `<div class="card" id="orb-s-redes" style="margin-top:18px"><div class="cab"><div><div class="eyebrow">Redes conectadas</div><h3 style="margin-top:4px">Una cuenta, cuatro redes</h3></div>
+    <span class="tenue" style="font-size:12px">cada cuenta le habla a su nicho, con su propio tono</span></div>
+    <div class="orb-tabla"><div class="orb-tr orb-th"><span>Cuenta</span>${ORB_REDES.map(r => `<span><i class="orb-pt" style="background:${r[2]}"></i>${r[1]}</span>`).join('')}</div>
+    ${cs.map(c => { const e = orbRedes(c); return `<div class="orb-tr"><span><i class="orb-pt" style="background:${colC(c.clave)}"></i><b style="font-weight:500">@${esc(c.usuario)}</b>${c.activa ? '' : ' <span class="tenue">· en pausa</span>'}</span>
+      ${ORB_REDES.map(([id]) => { const x = est[e[id]]; const extra = id === 'yt' && e.yt === 'no' ? `<button class="orb-mini" data-orbyt="${esc(c.clave)}">Conectar canal</button>` : id === 'tt' ? '<span class="tenue" style="font-size:11px">espera aprobación de TikTok</span>' : '';
+        return `<span><span style="color:${x[2]}">${x[0]}</span> ${x[1]} ${extra}</span>`; }).join('')}</div>`; }).join('')}</div></div>`;
+
+  // 3) calendario de los próximos 7 días
+  const diaKey = ms => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
+  const dias = Array.from({ length: 7 }, (_, i) => ahora + i * 864e5);
+  const hora = s => orbFecha(s).toLocaleTimeString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit', minute: '2-digit' });
+  const cal = `<div class="card" id="orb-s-cal" style="margin-top:18px"><div class="cab"><div><div class="eyebrow">Calendario automático</div><h3 style="margin-top:4px">Lo que sale esta semana</h3></div>
+    <span class="tenue" style="font-size:12px">${prog.length} programados${ultimo ? ' · hasta ' + orbHora(ultimo) : ''}</span></div>
+    <div class="orb-cal">${dias.map((ms, i) => { const k = diaKey(ms), del = prog.filter(p => diaKey(t(p.publicar_en)) === k);
+      return `<div class="orb-dia"><div class="orb-dc"><b>${i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : new Date(ms).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', weekday: 'long' })}</b><span class="tenue">${new Date(ms).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: 'numeric', month: 'short' })}</span></div>
+        ${del.map(p => `<button class="orb-ev" data-orbdet="${p.id}" style="border-left-color:${colC(p.cuenta)}">${orbPortada(p) ? `<img src="${orbPortada(p)}" alt="" loading="lazy">` : ''}<span><span class="tenue">${hora(p.publicar_en)}</span>${esc(orbCorto(p.titulo))}</span></button>`).join('') || '<span class="tenue" style="font-size:12px">—</span>'}</div>`; }).join('')}</div></div>`;
+
+  // 4) listos para anuncio
+  const ads = `<div class="card" id="orb-s-ads" style="margin-top:18px"><div class="cab"><div><div class="eyebrow">Listos para anuncio</div><h3 style="margin-top:4px">Los que la gente guarda y comparte</h3></div>
+    <a class="btn linea chico" target="_blank" rel="noopener" href="${PANEL_ANUNCIOS}">Abrir Anuncios ↗</a></div>
+    <p class="muted" style="font-size:13px;margin:6px 0 12px">Si un video ya funciona gratis, es el mejor candidato para ponerle plata: ya está probado. Se ordena por guardados y compartidos, no solo por vistas.</p>
+    ${candidatos.length ? `<div class="orb-ads">${candidatos.map((p, i) => { const n = p.numeros || {}; return `<div class="orb-ad" data-orbdet="${p.id}"><span class="orb-rk">${i + 1}</span>
+      ${orbPortada(p) ? `<img src="${orbPortada(p)}" alt="" loading="lazy">` : '<div class="orb-img0">🎬</div>'}
+      <div style="min-width:0"><div class="tenue" style="font-size:11px;letter-spacing:.1em;text-transform:uppercase">${esc(nomC(p.cuenta))}</div><div class="orb-at">${esc(orbCorto(p.titulo, 40))}</div>
+      <div class="orb-an"><span>▶ ${orbNum(n.views)}</span><span>🔖 ${orbNum(n.saved)}</span><span>↗ ${orbNum(n.shares)}</span></div>
+      <div class="tenue" style="font-size:11.5px">${n.views ? 'Lo guardó ' + ((n.saved || 0) / n.views * 100).toFixed(1).replace('.', ',') + ' % de quienes lo vieron' : ''}</div></div></div>`; }).join('')}</div>`
+      : '<p class="muted">Cuando haya videos publicados con números, acá aparecen los mejores.</p>'}</div>`;
+
+  // 5) cola + publicados (como antes, con detalle al tocar)
+  const fila = (p, modo) => `<div class="lista-item orb-fila" data-orbdet="${p.id}" style="margin-bottom:8px;gap:14px;align-items:center">
     ${orbPortada(p) ? `<img src="${orbPortada(p)}" alt="" loading="lazy" style="width:46px;height:82px;object-fit:cover;border-radius:8px;flex:none">` : '<div class="ico" style="width:46px;height:82px">🎬</div>'}
-    <div style="flex:1;min-width:0"><div class="tenue" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase">${esc(nomC(p.cuenta))} · Reel ${p.numero ?? ''}</div>
+    <div style="flex:1;min-width:0"><div class="tenue" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase"><i class="orb-pt" style="background:${colC(p.cuenta)}"></i>${esc(nomC(p.cuenta))} · Reel ${p.numero ?? ''}</div>
       <div style="font-size:14.5px;margin:2px 0">${esc(p.titulo || '')}</div>
-      <div class="muted" style="font-size:12.5px">${modo === 'pub' ? 'Salió ' + orbHora(p.publicado_en) + (p.fb_estado && p.fb_estado.startsWith('error') ? ' · <span style="color:#e08a7a">Facebook falló</span>' : '') : modo === 'fall' ? '<span style="color:#e08a7a">' + esc((p.error || 'falló').slice(0, 140)) + '</span>' : 'Sale ' + orbHora(p.publicar_en) + (p.estado === 'publicando' ? ' · publicando ahora' : '')}</div>
+      <div class="muted" style="font-size:12.5px">${modo === 'pub' ? 'Salió ' + orbHora(p.publicado_en) : modo === 'fall' ? '<span style="color:#e08a7a">' + esc((p.error || 'falló').slice(0, 140)) + '</span>' : modo === 'cola' ? 'Esperando horario' : 'Sale ' + orbHora(p.publicar_en) + (p.estado === 'publicando' ? ' · publicando ahora' : '')}</div>
+      <div class="orb-rd">${orbChips(p)}</div>
       ${modo === 'pub' && p.numeros ? `<div class="fila" style="gap:14px;margin-top:6px;font-size:12.5px;flex-wrap:wrap">${[['▶', 'views', 'vistas'], ['♥', 'likes', 'me gusta'], ['💬', 'comments', 'comentarios'], ['↗', 'shares', 'compartidos'], ['🔖', 'saved', 'guardados']].map(([i, k, n]) => `<span title="${n}">${i} ${orbNum(p.numeros[k])}</span>`).join('')}</div>` : ''}</div>
-    <div class="fila" style="gap:6px;flex:none">${modo === 'pub' && p.ig_enlace ? `<a class="btn linea chico" target="_blank" href="${esc(p.ig_enlace)}">Ver en IG</a>` : ''}
-      ${modo === 'fall' ? `<button class="btn oro chico" data-orbre="${p.id}">Reintentar</button>` : ''}<button class="btn linea chico" data-orbtx="${p.id}">Texto</button></div></div>`;
+    <div class="fila" style="gap:6px;flex:none">${modo === 'fall' ? `<button class="btn oro chico" data-orbre="${p.id}">Reintentar</button>` : ''}<span class="tenue" style="font-size:18px">›</span></div></div>`;
   let dia = '';
-  const proximos = prog.slice(0, 18).map(p => { const d = orbDia(p.publicar_en); const cab = d !== dia ? `<div class="eyebrow" style="margin:16px 0 8px">${d}</div>` : ''; dia = d; return cab + fila(p, 'prog'); }).join('');
+  const proximos = prog.slice(0, 12).map(p => { const d = orbDia(p.publicar_en); const cab = d !== dia ? `<div class="eyebrow" style="margin:16px 0 8px">${d}</div>` : ''; dia = d; return cab + fila(p, 'prog'); }).join('');
   const cta = ORB.filtro !== 'todas' ? ORB.cuentas.find(x => x.clave === ORB.filtro) : null;
-  root.innerHTML = `<div class="grid" style="grid-template-columns:repeat(4,1fr)">${kpi.map(k => `<div class="card kpi"><div class="tenue" style="font-size:10.5px;letter-spacing:.2em;text-transform:uppercase">${k[0]}</div><div class="v">${k[1]}</div><div class="d" style="color:var(--hueso2)">${esc(String(k[2]))}</div></div>`).join('')}</div>
+  const kpi = [['Cuentas activas', ORB.cuentas.filter(c => c.activa).length, ORB.cuentas.length + ' en total'],
+    ['En el calendario', prog.length, ultimo ? 'hasta ' + orbHora(ultimo) : 'nada en la cola'],
+    ['Publicados · 7 días', pub7.length, pub.length + ' en total'],
+    ['Guardados · 7 días', orbNum(guard7), orbNum(vistas7) + ' vistas']];
+
+  root.innerHTML = `<style>${ORB_CSS}</style>${recorrido}
+    <div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:18px" id="orb-kpi">${kpi.map(k => `<div class="card kpi"><div class="tenue" style="font-size:10.5px;letter-spacing:.2em;text-transform:uppercase">${k[0]}</div><div class="v">${k[1]}</div><div class="d" style="color:var(--hueso2)">${esc(String(k[2]))}</div></div>`).join('')}</div>
     ${fall.length ? `<div class="card" style="margin-top:18px;border-color:#7a3d33"><div class="eyebrow" style="color:#e08a7a">Con error · ${fall.length}</div><div style="margin-top:12px">${fall.map(p => fila(p, 'fall')).join('')}</div></div>` : ''}
+    ${cal}${redes}${ads}
+    ${listos.length ? `<div class="card" id="orb-s-cola" style="margin-top:18px"><div class="cab"><div class="eyebrow">Contenido listo · esperando turno</div><span class="tenue" style="font-size:12px">${listos.length}</span></div><div style="margin-top:10px">${listos.slice(0, 8).map(p => fila(p, 'cola')).join('')}</div></div>` : '<div id="orb-s-cola"></div>'}
     <div class="grid g2" style="margin-top:18px;align-items:start">
-      <div class="card"><div class="cab"><div class="eyebrow">Próximas publicaciones</div><span class="tenue" style="font-size:12px">${prog.length} en la cola</span></div>${proximos || '<p class="muted" style="margin-top:10px">No hay nada programado.</p>'}${prog.length > 18 ? `<p class="tenue" style="font-size:12px;margin-top:8px">… y ${prog.length - 18} más</p>` : ''}</div>
-      <div class="card"><div class="cab"><div class="eyebrow">Ya publicados</div><span class="tenue" style="font-size:12px">los números se actualizan 1 vez por día</span></div><div style="margin-top:10px">${pub.slice(0, 18).map(p => fila(p, 'pub')).join('') || '<p class="muted">Todavía no salió nada.</p>'}</div></div>
+      <div class="card"><div class="cab"><div class="eyebrow">Próximas publicaciones</div><span class="tenue" style="font-size:12px">${prog.length} en la cola</span></div>${proximos || '<p class="muted" style="margin-top:10px">No hay nada programado.</p>'}${prog.length > 12 ? `<p class="tenue" style="font-size:12px;margin-top:8px">… y ${prog.length - 12} más</p>` : ''}</div>
+      <div class="card" id="orb-s-pub"><div class="cab"><div class="eyebrow">Ya publicados</div><span class="tenue" style="font-size:12px">los números se actualizan 1 vez por día</span></div><div style="margin-top:10px">${pub.slice(0, 12).map(p => fila(p, 'pub')).join('') || '<p class="muted">Todavía no salió nada.</p>'}</div></div>
     </div>
     ${cta ? `<div class="card" style="margin-top:18px"><div class="cab"><div><div class="eyebrow">Ajustes de la cuenta</div><h3 style="margin-top:4px">@${esc(cta.usuario)}</h3><p class="muted" style="font-size:13px">Página de Facebook: ${esc(cta.nombre_pagina || '—')}</p></div>
       <button class="btn ${cta.activa ? 'linea' : 'oro'} chico" data-orbpausa="${cta.id}">${cta.activa ? 'Pausar la cuenta' : 'Reanudar la cuenta'}</button></div>
@@ -992,10 +1051,13 @@ function pintarOrbita() {
         <label style="font-size:12.5px" class="muted">Horarios de publicación (hora de Argentina, separados por coma)<input class="campo" id="orb-horas" style="width:100%;margin-top:6px" value="${esc((cta.horas || []).join(', '))}"></label>
       </div>
       <label class="fila" style="gap:8px;margin-top:12px;font-size:13px"><input type="checkbox" id="orb-pagina" ${cta.en_pagina ? 'checked' : ''}> Publicar también en la página de Facebook</label>
+      ${cta.yt_canal ? `<label class="fila" style="gap:8px;margin-top:8px;font-size:13px"><input type="checkbox" id="orb-yt" ${cta.en_youtube ? 'checked' : ''}> Publicar también en YouTube (Shorts)</label>` : ''}
       <div class="fila" style="margin-top:14px;gap:10px"><button class="btn oro chico" id="orb-guardar" data-id="${cta.id}">Guardar ajustes</button><span class="tenue" style="font-size:12px">Los horarios nuevos valen para lo que todavía no se programó.</span></div></div>` : ''}`;
+
   document.querySelectorAll('[data-orbf]').forEach(b => b.onclick = () => { ORB.filtro = b.dataset.orbf; pintarOrbita(); });
-  root.querySelectorAll('[data-orbtx]').forEach(b => b.onclick = () => { const p = ORB.piezas.find(x => x.id === b.dataset.orbtx);
-    modal(`<div class="eyebrow">${esc(nomC(p.cuenta))} · Reel ${p.numero ?? ''}</div><h3 style="margin:6px 0 12px">${esc(p.titulo || '')}</h3><div style="white-space:pre-wrap;font-size:14px;line-height:1.5">${esc(p.pie || '')}</div><button class="btn linea chico" data-cerrar style="margin-top:16px">Cerrar</button>`, 560); });
+  root.querySelectorAll('[data-orbir]').forEach(b => b.onclick = () => { const s = document.getElementById(b.dataset.orbir); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  root.querySelectorAll('[data-orbdet]').forEach(b => b.onclick = e => { if (e.target.closest('button[data-orbre]')) return; orbDetalle(b.dataset.orbdet); });
+  root.querySelectorAll('[data-orbyt]').forEach(b => b.onclick = () => orbConectarYT(b.dataset.orbyt));
   root.querySelectorAll('[data-orbre]').forEach(b => b.onclick = async () => { b.disabled = true;
     try { await pb.collection('orbita_piezas').update(b.dataset.orbre, { estado: 'programado', error: '', intentos: 0 }); toast('Se reintenta en la próxima pasada (10 min)'); cargarOrbita(); } catch (e) { toast('Error: ' + e.message); b.disabled = false; } });
   root.querySelectorAll('[data-orbpausa]').forEach(b => b.onclick = async () => { const c = ORB.cuentas.find(x => x.id === b.dataset.orbpausa);
@@ -1004,10 +1066,97 @@ function pintarOrbita() {
   const g = $('#orb-guardar'); if (g) g.onclick = async () => {
     const horas = $('#orb-horas').value.split(/[,;\s]+/).map(x => x.trim()).filter(Boolean).map(x => /^\d{1,2}$/.test(x) ? x.padStart(2, '0') + ':00' : x);
     if (!horas.length || horas.some(h => !/^([01]\d|2[0-3]):[0-5]\d$/.test(h))) return toast('Revisá los horarios: tienen que ser como 09:00, 13:30');
-    g.disabled = true;
-    try { await pb.collection('orbita_cuentas').update(g.dataset.id, { horas: [...new Set(horas)].sort(), en_pagina: $('#orb-pagina').checked }); toast('Ajustes guardados'); cargarOrbita(); }
+    g.disabled = true; const datos = { horas: [...new Set(horas)].sort(), en_pagina: $('#orb-pagina').checked }; if ($('#orb-yt')) datos.en_youtube = $('#orb-yt').checked;
+    try { await pb.collection('orbita_cuentas').update(g.dataset.id, datos); toast('Ajustes guardados'); cargarOrbita(); }
     catch (e) { toast('Error: ' + e.message); g.disabled = false; } };
 }
+const ORB_REDES = [['ig', 'Instagram', '#E1306C'], ['fb', 'Facebook', '#4C8BF5'], ['yt', 'YouTube', '#FF4E45'], ['tt', 'TikTok', '#25F4EE']];
+const ORB_COLORES = ['#d9b26a', '#b48cff', '#6fc3b2', '#e98a6b', '#7fa7e8', '#d7a1c9', '#a8c66c'];
+const orbRedes = c => ({ ig: c.ig_id ? 'on' : 'no', fb: !c.page_id ? 'no' : c.en_pagina ? 'on' : 'off', yt: c.yt_canal ? (c.en_youtube ? 'on' : 'off') : 'no', tt: 'pronto' });
+const orbCorto = (s, n = 26) => { s = String(s || '').split(' · ')[0]; return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+function orbCandidatos(pub) {
+  const d30 = Date.now() - 30 * 864e5;
+  return pub.filter(p => p.numeros && p.numeros.views && orbFecha(p.publicado_en).getTime() > d30)
+    .map(p => { const n = p.numeros; return { p, s: (n.saved || 0) * 3 + (n.shares || 0) * 4 + (n.comments || 0) + (n.views || 0) / 100 }; })
+    .sort((a, b) => b.s - a.s).slice(0, 6).map(x => x.p);
+}
+function orbChips(p) {
+  const c = ORB.cuentas.find(x => x.clave === p.cuenta) || {}, e = orbRedes(c), pub = p.estado === 'publicado';
+  const st = { ig: pub ? (p.ig_enlace || p.ig_media ? 'ok' : 'err') : e.ig === 'on' ? 'va' : null,
+    fb: e.fb !== 'on' ? null : String(p.fb_estado || '').startsWith('error') ? 'err' : pub && (p.fb_estado || p.fb_video) ? 'ok' : 'va',
+    yt: e.yt !== 'on' ? null : String(p.yt_estado || '').startsWith('error') ? 'err' : p.yt_video ? 'ok' : 'va', tt: null };
+  return ORB_REDES.filter(([id]) => st[id]).map(([id, nom, col]) => `<span class="orb-chip ${st[id]}" style="--c:${col}">${nom}${st[id] === 'ok' ? ' ✓' : st[id] === 'err' ? ' ✕' : ''}</span>`).join('');
+}
+function orbDetalle(id) {
+  const p = ORB.piezas.find(x => x.id === id); if (!p) return;
+  const c = ORB.cuentas.find(x => x.clave === p.cuenta) || {}, e = orbRedes(c), n = p.numeros || {}, pub = p.estado === 'publicado';
+  const paso = (ok, tit, cuando) => `<div class="orb-tl ${ok ? 'ok' : ''}"><i>${ok ? '✓' : ''}</i><div><b>${tit}</b><div class="tenue" style="font-size:12px">${cuando || ''}</div></div></div>`;
+  const filaRed = (nom, col, estado, link) => `<div class="orb-dr"><span><i class="orb-pt" style="background:${col}"></i>${nom}</span><span class="muted">${estado}</span>${link ? `<a class="btn linea chico" target="_blank" rel="noopener" href="${esc(link)}">Ver ↗</a>` : '<span></span>'}</div>`;
+  const fb = e.fb !== 'on' ? 'No publica en esta cuenta' : String(p.fb_estado || '').startsWith('error') ? '<span style="color:#e08a7a">Falló: ' + esc(String(p.fb_estado).slice(7, 90)) + '</span>' : pub ? (p.fb_estado ? 'Publicado' : 'Sin dato') : 'Sale junto con Instagram';
+  const yt = e.yt === 'no' ? 'Canal sin conectar' : e.yt === 'off' ? 'Canal conectado, apagado' : String(p.yt_estado || '').startsWith('error') ? '<span style="color:#e08a7a">Falló</span>' : p.yt_video ? 'Publicado como Short' : 'Sale junto con Instagram';
+  modal(`<div class="orb-det">${orbPortada(p) ? `<img src="${orbPortada(p)}" alt="">` : ''}<div style="min-width:0;flex:1">
+    <div class="eyebrow">${esc('@' + (c.usuario || p.cuenta))} · Reel ${p.numero ?? ''}${p.duracion ? ' · ' + Math.round(p.duracion) + ' s' : ''}</div><h3 style="margin:6px 0 14px">${esc(p.titulo || '')}</h3>
+    <div class="eyebrow" style="font-size:10px;margin-bottom:6px">Recorrido</div>
+    ${paso(true, 'Video editado y cargado', orbHora(p.created))}
+    ${paso(['programado', 'publicando', 'publicado'].includes(p.estado), 'En el calendario', p.publicar_en ? 'Turno: ' + orbHora(p.publicar_en) : 'Esperando horario')}
+    ${paso(pub, 'Publicado', pub ? orbHora(p.publicado_en) : p.estado === 'fallido' ? 'Falló: ' + esc((p.error || '').slice(0, 80)) : 'Todavía no')}
+    ${paso(pub && !!p.numeros, 'Números leídos', n.leido ? 'Última lectura: ' + orbHora(n.leido) : 'Se leen 1 vez por día')}
+    <div class="eyebrow" style="font-size:10px;margin:14px 0 6px">Dónde sale</div>
+    ${filaRed('Instagram', '#E1306C', pub ? 'Publicado' : 'Sale ' + orbHora(p.publicar_en), p.ig_enlace)}
+    ${filaRed('Facebook', '#4C8BF5', fb, '')}
+    ${filaRed('YouTube', '#FF4E45', yt, p.yt_video ? 'https://youtube.com/shorts/' + p.yt_video : '')}
+    ${filaRed('TikTok', '#25F4EE', 'En camino: espera la aprobación de TikTok', '')}
+    ${pub && p.numeros ? `<div class="eyebrow" style="font-size:10px;margin:14px 0 6px">Cómo le fue</div><div class="orb-nums">${[['vistas', 'views'], ['alcance', 'reach'], ['me gusta', 'likes'], ['comentarios', 'comments'], ['compartidos', 'shares'], ['guardados', 'saved']].map(([t, k]) => `<div><b>${orbNum(n[k])}</b><span class="tenue">${t}</span></div>`).join('')}</div>` : ''}
+    <details style="margin-top:14px"><summary class="muted" style="cursor:pointer;font-size:12.5px">Ver el texto de la publicación</summary><div style="white-space:pre-wrap;font-size:13.5px;line-height:1.5;margin-top:8px">${esc(p.pie || '')}</div></details>
+    <div class="fila" style="margin-top:16px;gap:8px">${pub && p.numeros ? `<a class="btn oro chico" target="_blank" rel="noopener" href="${PANEL_ANUNCIOS}">Llevar a Anuncios ↗</a>` : ''}<button class="btn linea chico" data-cerrar>Cerrar</button></div></div></div>`, 720);
+}
+async function orbConectarYT(clave) {
+  try { const r = await pb.send('/api/orbita/yt-enlace?cuenta=' + encodeURIComponent(clave), { method: 'GET' }); if (!r.ok) throw new Error(r.motivo); window.open(r.url, '_blank', 'noopener'); toast('Entrá con la cuenta de Google del canal y aceptá'); }
+  catch (e) { toast('No pude abrir YouTube: ' + (e?.response?.motivo || e.message)); }
+}
+const ORB_ICO = {
+  film: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>',
+  reloj: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3v3"/></svg>',
+  red: '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><circle cx="12" cy="12.5" r="1.6"/><path d="M12 7.2v3.7M10.7 13.6l-4 3M13.3 13.6l4 3"/></svg>',
+  ojo: '<svg viewBox="0 0 24 24"><path d="M4 19V11M9 19V5M14 19v-8M19 19V8"/></svg>',
+  megafono: '<svg viewBox="0 0 24 24"><path d="M3 10v4h3l6 4V6L6 10H3zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>' };
+const ORB_CSS = `
+.orb-pt{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.orb-flujo h3 em{color:var(--oro2)}
+.orb-pasos{display:flex;align-items:stretch;gap:6px;margin-top:16px}
+.orb-paso{flex:1;min-width:0;position:relative;text-align:left;background:rgba(255,255,255,.025);border:1px solid var(--linea);border-radius:14px;padding:16px 14px 14px;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:border-color .2s,transform .2s}
+.orb-paso:hover{border-color:var(--oro2);transform:translateY(-2px)}
+.orb-n{position:absolute;top:10px;right:12px;font-size:11px;color:var(--oro2);letter-spacing:.1em}
+.orb-pi svg{width:26px;height:26px;fill:none;stroke:var(--oro2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.orb-paso b{font-size:14px;font-weight:600;margin-top:4px}.orb-pd{font-size:12px;line-height:1.4;flex:1}
+.orb-v{font-size:26px;font-family:'Playfair Display',serif;color:var(--oro2);margin-top:8px;line-height:1}.orb-vd{font-size:11.5px}
+.orb-fl{align-self:center;color:var(--oro2);opacity:.6;font-size:18px}
+.orb-tabla{margin-top:12px;font-size:13px}
+.orb-tr{display:grid;grid-template-columns:1.3fr repeat(4,1fr);gap:10px;padding:10px 4px;border-top:1px solid var(--linea);align-items:center}
+.orb-th{border-top:0;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--hueso2)}
+.orb-mini{display:block;margin-top:4px;background:none;border:1px solid var(--linea);color:var(--oro2);border-radius:20px;padding:2px 10px;font-size:11px;cursor:pointer}
+.orb-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:14px}
+.orb-dia{background:rgba(255,255,255,.02);border:1px solid var(--linea);border-radius:12px;padding:10px 8px;min-height:120px;display:flex;flex-direction:column;gap:6px}
+.orb-dc{display:flex;flex-direction:column;font-size:12px;margin-bottom:2px}.orb-dc b{text-transform:capitalize;font-weight:600}
+.orb-ev{display:flex;gap:6px;align-items:center;text-align:left;background:rgba(0,0,0,.25);border:0;border-left:3px solid;border-radius:6px;padding:4px;color:inherit;font:inherit;font-size:11.5px;line-height:1.25;cursor:pointer}
+.orb-ev img{width:20px;height:36px;object-fit:cover;border-radius:3px;flex:none}.orb-ev>span{display:flex;flex-direction:column;min-width:0}
+.orb-ads{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.orb-ad{position:relative;display:flex;gap:10px;align-items:center;border:1px solid var(--linea);border-radius:12px;padding:10px;cursor:pointer}
+.orb-ad:hover{border-color:var(--oro2)}.orb-ad img,.orb-img0{width:52px;height:92px;object-fit:cover;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center}
+.orb-rk{position:absolute;top:-8px;left:-8px;width:22px;height:22px;border-radius:50%;background:var(--oro2);color:#111;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.orb-at{font-size:13.5px;margin:2px 0 4px}.orb-an{display:flex;gap:10px;font-size:12px;margin-bottom:2px}
+.orb-fila{cursor:pointer}.orb-rd{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.orb-chip{font-size:10.5px;padding:1px 8px;border-radius:20px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);color:color-mix(in srgb,var(--c) 75%,#fff)}
+.orb-chip.va{opacity:.65}.orb-chip.err{border-color:#e08a7a;color:#e08a7a}
+.orb-det{display:flex;gap:20px;align-items:flex-start}.orb-det>img{width:180px;aspect-ratio:9/16;object-fit:cover;border-radius:12px;flex:none}
+.orb-tl{display:flex;gap:10px;align-items:flex-start;padding:5px 0;opacity:.55}.orb-tl.ok{opacity:1}
+.orb-tl i{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--oro2);flex:none;font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center;color:#111;margin-top:2px}
+.orb-tl.ok i{background:var(--oro2)}.orb-tl b{font-size:13.5px;font-weight:500}
+.orb-dr{display:grid;grid-template-columns:110px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--linea);font-size:13px}
+.orb-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.orb-nums div{display:flex;flex-direction:column;border:1px solid var(--linea);border-radius:10px;padding:8px 10px}
+.orb-nums b{font-size:18px;color:var(--oro2);font-family:'Playfair Display',serif}.orb-nums span{font-size:11px}
+@media(max-width:900px){.orb-pasos{flex-direction:column}.orb-fl{transform:rotate(90deg)}.orb-cal{grid-template-columns:1fr 1fr}.orb-ads{grid-template-columns:1fr}.orb-tr{grid-template-columns:1fr 1fr;font-size:12px}.orb-th{display:none}.orb-det{flex-direction:column}.orb-det>img{width:140px}#orb-kpi{grid-template-columns:1fr 1fr!important}}
+`;
 function orbConectar() {
   const m = modal(`<div class="eyebrow">Órbita</div><h3 style="margin:6px 0 10px">Conectar cuentas de Instagram</h3>
     <p class="muted" style="font-size:13.5px;margin:0 0 14px">Entrás con tu Facebook, marcás las páginas y sus Instagram, y aceptás. Nada más.</p>
@@ -1067,7 +1216,7 @@ function paginaBloqueada(id, promesa, items, proximamente) {
     <div style="position:absolute;left:32px;bottom:26px"><div class="eyebrow">Herramienta</div><h1 style="margin-top:6px">${h.tit}</h1></div></div>
     <div style="padding:28px 32px" class="grid g2"><div><h3>${promesa}</h3><div style="margin-top:14px">${items.map(i => `<div class="check"><i>✓</i><span>${i}</span></div>`).join('')}</div></div>
     <div>${proximamente ? `<div class="dato"><small>Estado</small><b>Muy pronto</b><div class="muted" style="font-size:12.5px">Ya está incluida en tu acceso. Te avisamos cuando abra.</div></div>`
-      : `<div class="dato"><small>Incluida desde</small><b>${RANGOS[h.min].n}</b><div class="muted" style="font-size:12.5px">${RANGOS[h.min].d}</div></div>
+      : `<div class="dato"><small>Acceso</small><b>Todavía no está en tu acceso</b><div class="muted" style="font-size:12.5px">Escribinos y te la habilitamos.</div></div>
     <div class="fila" style="margin-top:14px;flex-wrap:wrap"><a class="btn oro" target="_blank" href="${wa(WHATSAPP_SOPORTE, 'Hola, quiero acceso a ' + h.tit)}">Quiero acceso</a><button class="btn linea" data-go="camino">Ver membresías</button></div>`}</div></div></div>`;
 }
 
@@ -1184,7 +1333,7 @@ function vPerfil() {
     if (c) mejoras.push([`Crear como ${c.dh.tipo}`, TX.tipos[c.dh.tipo].contenido, 'carta']);
     cu = `<div class="grid" style="grid-template-columns:repeat(4,1fr)">${[['Clases vistas', S.clases], ['Cursos completos', S.cursos], ['Videos publicados', S.videos], ['Ventas', S.ventas]].map(k => `<div class="card kpi"><div class="tenue" style="font-size:10.5px;letter-spacing:.2em;text-transform:uppercase">${k[0]}</div><div class="v">${k[1]}</div></div>`).join('')}</div>
       <div class="grid g2" style="margin-top:18px"><div class="card"><div class="eyebrow">Qué podés mejorar</div>${mejoras.map(m => `<button class="lista-item" style="margin-top:10px" data-go="${m[2]}"><div class="ico">${ico('chispa')}</div><div><b style="font-weight:500">${m[0]}</b><div class="muted" style="font-size:12.5px">${m[1]}</div></div><span class="flecha">›</span></button>`).join('') || '<p class="muted" style="margin-top:10px">Completá tu proyecto para ver recomendaciones.</p>'}</div>
-      <div class="card"><div class="eyebrow">Tus números</div><p class="muted" style="font-size:13px;margin:8px 0 12px">Cargalos una vez por semana para ganar insignias y ver tu crecimiento.</p>
+      <div class="card"><div class="eyebrow">Tus números</div><p class="muted" style="font-size:13px;margin:8px 0 12px">Cargalos una vez por semana para ver tu crecimiento.</p>
         <div class="grid g3" style="gap:10px"><div class="campo"><label>Videos</label><input type="number" min="0" id="st-videos" value="${S.videos}"></div><div class="campo"><label>Vistas</label><input type="number" min="0" id="st-vistas" value="${S.vistas}"></div><div class="campo"><label>Ventas</label><input type="number" min="0" id="st-ventas" value="${S.ventas}"></div></div>
         <button class="btn oro chico" id="st-ok">Guardar mis números</button></div></div>`;
   }
@@ -1192,7 +1341,7 @@ function vPerfil() {
     const mios = D.cursos.filter(x => misCursos().includes(x.id));
     cu = `<div class="grid g3"><div class="card oro"><div class="eyebrow">Tu acceso ahora</div><h2 style="margin:8px 0">${r.n}</h2><p class="muted" style="font-size:13px">${r.d}</p></div>
       <div class="card"><div class="eyebrow">Tuyo para siempre</div>${mios.map(p => `<div class="check"><i>✓</i><span>${esc(p.titulo)}</span></div>`).join('') || '<p class="muted" style="margin-top:8px">Nada comprado suelto todavía.</p>'}</div>
-      <div class="card"><div class="eyebrow">Depende de tu membresía</div>${['Directos mensuales', 'Formación completa', 'Comunidad', 'Órbita (desde Fuego)'].map(x => `<div class="check"><i>·</i><span>${x}</span></div>`).join('')}</div></div>
+      <div class="card"><div class="eyebrow">Depende de tu membresía</div>${['Directos mensuales', 'Formación completa', 'Comunidad', 'Órbita (plan anual)'].map(x => `<div class="check"><i>·</i><span>${x}</span></div>`).join('')}</div></div>
       <div class="card" style="margin-top:18px"><div class="eyebrow">¿Cambios en tu pago?</div><p class="muted" style="margin:8px 0 12px">Cambiar tarjeta, pausar o dar de baja.</p><a class="btn linea chico" target="_blank" href="${wa(WHATSAPP_SOPORTE, 'Hola, necesito un cambio en mi pago de SINAPSIS')}">Escribir por WhatsApp</a></div>`;
   }
   if (tabPerfil === 'cuenta') {
@@ -1412,7 +1561,7 @@ function render() {
   if (!P().onboarding) return vistaOnboarding();
   if (!D.cargado) return arrancar();
   const [base, a1, a2] = ruta.split('/');
-  const V = { inicio: vInicio, carta: vCarta, biblioteca: vBiblioteca, curso: () => vCurso(a1, a2), estudio: vEstudio, landing: vLanding, orbita: vOrbita, anuncios: vAnuncios, mentoria: vMentoria, growth: vGrowth, camino: vCamino, insignias: vInsignias, perfil: vPerfil, ajustes: vAjustes, admin: () => vAdmin(a1), ...vistasMarca(a1) }[base] || vInicio;
+  const V = { inicio: vInicio, carta: vCarta, biblioteca: vBiblioteca, curso: () => vCurso(a1, a2), estudio: vEstudio, landing: vLanding, orbita: vOrbita, anuncios: vAnuncios, mentoria: vMentoria, growth: vGrowth, camino: vInicio, insignias: vInicio, perfil: vPerfil, ajustes: vAjustes, admin: () => vAdmin(a1), ...vistasMarca(a1) }[base] || vInicio;
   let html; try { html = V(); } catch (e) { console.error(e); html = `<div class="card">Error: ${esc(e.message)}</div>`; }
   shell(html);
   window.scrollTo(0, 0);
