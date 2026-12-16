@@ -112,7 +112,7 @@ async function claude(texto){const llave=localStorage.getItem(LLAVE);if(!llave)t
 const cab=(t,sub,der='')=>`<div class="ld-cab"><div><span class="eyeb">Landing</span><h2>${t}</h2><p class="sub">${sub}</p></div><div class="fila">${der}</div></div>`;
 const mini=(f,sel)=>`<button class="ld-fmt ${sel?'on':''}" data-fmt="${f.id}"><div class="ld-mini"><iframe data-mini="${f.id}" tabindex="-1" loading="lazy" title="${esc(f.nombre)}"></iframe></div><div class="tx"><b>${esc(f.nombre)}</b><small>${esc(f.desc)}</small></div></button>`;
 function vLista(){const ls=leer();
-  return cab('Creá tu página <em>desde tu autenticidad.</em>','Elegís el formato, tu Claude escribe los textos y vos ajustás. Bajás un solo archivo y lo subís a tu dominio.','<button class="btn oro" id="ld-nueva">+ Crear una landing</button>')+
+  return cab('Tu página, <em>lista para vender.</em>','Elegís el formato, tu Claude escribe los textos y vos ajustás. Bajás un solo archivo y lo subís a tu dominio.','<button class="btn oro" id="ld-nueva">+ Crear una landing</button>')+
   (ls.length?`<div class="ld-h3" style="margin-top:0">Tus landings</div><div class="ld-mias">${ls.map(r=>`<div class="ld-card" data-abrir="${r.id}" role="button" tabindex="0"><div class="ic">✦</div><div><b>${esc(r.nombre||'Mi landing')}</b><br><small>${esc((F().lista.find(f=>f.id===r.formato)||{}).nombre||'')} · ${new Date(r.cambio||Date.now()).toLocaleDateString('es')}</small></div><span class="x" data-borrar="${r.id}" title="Borrar">✕</span></div>`).join('')}</div>`:'')+
   `<div class="ld-h3">Formatos</div><div class="ld-gal">${F().lista.map(f=>mini(f)).join('')}</div>`}
 function vBrief(){const b=L.actual.brief||{};
