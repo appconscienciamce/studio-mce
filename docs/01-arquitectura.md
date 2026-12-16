@@ -14,7 +14,6 @@ escuchando solo en `127.0.0.1`, y **Caddy** les pone HTTPS con un subdominio cad
 | PocketBase (panel, usuarios, Órbita) | `/opt/sinapsis` | 8790 | `app.` | `dashboard/` |
 | Órbita (publicador) | `/opt/orbita` | — (timer 10 min) | `orbita.` → `app.#orbita` | `orbita/` |
 | Panel de anuncios | `/opt/piloto` | 8890 | `anuncios.` | `cerebro-sinapsis/panel/` + `pack-anuncios/` |
-| Landing + API de aplicaciones | `/opt/sinapsis-web` | 8840 (`/api/*`) | dominio raíz | `landing/` (backend en `landing/backend/aplicar.py`) |
 | Órbita · conexión de YouTube | `/opt/orbita` | 8797 (`/youtube/*`) | `orbita.` | `orbita/yt.py` |
 
 Python del motor: un venv propio con WhisperX y **torch versión CPU** (`/opt/creativos/venv-wx`).

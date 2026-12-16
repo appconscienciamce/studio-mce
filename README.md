@@ -99,7 +99,6 @@ No subas cambios directo a `main`, porque se pierden en el próximo armado.
 | [`cerebro-sinapsis/`](cerebro-sinapsis/) | **Kit "cerebro"** que el cliente clona desde GitHub: Claude Code ya configurado, comandos `/editar /publicar /anunciar`, se actualiza solo + panel de anuncios | PC o servidor del cliente |
 | [`pack-anuncios/`](pack-anuncios/) | **Piloto de anuncios**: conecta Meta, carga creativos en campañas, revisa números contra reglas y propone/aplica cambios | Servidor del cliente |
 | [`skills-claude/`](skills-claude/) | Skills de Claude Code para elegir y aplicar formatos de edición | Claude Code |
-| [`landing/`](landing/) | Landing del ecosistema (versión corta `index.html` y larga `larga.html`) | Estático |
 | [`maqueta-app-estudio/`](maqueta-app-estudio/) | Maqueta navegable (sin backend) del flujo completo de la app: marca → subir → corte → terminado → Órbita | Estático |
 
 ## Cómo encaja todo (el embudo)
@@ -127,7 +126,6 @@ Una pieza tiene **un solo nombre en todos lados**: archivo, Órbita, anuncio y `
 4. [`docs/04-orbita.md`](docs/04-orbita.md)
 5. [`docs/05-cerebro-packs-y-piloto.md`](docs/05-cerebro-packs-y-piloto.md)
 6. [`docs/06-dashboard.md`](docs/06-dashboard.md)
-7. [`docs/07-oferta-y-escalera.md`](docs/07-oferta-y-escalera.md): cómo lo vendemos.
 8. [`docs/08-pendientes.md`](docs/08-pendientes.md): qué está a medio hacer.
 9. [`docs/09-tu-marca.md`](docs/09-tu-marca.md): módulo Tu marca (ADN, mesa, espía, resultados, asistente).
 
@@ -136,7 +134,7 @@ Este repo se actualiza desde nuestro lado cada vez que sumamos algo nuevo.
 ## Qué NO viene en el repo (a propósito)
 
 - **Llaves y contraseñas**: ApiMart, Meta, PocketBase, SMTP, Cloudflare R2. Cada uno usa las suyas, en `.env` o `~/secretos/`, nunca en el código.
-- **Videos de muestra y crudos**: eran grabaciones personales nuestras. Las carpetas `web/muestras/` y `landing/muestras/` quedan vacías: graben sus propios ejemplos.
+- **Videos de muestra y crudos**: eran grabaciones personales nuestras. La carpeta `web/muestras/` queda vacía: graben sus propios ejemplos.
 - **Efectos de sonido de terceros**: tienen licencia dudosa. El motor busca `glitch.mp3` / `golpe.mp3`; pongan los suyos.
 - **Kits pagos de terceros**: no se incluyen. Todo lo que está acá es código propio.
 - **Modelos** (WhisperX, `face_landmarker.task` de MediaPipe, DeepFilterNet): se bajan de sus fuentes oficiales (ver docs/02).
