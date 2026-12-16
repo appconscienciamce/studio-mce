@@ -1,0 +1,12 @@
+# Decisiones de integración
+
+| Id | Fecha | Decisión | Alternativas | Motivo | Reversible | Quién decidió | Estado |
+|---|---|---|---|---|---|---|---|
+| S-001 | 2026-12-16 | Respaldo antes de tocar nada: tag `backup/pre-integration-2026-12-16`, rama `backup/pre-integration` y bundle `--all` fuera del repo (verificado) | — | T-01 | sí | IA (local) | vigente |
+| S-002 | 2026-12-16 | Todo el trabajo va en `feat/mce-integration`. `main` queda congelado en `b797770` | Trabajar en `main` | Regla del paquete: nunca push a `main` | sí | Alex (por el paquete) | vigente |
+| S-003 | 2026-12-16 | El script interno que rearmaba este repo desde otras fuentes y pusheaba a `main` queda suspendido para este repo mientras dure la integración | Seguir usándolo | Rearma carpetas que la integración mueve a `legacy/` o saca (T-04/T-05) y pushea a `main` | sí | IA (local), aviso a Alex | vigente |
+| S-004 | 2026-12-16 | `AGENTS.md` instalado en la raíz desde `05_AGENTS.md` y `CLAUDE.md` con solo `@AGENTS.md`. No había AGENTS.md ni CLAUDE.md previos en la raíz: nada que fusionar | — | Prompt 06, fase 0 | sí | IA (local) | vigente |
+| S-005 | 2026-12-16 | ~~Desvío de ruta de `mecanicos.py`~~: anulado. El archivo existe en las dos rutas con el mismo contenido y el servidor ejecuta `motor-edicion/estilos/mecanicos.py` (`servidor.py:49`), como dice el spec | — | Error de búsqueda propio, corregido en AUDIT.md | sí | IA (local) | anulada |
+| S-006 | 2026-12-16 | `orbita/` va a `legacy/orbita/` con `git mv` en vez de borrarse: T-04 la saca del árbol pero dice que "queda como referencia del flujo de Meta" (base de T-35) | Borrarla | Contradicción interna de T-04; se elige lo reversible | sí | IA (local) | vigente con aviso a MCE |
+| S-007 | 2026-12-16 | Entorno de desarrollo: código y harness en la PC (Windows, Node 26, Python 3.12). Postgres, Docker y todo proceso de media (motor, ffmpeg, pruebas de render) en el VPS de desarrollo de Alex (Linux, 4 vCPU, 15 GB) | Todo en la PC | La PC no procesa media (acuerdo interno) y no tiene Docker ni Postgres; el VPS coincide con el recurso de referencia del motor (4 vCPU / 8 GB) | sí | Pendiente de OK de Alex | propuesta |
+| S-008 | 2026-12-16 | Fin de línea: `.gitattributes` con `eol=lf` para que `kit/` quede byte a byte igual al original en Windows | Dejar `autocrlf` | T-06 exige `git diff` del kit contra el original vacío | sí | IA (local) | vigente |
