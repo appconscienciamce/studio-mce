@@ -1,0 +1,40 @@
+{
+  "_mock": "SYNTHETIC FIXTURE. A valid StudioDocumentV1 (carousel 4:5, preset impacto) for project 0301. contract v1.0.0",
+  "projectId": "00000000-0000-4000-8000-000000000301",
+  "documentVersion": 4,
+  "document": {
+    "schema": "studio-doc@1",
+    "kind": "carousel",
+    "canvas": "carousel_4x5",
+    "preset": "impacto",
+    "paletteId": "brand",
+    "brandSnapshot": { "version": 3, "capturedAt": "2026-12-16T13:00:00-03:00" },
+    "objective": null,
+    "caption": "Cinco errores que vemos siempre al empezar. Guardalo para tu próxima clase. #ceramica #taller",
+    "pages": [
+      {
+        "id": "p1", "stage": "portada", "stickerHint": null, "notes": null,
+        "background": { "kind": "image", "assetId": "00000000-0000-4000-8000-000000000401", "fit": "cover", "overlay": { "color": "#000000", "opacity": 0.45 } },
+        "layers": [
+          { "id": "title", "name": "Título", "type": "text", "role": "title", "text": "5 errores al *empezar*", "fontId": "montserrat", "fontSize": 96, "fontWeight": 900, "lineHeight": 1.05, "letterSpacingEm": -0.02, "align": "left", "color": "#FAFAF7", "x": 80, "y": 820, "width": 920, "height": 320, "rotation": 0, "opacity": 1, "locked": false, "hidden": false, "background": { "kind": "none", "color": "#000000", "paddingPx": 0, "radiusPx": 0 }, "emphasis": { "kind": "box", "color": "#F2C14E" } },
+          { "id": "counter", "name": "Contador", "type": "text", "role": "counter", "text": "01 / 03", "fontId": "dm_mono", "fontSize": 28, "fontWeight": 500, "lineHeight": 1.2, "letterSpacingEm": 0.04, "align": "right", "color": "#FAFAF7", "x": 760, "y": 80, "width": 240, "height": 40, "rotation": 0, "opacity": 0.9, "locked": true, "hidden": false, "background": { "kind": "none", "color": "#000000", "paddingPx": 0, "radiusPx": 0 }, "emphasis": null }
+        ]
+      },
+      {
+        "id": "p2", "stage": "desarrollo", "stickerHint": null, "notes": null,
+        "background": { "kind": "color", "color": "#1F3A5F" },
+        "layers": [
+          { "id": "body", "name": "Texto", "type": "text", "role": "body", "text": "Amasar poco la arcilla deja *burbujas* que revientan en el horno.", "fontId": "inter", "fontSize": 48, "fontWeight": 600, "lineHeight": 1.25, "letterSpacingEm": 0, "align": "left", "color": "#FAFAF7", "x": 80, "y": 420, "width": 920, "height": 480, "rotation": 0, "opacity": 1, "locked": false, "hidden": false, "background": { "kind": "line_boxes", "color": "#10223A", "paddingPx": 12, "radiusPx": 6 }, "emphasis": { "kind": "color", "color": "#F2C14E" } }
+        ]
+      },
+      {
+        "id": "p3", "stage": "cierre", "stickerHint": null, "notes": null,
+        "background": { "kind": "color", "color": "#FAFAF7" },
+        "layers": [
+          { "id": "cta", "name": "Llamado", "type": "text", "role": "cta", "text": "Guardalo para tu próxima clase", "fontId": "montserrat", "fontSize": 64, "fontWeight": 800, "lineHeight": 1.1, "letterSpacingEm": -0.01, "align": "center", "color": "#1F3A5F", "x": 80, "y": 560, "width": 920, "height": 240, "rotation": 0, "opacity": 1, "locked": false, "hidden": false, "background": { "kind": "none", "color": "#000000", "paddingPx": 0, "radiusPx": 0 }, "emphasis": null },
+          { "id": "bar", "name": "Barra", "type": "shape", "shape": "rect", "fill": "#F2C14E", "stroke": null, "radiusPx": 4, "x": 440, "y": 840, "width": 200, "height": 8, "rotation": 0, "opacity": 1, "locked": false, "hidden": false }
+        ]
+      }
+    ]
+  }
+}

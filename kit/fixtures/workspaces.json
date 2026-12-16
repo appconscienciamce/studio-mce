@@ -1,0 +1,7 @@
+{
+  "_mock": "SYNTHETIC FIXTURE. Two businesses of the same org: use them for cross-tenant tests. contract v1.0.0",
+  "workspaces": [
+    { "id": "00000000-0000-4000-8000-000000000011", "orgId": "00000000-0000-4000-8000-000000000001", "kind": "business", "slug": "negocio-demo", "name": "Negocio Demo" },
+    { "id": "00000000-0000-4000-8000-000000000012", "orgId": "00000000-0000-4000-8000-000000000001", "kind": "business", "slug": "negocio-ajeno", "name": "Negocio Ajeno" }
+  ]
+}

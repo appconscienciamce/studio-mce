@@ -1,0 +1,15 @@
+{
+  "_mock": "SYNTHETIC FIXTURE. AccessContext per user key, as Business would resolve it server-side. contract v1.0.0",
+  "contexts": {
+    "ws_admin":      { "principal": { "kind": "user", "userId": "00000000-0000-4000-8000-000000000101" }, "orgRoles": {}, "workspaceRoles": { "00000000-0000-4000-8000-000000000011": "ws_admin" } },
+    "editor":        { "principal": { "kind": "user", "userId": "00000000-0000-4000-8000-000000000102" }, "orgRoles": {}, "workspaceRoles": { "00000000-0000-4000-8000-000000000011": "editor" } },
+    "contributor":   { "principal": { "kind": "user", "userId": "00000000-0000-4000-8000-000000000103" }, "orgRoles": {}, "workspaceRoles": { "00000000-0000-4000-8000-000000000011": "contributor" } },
+    "contributor_2": { "principal": { "kind": "user", "userId": "00000000-0000-4000-8000-000000000108" }, "orgRoles": {}, "workspaceRoles": { "00000000-0000-4000-8000-000000000011": "contributor" } },
+    "viewer":        { "principal": { "kind": "user", "userId": "00000000-0000-4000-8000-000000000104" }, "orgRoles": {}, "workspaceRoles": { "00000000-0000-4000-8000-000000000011": "viewer" } },
+    "client":        { "principal": { "kind": "user", "userId": "00000000-0000-4000-8000-000000000105" }, "orgRoles": {}, "workspaceRoles": { "00000000-0000-4000-8000-000000000011": "client" } },
+    "outsider":      { "principal": { "kind": "user", "userId": "00000000-0000-4000-8000-000000000106" }, "orgRoles": {}, "workspaceRoles": {} },
+    "other_admin":   { "principal": { "kind": "user", "userId": "00000000-0000-4000-8000-000000000107" }, "orgRoles": {}, "workspaceRoles": { "00000000-0000-4000-8000-000000000012": "ws_admin" } },
+    "engine_job":    { "principal": { "kind": "job", "jobKey": "studio_engine", "workspaceId": "00000000-0000-4000-8000-000000000011" }, "orgRoles": {}, "workspaceRoles": {} },
+    "planner_agent": { "principal": { "kind": "agent", "agentKey": "studio_planner", "runId": "00000000-0000-4000-8000-000000000901", "onBehalfOfUserId": "00000000-0000-4000-8000-000000000102" }, "orgRoles": {}, "workspaceRoles": { "00000000-0000-4000-8000-000000000011": "editor" } }
+  }
+}

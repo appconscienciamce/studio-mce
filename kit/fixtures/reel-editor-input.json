@@ -1,0 +1,52 @@
+{
+  "_mock": "SYNTHETIC FIXTURE. ReelEditorInput for project 0303, built from transcript.json before the AI edit. contract v1.0.0",
+  "input": {
+    "projectId": "00000000-0000-4000-8000-000000000303",
+    "transcriptAssetId": "00000000-0000-4000-8000-000000000412",
+    "wordCount": 10,
+    "phrases": [
+      {
+        "id": "p1",
+        "text": "Hoy te cuento",
+        "wordStart": 0,
+        "startMs": 400,
+        "endMs": 1100
+      },
+      {
+        "id": "p2",
+        "text": "Hoy te cuento cómo arranco el día",
+        "wordStart": 3,
+        "startMs": 2600,
+        "endMs": 4520
+      }
+    ],
+    "roughCut": {
+      "schema": "studio-edl@1",
+      "sourceDurationMs": 9800,
+      "decisions": [
+        {
+          "phraseId": "p1",
+          "startMs": 400,
+          "endMs": 1100,
+          "verdict": "drop",
+          "reason": "retake"
+        },
+        {
+          "phraseId": "p2",
+          "startMs": 2600,
+          "endMs": 4520,
+          "verdict": "keep",
+          "reason": null
+        }
+      ],
+      "clips": [
+        {
+          "inMs": 2500,
+          "outMs": 4700
+        }
+      ]
+    },
+    "brief": null,
+    "photos": []
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "_mock": "SYNTHETIC FIXTURE. One user per role in 'Negocio Demo'; 'outsider' has no role anywhere; 'other_admin' is admin only of 'Negocio Ajeno'. contract v1.0.0",
+  "users": [
+    { "key": "ws_admin",    "id": "00000000-0000-4000-8000-000000000101", "name": "Persona Admin Demo" },
+    { "key": "editor",      "id": "00000000-0000-4000-8000-000000000102", "name": "Persona Editora Demo" },
+    { "key": "contributor", "id": "00000000-0000-4000-8000-000000000103", "name": "Persona Colaboradora Demo" },
+    { "key": "viewer",      "id": "00000000-0000-4000-8000-000000000104", "name": "Persona Lectora Demo" },
+    { "key": "client",      "id": "00000000-0000-4000-8000-000000000105", "name": "Persona Cliente Demo" },
+    { "key": "outsider",    "id": "00000000-0000-4000-8000-000000000106", "name": "Persona Sin Acceso Demo" },
+    { "key": "other_admin", "id": "00000000-0000-4000-8000-000000000107", "name": "Persona Admin Ajena Demo" },
+    { "key": "contributor_2", "id": "00000000-0000-4000-8000-000000000108", "name": "Otra Persona Colaboradora Demo" }
+  ]
+}

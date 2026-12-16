@@ -1,0 +1,13 @@
+{
+  "_mock": "SYNTHETIC FIXTURE. EngineJobV1 'probe'. The URL is a placeholder on an .example host: replace it with a local test server in dev. contract v1.0.0",
+  "job": {
+    "schema": "studio-engine/job@1",
+    "jobId": "00000000-0000-4000-8000-000000000601",
+    "kind": "probe",
+    "inputs": [
+      { "name": "source.mp4", "url": "https://files.example/signed/source.mp4?sig=PLACEHOLDER", "contentType": "video/mp4", "sizeBytes": 18874368 }
+    ],
+    "params": { "thumbnailAtMs": 1000, "thumbnailWidth": 360 },
+    "limits": { "maxSeconds": 120, "maxOutputBytes": 5242880, "maxInputBytes": 2147483648 }
+  }
+}

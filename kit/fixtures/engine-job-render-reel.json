@@ -1,0 +1,24 @@
+{
+  "_mock": "SYNTHETIC FIXTURE. EngineJobV1 'render_reel'. URLs are placeholders on an .example host. contract v1.0.0",
+  "job": {
+    "schema": "studio-engine/job@1",
+    "jobId": "00000000-0000-4000-8000-000000000605",
+    "kind": "render_reel",
+    "inputs": [
+      { "name": "source.mp4", "url": "https://files.example/signed/source.mp4?sig=PLACEHOLDER", "contentType": "video/mp4", "sizeBytes": 18874368 },
+      { "name": "edl.json", "url": "https://files.example/signed/edl.json?sig=PLACEHOLDER", "contentType": "application/json", "sizeBytes": 812 },
+      { "name": "transcript.json", "url": "https://files.example/signed/transcript.json?sig=PLACEHOLDER", "contentType": "application/json", "sizeBytes": 1420 },
+      { "name": "music.mp3", "url": "https://files.example/signed/music.mp3?sig=PLACEHOLDER", "contentType": "audio/mpeg", "sizeBytes": 2457600 }
+    ],
+    "params": {
+      "style": "basic",
+      "title": "Cómo arranco el día",
+      "cta": null,
+      "fixedPhrase": null,
+      "captions": { "enabled": true, "emphasisWordIndexes": [7] },
+      "music": { "input": "music.mp3", "level": "soft" },
+      "photos": []
+    },
+    "limits": { "maxSeconds": 900, "maxOutputBytes": 314572800, "maxInputBytes": 2147483648 }
+  }
+}
