@@ -54,6 +54,6 @@ crear → T-17 editor → T-18 export JPEG + `registerExport` + E2E. Control E1.
 
 | Riesgo | Plan |
 |---|---|
-| El VPS de desarrollo está al 89 % de disco | Imágenes y volúmenes de Docker medidos; limpiar capas intermedias; avisar si baja de 10 GB libres |
+| El VPS de desarrollo está al 91 % de disco (18 GB libres tras instalar Docker y Postgres) | Imágenes y volúmenes de Docker medidos; limpiar capas intermedias; avisar si baja de 10 GB libres |
 | La PC tiene 7 GB de RAM | Harness y tests en la PC; Postgres y motor en el VPS |
 | El repo es público | Nada sensible entra; gitleaks en CI |
