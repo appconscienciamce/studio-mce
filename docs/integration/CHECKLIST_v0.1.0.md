@@ -15,7 +15,7 @@ en el VPS de desarrollo (Ubuntu, 4 vCPU, 15 GB), contenedores nuevos `node:20-bo
 | [x] | Tipos en `strict`, sin `any` ni `@ts-ignore` | `pnpm typecheck` OK (PC y clon limpio); `grep ": any\|@ts-ignore\|@ts-expect-error" business-module` vacío |
 | [x] | Lint con las reglas de módulo | `pnpm lint` sin salida (0 errores, 0 advertencias); reglas probadas en `tests/lint/module-rules.test.ts` (11) |
 | [x] | El harness compila para producción | Clon limpio: `pnpm build` → "Compiled successfully", `/marketing/studio` 50.1 kB |
-| [x] | Python con tipos y lint | Clon limpio (`python:3.12-bookworm`, pasos del README): `ruff check .` → "All checks passed!"; `mypy` (strict) → "no issues found in 17 source files"; `pytest` → 70 passed |
+| [x] | Python con tipos y lint | Clon limpio (`python:3.12-bookworm`, pasos del README): `ruff check .` → "All checks passed!"; `mypy` (strict) → "no issues found in 17 source files"; `pytest` → 92 passed |
 | [x] | La imagen del motor construye sin caché | Clon limpio: `tools/engine-container-check.sh` → "container checks ok"; rebuild tras S-021 → 868 MB, selftest endurecido 3,8 s |
 
 ## 2. Tests
@@ -25,10 +25,10 @@ en el VPS de desarrollo (Ubuntu, 4 vCPU, 15 GB), contenedores nuevos `node:20-bo
 | [x] | Unitarios del módulo | `pnpm test` → 67 passed (kit, reglas de lint, escáner, capacidades, mocks) + límites y escáner de seguridad |
 | [x] | Contra Postgres local, con rollback por test | `pnpm test:integration` → 4 passed (`tests/integration/studio-db.int.test.ts`); sin `STUDIO_TEST_DATABASE_URL` falla con mensaje, no se saltea |
 | [x] | pgTAP | `pnpm test:db` → migraciones dos veces; `studio.test.sql` 22 ok, `studio.explain.test.sql` 8 ok |
-| [x] | Motor | `pytest` → 70 passed; `studio-engine selftest` 2,4–3,2 s sin red |
+| [x] | Motor | `pytest` → 92 passed (incluye `test_real_download.py`: opener y resolver reales contra TLS local); `studio-engine selftest` 2,4–4,1 s sin red |
 | [ ] | Punta a punta de cada corte | N/A: E1 |
-| [x] | Ningún test depende de red, hora actual o datos reales | Node: 67 passed en contenedor `--network none`. Motor: 70 passed dentro de `unshare -n` (loopback caído). CI repite lo mismo |
-| [x] | Ningún test salteado sin motivo | Único `skip`: `engine/tests/conftest.py:108`, cuando falta ffmpeg (en CI y VPS está instalado: 70 de 70 corren) |
+| [x] | Ningún test depende de red, hora actual o datos reales | Node: 67 passed en contenedor `--network none`. Motor: 92 passed dentro de `unshare -n` con solo loopback (salida a internet: "Network is unreachable"). CI repite lo mismo |
+| [x] | Ningún test salteado sin motivo | Único `skip`: `engine/tests/conftest.py:108`, cuando falta ffmpeg (en CI y VPS está instalado: todos corren); `test_real_download.py` se saltea solo sin `openssl` |
 
 ## 3. Contratos
 
@@ -66,7 +66,7 @@ en el VPS de desarrollo (Ubuntu, 4 vCPU, 15 GB), contenedores nuevos `node:20-bo
 | [x] | Motor sin `shell=True`, `os.system` ni `pkill` | `grep` vacío en `engine/studio_engine` y `engine/tests` |
 | [x] | Contenedor no root, solo lectura, sin capacidades, sin red en `selftest` | `tools/engine-container-check.sh`: uid 10001, `--read-only --cap-drop ALL --security-opt no-new-privileges --network none`, sin gcc/make/pip |
 | [x] | Descarga solo de hosts permitidos, sin redirecciones ajenas, sin IP internas | `test_fetch.py`: `169.254.169.254` aunque esté en la lista, `localhost`, redirección a otro host, tope en streaming, sha256 |
-| [x] | Bomba de descompresión y playlist maliciosa rechazadas | `test_hostile_media.py`: HLS, concat relativo (falla sin `-format_whitelist`), URL de metadata, cuadros de 100 000×100 000 y 8000×8000, tope reducido sobre un clip real |
+| [x] | Bomba de descompresión y playlist maliciosa rechazadas | `test_hardening.py`: segundo stream sobre el tope o con códec fuera de lista rechazado, cuadro del stream validado (caso del revisor). `test_hostile_media.py`: HLS, concat relativo (falla sin `-format_whitelist`), URL de metadata, cuadros de 100 000×100 000 y 8000×8000, tope reducido sobre un clip real |
 | [x] | Dependencias sin altas o críticas sin justificar | `pnpm audit --audit-level high` y `pip-audit`: sin vulnerabilidades. Imagen (trivy 0.66.0, HIGH/CRITICAL con parche): 18 → **0** tras S-021; en CI con `--exit-code 1` |
 | [ ] | CSP estricta con consola limpia; acciones auditadas | N/A: E1 (la CSP ya está en el harness) |
 
@@ -78,14 +78,14 @@ en el VPS de desarrollo (Ubuntu, 4 vCPU, 15 GB), contenedores nuevos `node:20-bo
 | [x] | Todo hallazgo real, rotado | 0 hallazgos reales |
 | [x] | `.env*` ignorado | `.gitignore` tiene `.env` y `*.env`; `git ls-files` sin `.env` |
 | [x] | Imagen del motor sin secretos | `docker history --no-trunc`: solo la capa de la base oficial de Python (`GPG_KEY` = id público de firma de Python, no secreto); trivy `--scanners secret`: limpio; variables de entorno de la imagen: ninguna secreta |
-| [x] | Sin nombres, caras, voces, marcas ni cuentas reales | Fixtures del kit (de MCE) y datos de prueba sintéticos ("Negocio A", clips `testsrc2`); `grep -i "sinapsis\|SNP-"` vacío en lo entregable |
+| [ ] | Sin nombres, caras, voces, marcas ni cuentas reales | Lo entregable y los tests: sintéticos ("Negocio A", clips `testsrc2`), `grep -i "sinapsis\|SNP-"` vacío. **Abierto:** `legacy/` todavía tiene fotos de personas reales y nombres en comentarios (revisión externa, S-025) |
 
 ## 15. Licencias y autoría
 
 | ✔ | Ítem | Evidencia |
 |---|---|---|
 | [ ] | `AUTHORSHIP_AND_LICENSES.md` completo y firmado | Completo; **falta la firma de Alex** |
-| [x] | Inventario Node y Python con versión y licencia | `pnpm licenses list`, `pip list` en la imagen (`AUTHORSHIP_AND_LICENSES.md` §2–3) |
+| [x] | Inventario Node y Python con versión y licencia | `docs/integration/licenses-node-dev.tsv` (283 paquetes con versión), `engine/LICENSES/debian-packages.tsv` (298 paquetes Debian con versión y licencias), Python en `AUTHORSHIP_AND_LICENSES.md` §2.2 |
 | [x] | Build de ffmpeg identificado | `ffmpeg -version` en la imagen: 5.1.9-0+deb12u1 con `--enable-gpl --enable-libx264 --enable-libx265` (sin `--enable-nonfree`) → GPL; pregunta a MCE en `AUTHORSHIP_AND_LICENSES.md` §5 |
 | [x] | Modelos, pesos y fuentes con licencia y origen | `engine/LICENSES/README.md`: sin modelos; solo DejaVu del sistema |
 | [ ] | Dependencia nueva del módulo según §18.1 | N/A: E1 (E0 no suma ninguna) |
@@ -110,6 +110,7 @@ en el VPS de desarrollo (Ubuntu, 4 vCPU, 15 GB), contenedores nuevos `node:20-bo
 
 ---
 
-**Resultado:** `[x] Listo con pendientes declarados` — firma de Alex en la autoría, link del CI tras el primer push y
-revisión en sesión nueva.
+**Resultado:** `[ ] Listo con pendientes declarados` — la revisión externa (sesión nueva) dio "no listo"; se corrigieron
+sus hallazgos (S-022). Falta: caras reales en `legacy/` (S-025), firma de Alex en la autoría, link del CI tras el
+primer push y una segunda revisión.
 Versión: `studio-integration-v0.1.0` · Commit: (el del tag) · Fecha: 2026-12-17

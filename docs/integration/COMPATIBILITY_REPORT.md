@@ -7,7 +7,7 @@
 | Contrato del kit | 1.0.0 (kit idéntico al paquete, `diff -r` vacío) |
 | Fecha | 2026-12-17 |
 | Entrega (E0–E5) | E0 · Base segura |
-| Resultado | **Listo con pendientes declarados** (ver §10 y §11) |
+| Resultado | **No listo todavía**: la revisión externa dio "no listo"; sus hallazgos están corregidos (S-022) salvo las caras reales en `legacy/` (S-025). Falta una segunda revisión |
 
 ## 1. Resumen
 
@@ -33,9 +33,9 @@ entra a `/marketing/studio` y ve la pantalla vacía según su permiso; todavía 
 
 | Puerto | Estado | Qué se probó | Qué falta para que sea real | Dueño |
 |---|---|---|---|---|
-| Base (`Queryable` / `WithTransaction`) | real (Postgres 17 local) | Migración dos veces, pgTAP 30 aserciones, 4 tests de integración con rollback a través del adaptador | El adaptador de Business | MCE |
+| Base (`Queryable` / `WithTransaction`) | **parcial**: Postgres 17 real, pero las tablas de Business son el stub `harness/db/business-stub.sql` y el adaptador es el del harness (`harness/src/harness/db.ts`) | Migración dos veces, pgTAP 30 aserciones, 4 tests de integración con rollback | Correr la migración contra el esquema real de Business y con su adaptador | MCE |
 | FileStorage | mock (`DiskFileStorage`, comprueba el negocio de cada id) | 7 tests de mocks | Storage de Business | MCE |
-| EngineRunner | mock en el módulo; **el motor en sí es real** | Imagen endurecida, selftest sin red, 70 tests, un test por código de salida | El runner de jobs de Business que lanza el contenedor | MCE |
+| EngineRunner | mock en el módulo. El motor (CLI y contenedor) corre de verdad, sin mocks, en `selftest`, en `engine-container-check.sh` y en `tests/test_real_download.py` (descarga con el opener y el resolver reales contra un servidor TLS local) | Imagen endurecida, 92 tests, un test por código de salida | El runner de jobs de Business que lanza el contenedor | MCE |
 | TranscriptionRunner | mock | — | Llega en E4 | MCE |
 | StudioAi | mock (apagado) | — | E2; siempre por el puerto, sin claves propias | MCE |
 | BrandContextPort | mock | — | E2 | MCE |
@@ -93,8 +93,8 @@ El motor suma `jsonschema` 4.25.1 (MIT) y sus dependencias MIT/PSF. Detalle en `
 | `pip-audit` del lock del motor | Sin vulnerabilidades |
 | Escaneo de la imagen (trivy 0.66.0) | 0 HIGH/CRITICAL con parche tras S-021 (antes 18 de Debian); sin secretos; en CI |
 | Escáner propio (`shell=True`, `innerHTML`, `eval`, claves…) | Verde en lo entregable; rojo con 7 casos plantados |
-| CSP del harness | Nonce + `strict-dynamic`, sin `unsafe-inline` |
-| Motor | uid 10001, disco de solo lectura, sin capacidades, sin red en selftest; solo https a hosts permitidos; sin IPs internas; sin playlists (`-format_whitelist`); tope de píxeles contra bombas |
+| CSP del harness | Scripts: nonce + `strict-dynamic`, sin `unsafe-inline`. Estilos: `style-src 'self' 'unsafe-inline'` (estilos en línea de Next y de las primitivas); se revisa en E1 con la pantalla real |
+| Motor | uid 10001, disco de solo lectura, sin capacidades, sin red en selftest; solo https a hosts permitidos; solo direcciones globales (`is_global`, IPv4 mapeadas incluidas); sin playlists (`-format_whitelist`); todos los streams validados (códec y tope de píxeles) y el cuadro sale del stream validado; plazo cumplido durante la descarga; tamaño por entrada. Riesgo conocido: entre la verificación de DNS y la conexión hay una ventana (rebinding); se cierra con la política de salida de red del contenedor (§12, nota 3) |
 
 ## 10. Problemas conocidos y riesgos
 
@@ -117,14 +117,15 @@ El motor suma `jsonschema` 4.25.1 (MIT) y sus dependencias MIT/PSF. Detalle en `
 
 1. **Qué copiar.** `business-module/src/...` espeja las rutas de Business: se copia tal cual. `business-module/supabase/migrations/` se renumera y se aplica con el flujo de MCE. Nada de `harness/`, `legacy/` ni `tools/` viaja.
 2. **Reglas que ya chequea el repo.** `pnpm lint` aplica R3/R5/R8/R10/R11 y bloquea HTML inseguro; `pnpm test` incluye `tools/check-boundaries.mjs` (nada entregable importa `legacy/` o `harness/`) y `tools/security-scan.mjs`. Conviene sumar las mismas reglas de ESLint al config de Business para la carpeta del módulo.
-3. **Motor.** `docker build -t studio-engine engine/`. Se ejecuta por job: `docker run --rm --read-only --tmpfs /tmp --network <red con salida solo al storage> --cap-drop ALL --security-opt no-new-privileges --user 10001 --cpus 4 --memory 8g --tmpfs /work:uid=10001,gid=10001 -v job.json:/job.json:ro -e STUDIO_ENGINE_INPUT_HOSTS=<host del storage> studio-engine run --job /job.json --workdir /work`. Sale NDJSON por stdout y el código de salida sigue `ENGINE_ERROR_POLICY`. `tools/engine-container-check.sh` deja todo eso probado.
+3. **Motor.** `docker build -t studio-engine engine/`. Se ejecuta por job: `docker run --rm --read-only --tmpfs /tmp --network <red con salida solo al storage> --cap-drop ALL --security-opt no-new-privileges --user 10001 --cpus 4 --memory 8g --tmpfs /work:uid=10001,gid=10001 -v job.json:/job.json:ro -e STUDIO_ENGINE_INPUT_HOSTS=<host del storage> studio-engine run --job /job.json --workdir /work`. Sale NDJSON por stdout y el código de salida sigue `ENGINE_ERROR_POLICY`. `tools/engine-container-check.sh` deja todo eso probado. La red del contenedor tiene que permitir salida **solo** al storage: el motor ya rechaza hosts fuera de la lista y direcciones no globales, pero la política de red es la que cierra la ventana entre DNS y conexión. `--tmpfs /tmp` es obligatorio con `--read-only` (sin él, `selftest` sale con `scratch space`).
 4. **Variables del motor.** `STUDIO_ENGINE_WORKDIR_ROOT` (`/work`), `STUDIO_ENGINE_INPUT_HOSTS`, `STUDIO_ENGINE_THREADS` (4), `STUDIO_ENGINE_FFMPEG_PATH`, `STUDIO_ENGINE_MODELS_DIR`, `STUDIO_ENGINE_FONTS_DIR`, `STUDIO_ENGINE_LOCAL_TRANSCRIPTION` (0), `STUDIO_ENGINE_LOG_LEVEL` (info), `STUDIO_ENGINE_MAX_MEDIA_MS`. Ninguna es secreta.
 5. **Base.** Para correr lo mismo que el CI: `docker build -t studio-mce-pg:17 harness/db`, levantarlo en `127.0.0.1` y `pnpm test:db` + `pnpm test:integration` (README).
-6. **Cómo reproducir todo.** El README tiene los comandos; se probaron en un clon limpio con contenedores nuevos de Node 20 y Python 3.12 (evidencia en el checklist).
+6. **Versión fijada del paquete de media.** `engine/Dockerfile` fija `MEDIA_TOOLS_VERSION=7:5.1.9-0+deb12u1`. Cuando Debian publique una actualización de seguridad, esa versión sale del archivo y el build **falla a propósito**: se sube el valor al nuevo `+deb12uN` y se vuelve a correr `tools/engine-container-check.sh` y el escaneo de la imagen.
+7. **Cómo reproducir todo.** El README tiene los comandos; se probaron en un clon limpio con contenedores nuevos de Node 20 y Python 3.12 (evidencia en el checklist).
 
 ## 13. Declaración
 
-Confirmo que lo marcado como "real" fue probado contra el servicio verdadero (Postgres 17 local; el motor en su
+Confirmo que lo marcado como "real" fue probado contra el servicio verdadero (nada figura como real en E0: la base es parcial y el motor corre de verdad pero detrás de un runner mock; el motor en su
 contenedor), que no se usan credenciales personales como infraestructura, que no hay secretos ni datos personales, y
 que `AUTHORSHIP_AND_LICENSES.md` está completo con sus pendientes marcados.
 
