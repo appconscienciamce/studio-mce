@@ -15,3 +15,5 @@ trabajos/
 *.mp4
 *.mov
 *.wav
+*.egg-info/
+.pytest_cache/

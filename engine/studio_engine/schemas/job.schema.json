@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "studio-engine/job@1",
+  "title": "EngineJobV1",
+  "description": "Input of `studio-engine run --job <job.json> --workdir <dir>`. Contract v1.0.0 (2026-12-16). Mirrors kit/contracts/engine.ts; if they disagree, open an issue: the TS file wins until MCE decides.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "jobId", "kind", "inputs", "params", "limits"],
+  "properties": {
+    "schema": { "const": "studio-engine/job@1" },
+    "jobId": { "type": "string", "format": "uuid" },
+    "kind": { "enum": ["probe", "extract_audio", "rough_cut", "render_reel", "thumbnail", "transcribe_local"] },
+    "inputs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 80,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "url", "contentType", "sizeBytes"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^(?!\\.{1,2}$)[a-z0-9_.-]{1,64}$" },
+          "url": { "type": "string", "pattern": "^https://" },
+          "contentType": { "type": "string", "minLength": 3, "maxLength": 100 },
+          "sizeBytes": { "type": "integer", "minimum": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "params": { "type": "object" },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxSeconds", "maxOutputBytes", "maxInputBytes"],
+      "properties": {
+        "maxSeconds": { "type": "integer", "minimum": 5, "maximum": 3600 },
+        "maxOutputBytes": { "type": "integer", "minimum": 1 },
+        "maxInputBytes": { "type": "integer", "minimum": 1 }
+      }
+    }
+  },
+  "allOf": [
+    { "if": { "properties": { "kind": { "const": "probe" } } }, "then": { "properties": { "params": { "$ref": "#/$defs/probeParams" } } } },
+    { "if": { "properties": { "kind": { "const": "extract_audio" } } }, "then": { "properties": { "params": { "$ref": "#/$defs/extractAudioParams" } } } },
+    { "if": { "properties": { "kind": { "const": "rough_cut" } } }, "then": { "properties": { "params": { "$ref": "#/$defs/roughCutParams" } } } },
+    { "if": { "properties": { "kind": { "const": "render_reel" } } }, "then": { "properties": { "params": { "$ref": "#/$defs/renderReelParams" } } } },
+    { "if": { "properties": { "kind": { "const": "thumbnail" } } }, "then": { "properties": { "params": { "$ref": "#/$defs/thumbnailParams" } } } },
+    { "if": { "properties": { "kind": { "const": "transcribe_local" } } }, "then": { "properties": { "params": { "$ref": "#/$defs/transcribeLocalParams" } } } }
+  ],
+  "$defs": {
+    "fileName": { "type": "string", "pattern": "^(?!\\.{1,2}$)[a-z0-9_.-]{1,64}$" },
+    "probeParams": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "thumbnailAtMs": { "type": "integer", "minimum": 0, "default": 1000 },
+        "thumbnailWidth": { "type": "integer", "minimum": 64, "maximum": 1080, "default": 360 }
+      }
+    },
+    "extractAudioParams": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "format": { "enum": ["flac", "mp3"], "default": "flac" },
+        "sampleRate": { "enum": [16000, 48000], "default": 16000 },
+        "channels": { "enum": [1, 2], "default": 1 }
+      }
+    },
+    "roughCutParams": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "silenceMinMs": { "type": "integer", "minimum": 150, "maximum": 3000, "default": 450 },
+        "retakeDetection": { "type": "boolean", "default": true },
+        "gazeDetection": { "type": "boolean", "default": false },
+        "respectExistingEdit": { "type": "boolean", "default": false }
+      }
+    },
+    "renderReelParams": {
+      "type": "object", "additionalProperties": false,
+      "required": ["style", "title", "cta", "fixedPhrase", "captions", "music", "photos"],
+      "properties": {
+        "style": { "enum": ["basic", "basic_photos", "cinema", "clean_talk"] },
+        "title": { "type": ["string", "null"], "maxLength": 140 },
+        "cta": { "type": ["string", "null"], "maxLength": 80 },
+        "fixedPhrase": { "type": ["string", "null"], "maxLength": 140 },
+        "captions": {
+          "type": "object", "additionalProperties": false, "required": ["enabled", "emphasisWordIndexes"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "emphasisWordIndexes": { "type": "array", "maxItems": 2000, "items": { "type": "integer", "minimum": 0 } }
+          }
+        },
+        "music": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "object", "additionalProperties": false, "required": ["input", "level"],
+              "properties": { "input": { "$ref": "#/$defs/fileName" }, "level": { "enum": ["soft", "medium", "strong"] } } }
+          ]
+        },
+        "photos": {
+          "type": "array", "maxItems": 60,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["input", "atMs", "durationMs"],
+            "properties": {
+              "input": { "$ref": "#/$defs/fileName" },
+              "atMs": { "type": "integer", "minimum": 0 },
+              "durationMs": { "type": "integer", "minimum": 300, "maximum": 15000 }
+            }
+          }
+        },
+        "edl": { "type": "object", "description": "Optional inline EdlV1 (studio-edl@1); otherwise read from the edl.json input." }
+      }
+    },
+    "thumbnailParams": {
+      "type": "object", "additionalProperties": false, "required": ["atMs", "width"],
+      "properties": { "atMs": { "type": "integer", "minimum": 0 }, "width": { "type": "integer", "minimum": 64, "maximum": 1080 } }
+    },
+    "transcribeLocalParams": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "language": { "type": "string", "pattern": "^[a-z]{2}$", "default": "es" } }
+    }
+  }
+}
