@@ -18,7 +18,7 @@ RUN apt-get update \
  && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends "ffmpeg=${MEDIA_TOOLS_VERSION}" \
  && rm -rf /var/lib/apt/lists/* \
- && pip uninstall -y pip setuptools wheel || true \
+ && (pip uninstall -y pip setuptools wheel || true) \
  && groupadd --gid 10001 studio \
  && useradd --uid 10001 --gid 10001 --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin studio \
  && mkdir -p /work /opt/studio/models /opt/studio/fonts \

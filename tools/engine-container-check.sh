@@ -13,6 +13,8 @@ docker run "${HARDEN[@]}" "$IMAGE" selftest
 echo "selftest wall seconds: $(echo "$(date +%s.%N) - $start" | bc)"
 
 [ "$(docker run --rm --entrypoint id "$IMAGE" -u)" = "10001" ] || { echo "image must run as uid 10001"; exit 1; }
+docker run --rm --network none --entrypoint sh "$IMAGE" -c 'command -v ffmpeg && command -v ffprobe' >/dev/null \
+  || { echo "image is missing the media tools"; exit 1; }
 docker run --rm --read-only --network none --user 10001 --entrypoint sh "$IMAGE" -c \
   'if touch /opt/probe-write 2>/dev/null; then exit 1; fi; for t in gcc cc make pip; do command -v $t && exit 1; done; exit 0' \
   || { echo "image is writable outside /work or ships build tools"; exit 1; }
