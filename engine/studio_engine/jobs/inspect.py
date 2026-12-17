@@ -41,7 +41,7 @@ def _rotation(stream: dict[str, Any]) -> int:
     return int(float(rotate)) % 360 if rotate is not None else 0
 
 
-def build_report(raw: dict[str, Any], size_bytes: int, max_media_ms: int) -> dict[str, Any]:
+def build_report(raw: dict[str, Any], size_bytes: int, max_media_ms: int, max_pixels: int) -> dict[str, Any]:
     fmt = raw.get("format") or {}
     streams = [s for s in raw.get("streams") or [] if not (s.get("disposition") or {}).get("attached_pic")]
     video = next((s for s in streams if s.get("codec_type") == "video"), None)
@@ -54,8 +54,16 @@ def build_report(raw: dict[str, Any], size_bytes: int, max_media_ms: int) -> dic
         raise EngineError("unsupported_media", "video codec is not supported")
     if audio is not None and audio.get("codec_name") not in AUDIO_CODECS:
         raise EngineError("unsupported_media", "audio codec is not supported")
+    if video is not None:
+        try:
+            pixels = int(video["width"]) * int(video["height"])
+        except (KeyError, TypeError, ValueError):
+            raise EngineError("unsupported_media", "frame size is unknown") from None
+        # Decompression bomb: a tiny file can declare a huge frame that would exhaust memory on decode.
+        if pixels <= 0 or pixels > max_pixels:
+            raise EngineError("unsupported_media", "frame size is not supported")
     try:
-        duration_ms = int(round(float(fmt.get("duration")) * 1000))
+        duration_ms = round(float(str(fmt.get("duration"))) * 1000)
     except (TypeError, ValueError):
         raise EngineError("unsupported_media", "duration is unknown") from None
     if duration_ms <= 0:

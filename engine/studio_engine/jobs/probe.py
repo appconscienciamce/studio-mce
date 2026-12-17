@@ -10,7 +10,8 @@ from studio_engine.jobs.inspect import build_report
 def run_probe(ctx: JobContext) -> list[str]:
     src = ctx.single_input("source")
     ctx.emitter.progress(40, "probing")
-    report = build_report(media.probe(ctx.cfg, src, ctx.deadline), src.stat().st_size, ctx.cfg.max_media_ms)
+    raw = media.probe(ctx.cfg, src, ctx.deadline)
+    report = build_report(raw, src.stat().st_size, ctx.cfg.max_media_ms, ctx.cfg.max_image_pixels)
     out = ctx.wd.output_path("probe.json")
     out.write_text(json.dumps(report, ensure_ascii=False, sort_keys=True, separators=(",", ":")), encoding="utf-8")
     names = ["probe.json"]

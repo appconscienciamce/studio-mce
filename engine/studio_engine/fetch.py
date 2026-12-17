@@ -10,7 +10,8 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from typing import Any, BinaryIO, Protocol
+from pathlib import Path
+from typing import Any, BinaryIO, Protocol, cast
 from urllib.parse import urljoin, urlsplit
 
 from studio_engine.config import Config
@@ -38,13 +39,26 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def _https_only_opener() -> urllib.request.OpenerDirector:
+    # Not build_opener(): that one also installs file:, ftp: and http: handlers.
+    opener = urllib.request.OpenerDirector()
+    for handler in (
+        urllib.request.HTTPSHandler(context=ssl.create_default_context()),
+        _NoRedirect(),
+        urllib.request.HTTPErrorProcessor(),
+        urllib.request.HTTPDefaultErrorHandler(),
+    ):
+        opener.add_handler(handler)
+    return opener
+
+
 def _default_opener(url: str, timeout: float) -> Response:
-    opener = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler(context=ssl.create_default_context()))
-    req = urllib.request.Request(url, headers={"User-Agent": "studio-engine"})
+    # check_url() already enforced https and the host allowlist; the opener cannot speak anything else.
+    req = urllib.request.Request(url, headers={"User-Agent": "studio-engine"})  # noqa: S310
     try:
-        return opener.open(req, timeout=timeout)  # type: ignore[return-value]
+        return cast(Response, _https_only_opener().open(req, timeout=timeout))
     except urllib.error.HTTPError as e:
-        return e  # type: ignore[return-value]
+        return cast(Response, e)
 
 
 def _default_resolver(host: str, port: int) -> list[str]:
@@ -138,7 +152,7 @@ def _stream(resp: Response, target: Any, item: dict[str, Any], budget: int, dead
     digest = hashlib.sha256()
     written = 0
     out: BinaryIO
-    with open(target, "xb") as out:
+    with Path(target).open("xb") as out:
         while True:
             if time.monotonic() > deadline:
                 raise EngineError("timeout", "time limit reached while fetching inputs")

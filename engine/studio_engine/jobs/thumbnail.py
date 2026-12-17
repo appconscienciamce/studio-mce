@@ -9,7 +9,8 @@ from studio_engine.jobs.inspect import build_report
 def run_thumbnail(ctx: JobContext) -> list[str]:
     src = ctx.single_input("source")
     ctx.emitter.progress(30, "probing")
-    report = build_report(media.probe(ctx.cfg, src, ctx.deadline), src.stat().st_size, ctx.cfg.max_media_ms)
+    raw = media.probe(ctx.cfg, src, ctx.deadline)
+    report = build_report(raw, src.stat().st_size, ctx.cfg.max_media_ms, ctx.cfg.max_image_pixels)
     if report["video"] is None:
         raise EngineError("unsupported_media", "source has no video stream")
     ctx.emitter.progress(60, "rendering")

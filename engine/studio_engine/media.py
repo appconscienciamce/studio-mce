@@ -1,4 +1,7 @@
-"""Media subprocesses (ffprobe / ffmpeg). Always an argument list, never a shell; stdin closed; bounded by the job deadline."""
+"""Media subprocesses (ffprobe / ffmpeg).
+
+Always an argument list, never a shell; stdin closed; bounded by the job deadline.
+"""
 
 from __future__ import annotations
 
@@ -14,6 +17,10 @@ from studio_engine.config import Config
 from studio_engine.errors import EngineError
 
 _current: subprocess.Popen[bytes] | None = None
+
+# Only these demuxers may open an input. Playlist and concat demuxers (hls, concat, ...) are never
+# loaded, so a crafted text file cannot make the tool read other local files or the network.
+DEMUXERS = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,mp3,wav,ogg,flac,aac"
 
 
 def kill_current() -> None:
@@ -61,7 +68,7 @@ def run(args: list[str], deadline: float, failure_code: str, failure_message: st
 def probe(cfg: Config, path: Path, deadline: float) -> dict[str, Any]:
     out = run(
         [
-            cfg.ffprobe, "-v", "error", "-protocol_whitelist", "file",
+            cfg.ffprobe, "-v", "error", "-protocol_whitelist", "file", "-format_whitelist", DEMUXERS,
             "-print_format", "json", "-show_format", "-show_streams", str(path),
         ],
         deadline,
@@ -83,7 +90,7 @@ def extract_frame(cfg: Config, src: Path, dst: Path, at_ms: int, width: int, dea
             cfg.ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
             "-threads", str(cfg.threads),
             "-ss", f"{at_ms / 1000:.3f}",
-            "-protocol_whitelist", "file", "-i", str(src),
+            "-protocol_whitelist", "file", "-format_whitelist", DEMUXERS, "-i", str(src),
             "-frames:v", "1", "-vf", f"scale={width}:-2", "-q:v", "3",
             "-map_metadata", "-1", str(dst),
         ],
