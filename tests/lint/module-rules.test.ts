@@ -38,6 +38,34 @@ describe('business-module lint rules', () => {
     expect(out.join('\n')).toContain('R10');
   });
 
+  it.each([
+    ["import { redirect } from 'next/navigation';", 'R3'],
+    ["import 'server-only';", 'R3'],
+    ["import Anthropic from '@anthropic-ai/sdk';", 'ports'],
+    ["import { x } from '../../../legacy/estudio-mce/a';", 'legacy'],
+  ])('the public index keeps the module rules: rejects %s', async (code, hint) => {
+    const out = await messages(`${code}\nexport const y = 1;\n`, 'business-module/src/modules/studio/index.ts');
+    expect(out.join('\n')).toContain(hint);
+  });
+
+  it.each([
+    ["export const h = async () => import('next/headers');\n", 'R3'],
+    ["export const s = async () => import('@anthropic-ai/sdk');\n", 'R3'],
+    ['export const k = globalThis.process.env.KEY;\n', 'R5'],
+  ])('rejects the indirect form %s', async (code, hint) => {
+    expect((await messages(code, MOD)).join('\n')).toContain(hint);
+  });
+
+  it('rejects innerHTML through a computed key', async () => {
+    const page = 'business-module/src/app/(app)/marketing/studio/_components/y.tsx';
+    expect((await messages("export function f(e: HTMLElement, s: string) { e['innerHTML'] = s; }\n", page)).join('\n')).toContain('innerHTML');
+  });
+
+  it('plain .js files are linted too', async () => {
+    const out = await messages('export function f(e, s) { e.innerHTML = s; }\n', 'harness/src/x.js');
+    expect(out.join('\n')).toContain('innerHTML');
+  });
+
   it("R11: a 'use client' file cannot import server code", async () => {
     const out = await messages("'use client';\nimport { q } from '@/modules/studio/server/db';\nexport const a = q;\n", 'business-module/src/app/(app)/marketing/studio/_components/x.tsx');
     expect(out.join('\n')).toContain('local/no-server-in-client');

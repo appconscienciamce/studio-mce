@@ -19,7 +19,8 @@ function spanish(error: unknown): string {
   if (error instanceof ForbiddenError) return 'No tenés permiso para hacer esto.';
   if (error instanceof ValidationError || error instanceof ConflictError) {
     const hit = STUDIO_MESSAGES_ES.find(([pattern]) => new RegExp(pattern).test(error.message));
-    return hit ? hit[1] : error.message;
+    // Unknown messages are internal (English, may carry ids): the person sees a generic text instead.
+    return hit ? hit[1] : 'Revisá los datos e intentá de nuevo.';
   }
   return GENERIC;
 }

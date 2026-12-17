@@ -11,7 +11,7 @@ const RULES = [
   { id: 'shell-true', re: /shell\s*=\s*True/, only: /\.py$/, why: 'subprocess with shell=True' },
   { id: 'os-system', re: /\bos\.(system|popen)\s*\(/, only: /\.py$/, why: 'os.system/os.popen' },
   { id: 'pkill', re: /\b(pkill|killall)\b/, why: 'process kill by name' },
-  { id: 'inner-html', re: /\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML\s*\(/, only: /\.(ts|tsx|js|mjs)$/, why: 'HTML injection sink' },
+  { id: 'inner-html', re: /(\.|\[\s*['"`])(innerHTML|outerHTML)(['"`]\s*\])?\s*\+?=(?!=)|insertAdjacentHTML\s*\(/, only: /\.(ts|tsx|js|mjs)$/, why: 'HTML injection sink' },
   { id: 'dangerously-set', re: /dangerouslySetInnerHTML/, only: /\.(ts|tsx|js|mjs)$/, why: 'dangerouslySetInnerHTML' },
   { id: 'browser-ai', re: /dangerouslyAllowBrowser/, why: 'AI SDK in the browser' },
   { id: 'eval', re: /(^|[^.\w])eval\s*\(|new Function\s*\(/, only: /\.(ts|tsx|js|mjs|py)$/, why: 'eval' },

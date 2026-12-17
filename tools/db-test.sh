@@ -13,7 +13,8 @@ run() { $PSQL -X -q -v ON_ERROR_STOP=1 -d "$DB" "$@"; }
 run < harness/db/business-stub.sql
 for pass in 1 2; do
   for f in business-module/supabase/migrations/*.sql; do
-    run < "$f" 2>/dev/null || { echo "migration failed on pass $pass: $f"; exit 1; }
+    # Errors are shown (NOTICEs from "if not exists" on the second pass are expected and filtered).
+    run < "$f" 2> >(grep -v "^NOTICE:" >&2) || { echo "migration failed on pass $pass: $f"; exit 1; }
   done
 done
 echo "migrations applied twice"

@@ -26,15 +26,38 @@ const noServerInClient = {
 const unsafeDom = [
   { selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']", message: 'No dangerouslySetInnerHTML: render text as text.' },
   { selector: "AssignmentExpression[left.property.name=/^(innerHTML|outerHTML)$/]", message: 'No innerHTML/outerHTML.' },
+  { selector: "AssignmentExpression[left.property.value=/^(innerHTML|outerHTML)$/]", message: 'No innerHTML/outerHTML.' },
   { selector: "CallExpression[callee.property.name='insertAdjacentHTML']", message: 'No insertAdjacentHTML.' },
   { selector: "CallExpression[callee.name='eval'], NewExpression[callee.name='Function']", message: 'No eval or new Function.' },
   { selector: "Property[key.name='dangerouslyAllowBrowser']", message: 'No AI SDK in the browser.' },
 ];
 
+// R3/R8 + providers + legacy: shared by every file of the module, the public index included.
+const modulePaths = [
+  { name: 'next', message: 'R3: no Next.js inside src/modules/studio.' },
+  { name: 'server-only', message: 'R3: no server-only inside src/modules/studio.' },
+  { name: 'react', importNames: ['cache'], message: 'R3: no React cache inside src/modules/studio.' },
+];
+const modulePatterns = [
+  { group: ['next/*'], message: 'R3: no Next.js inside src/modules/studio.' },
+  { group: ['@/modules/*/**', '!@/modules/studio/**'], message: 'R8: only the public index of another module.' },
+  { group: ['**/legacy/**', '**/harness/**'], message: 'Deliverables never import legacy/ or harness/.' },
+  { group: ['@anthropic-ai/*', 'openai', '@supabase/*', '@vercel/blob'], message: 'Providers are reached through ports.' },
+];
+// The same bans for import() and for reaching process through globalThis, which no-restricted-imports does not see.
+const moduleSyntax = [
+  {
+    selector: "ImportExpression > Literal[value=/^(next|next\\/.*|server-only|openai|@anthropic-ai\\/.*|@supabase\\/.*|@vercel\\/blob)$/]",
+    message: 'R3: no dynamic import of frameworks or providers inside src/modules/studio.',
+  },
+  { selector: "MemberExpression[object.name='globalThis'][property.name='process']", message: 'R5: config arrives by StudioDeps.config.' },
+  { selector: "MemberExpression[object.type='MemberExpression'][object.property.name='process'][property.name='env']", message: 'R5: config arrives by StudioDeps.config.' },
+];
+
 export default tseslint.config(
   { ignores: ['**/node_modules/**', '**/.next/**', 'legacy/**', 'kit/**', 'engine/**', '**/*.d.ts'] },
   {
-    files: ['**/*.{ts,tsx,mjs}'],
+    files: ['**/*.{ts,tsx,js,mjs}'],
     extends: [tseslint.configs.recommended],
     plugins: { local: { rules: { 'no-server-in-client': noServerInClient } } },
     rules: {
@@ -48,30 +71,23 @@ export default tseslint.config(
     // R3 + R8: the module is framework-free and talks to other modules only through injected ports.
     files: [MODULE],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            { name: 'next', message: 'R3: no Next.js inside src/modules/studio.' },
-            { name: 'server-only', message: 'R3: no server-only inside src/modules/studio.' },
-            { name: 'react', importNames: ['cache'], message: 'R3: no React cache inside src/modules/studio.' },
-          ],
-          patterns: [
-            { group: ['next/*'], message: 'R3: no Next.js inside src/modules/studio.' },
-            { group: ['@/modules/*/**', '!@/modules/studio/**'], message: 'R8: only the public index of another module.' },
-            { group: ['**/legacy/**', '**/harness/**'], message: 'Deliverables never import legacy/ or harness/.' },
-            { group: ['@anthropic-ai/*', 'openai', '@supabase/*', '@vercel/blob'], message: 'Providers are reached through ports.' },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', { paths: modulePaths, patterns: modulePatterns }],
+      'no-restricted-syntax': ['error', ...unsafeDom, ...moduleSyntax],
       'no-restricted-properties': ['error', { object: 'process', property: 'env', message: 'R5: config arrives by StudioDeps.config.' }],
     },
   },
   {
-    // R10: the public index never re-exports the Postgres adapter.
+    // R10: the public index never re-exports the Postgres adapter. Flat config replaces a rule's options per
+    // block, so the module rules are repeated here instead of being lost for this file.
     files: ['business-module/src/modules/studio/index.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [{ group: ['./server', './server/**'], message: 'R10: server/ is not re-exported.' }] }],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: modulePaths,
+          patterns: [...modulePatterns, { group: ['./server', './server/**'], message: 'R10: server/ is not re-exported.' }],
+        },
+      ],
     },
   },
   {

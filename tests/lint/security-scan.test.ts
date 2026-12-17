@@ -22,6 +22,8 @@ describe('tools/security-scan.mjs', () => {
   it.each([
     ['a.py', 'subprocess.run(cmd, shell=True)\n', 'shell-true'],
     ['b.ts', 'el.innerHTML = value;\n', 'inner-html'],
+    ['b2.ts', 'el.innerHTML += value;\n', 'inner-html'],
+    ['b3.js', "el['innerHTML'] = value;\n", 'inner-html'],
     ['c.tsx', '<div dangerouslySetInnerHTML={{ __html: x }} />\n', 'dangerously-set'],
     ['d.ts', 'new Client({ dangerouslyAllowBrowser: true });\n', 'browser-ai'],
     ['e.py', 'os.system("ls")\n', 'os-system'],
@@ -31,6 +33,10 @@ describe('tools/security-scan.mjs', () => {
     const r = scan(file, body);
     expect(r.status).toBe(1);
     expect(r.stderr).toContain(`[${rule}]`);
+  });
+
+  it('does not flag a comparison', () => {
+    expect(scan('i.ts', 'if (el.innerHTML === "") { /* empty */ }\n').status).toBe(0);
   });
 
   it('honours an explicit allow marker', () => {
