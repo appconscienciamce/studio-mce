@@ -13,7 +13,9 @@ RUN python -m venv /opt/venv \
 
 FROM ${PYTHON_IMAGE} AS runtime
 ARG MEDIA_TOOLS_VERSION=7:5.1.9-0+deb12u1
+# upgrade: Debian security fixes that the pinned base does not carry yet (trivy, S-021).
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends "ffmpeg=${MEDIA_TOOLS_VERSION}" \
  && rm -rf /var/lib/apt/lists/* \
  && pip uninstall -y pip setuptools wheel || true \
