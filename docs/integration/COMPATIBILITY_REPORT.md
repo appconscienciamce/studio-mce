@@ -7,7 +7,7 @@
 | Contrato del kit | 1.0.0 (kit idéntico al paquete, `diff -r` vacío) |
 | Fecha | 2026-12-17 |
 | Entrega (E0–E5) | E0 · Base segura |
-| Resultado | **Listo con pendientes declarados**: dos revisiones externas; todos sus hallazgos corregidos (S-022, S-025, S-026). Pendiente: firma de autoría de Alex y link del CI tras el primer push |
+| Resultado | **Listo con pendientes declarados**: dos revisiones externas; todos sus hallazgos corregidos (S-022, S-025, S-026). CI en verde en GitHub (run 50160744396). Pendiente: firma de autoría de Alex |
 
 ## 1. Resumen
 
@@ -100,7 +100,6 @@ El motor suma `jsonschema` 4.25.1 (MIT) y sus dependencias MIT/PSF. Detalle en `
 
 | Problema | Impacto | Cómo reproducirlo | Plan |
 |---|---|---|---|
-| El CI todavía no corrió en GitHub | Sin link de CI hasta el primer push | — | Se corre al pushear la rama (con OK de Alex); en local y en el VPS pasó cada job |
 | El harness no usa la base en E0 | Ninguno hoy | `pnpm dev` | E1 conecta los use cases |
 | El adaptador Postgres de T-10 se corre a E1 | E0 entrega la migración, pgTAP y el `Queryable` del kit; el SQL de los use cases llega con ellos | S-015 | Corrimiento de alcance declarado: E1 |
 | La página de Business para Studio no está definida | La ruta vive en el harness | S-014 | Pregunta abajo |

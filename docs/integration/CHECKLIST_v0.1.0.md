@@ -97,7 +97,7 @@ en el VPS de desarrollo (Ubuntu, 4 vCPU, 15 GB), contenedores nuevos `node:20-bo
 | [x] | Reporte, decisiones, auditoría y plan al día | `COMPATIBILITY_REPORT.md`, `DECISIONS.md` (S-001..S-026), `PLAN.md` (T-01..T-12; T-03 espera el control de Alex) |
 | [x] | Cada integración dice real, mock o pendiente | `COMPATIBILITY_REPORT.md` §3 |
 | [x] | Un clon nuevo corre siguiendo solo el README | Clon limpio descrito arriba |
-| [ ] | CI corre 1–4 y 13–14 en cada push | `.github/workflows/ci.yml` listo y cada job probado a mano; **link pendiente del primer push** |
+| [x] | CI corre 1–4 y 13–14 en cada push | Primer push, commit 1da9527 (tag `studio-integration-v0.1.0`): los 5 jobs en verde (module, engine, engine container, database, secrets): https://github.com/appconscienciamce/studio-mce/actions/runs/50160744396 |
 | [x] | Versiones fijadas | `.nvmrc`, `packageManager`, lockfiles con hashes, imagen base por digest, ffmpeg por versión de Debian, herramientas de Python fijas |
 
 ## 18. Vuelta atrás
@@ -112,5 +112,5 @@ en el VPS de desarrollo (Ubuntu, 4 vCPU, 15 GB), contenedores nuevos `node:20-bo
 
 **Resultado:** `[x] Listo con pendientes declarados` — dos revisiones externas en sesión nueva. La primera dio "no listo"
 (S-022, S-025); la segunda, "no listo por poco", con un hallazgo importante y menores, todos corregidos y verificados (S-026).
-Pendientes declarados: firma de Alex en la autoría y link del CI tras el primer push.
+CI en verde en el primer push (run 50160744396). Pendiente declarado: firma de Alex en la autoría.
 Versión: `studio-integration-v0.1.0` · Commit: (el del tag) · Fecha: 2026-12-17
