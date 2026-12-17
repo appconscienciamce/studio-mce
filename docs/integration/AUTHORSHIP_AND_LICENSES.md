@@ -48,13 +48,22 @@ Cada librería nueva que se sume en E1+ se registra en `DECISIONS.md` con licenc
 | libmp3lame | 3.100 | LGPL-2.0-or-later | ídem | OK por ser proceso aparte |
 | fonts-dejavu-core | 2.37 | Bitstream Vera (permisiva) | Viene con la imagen | OK |
 
+**Inventario completo:** `engine/LICENSES/debian-packages.tsv` lista los 298 paquetes Debian de la imagen con versión y
+las licencias que declara su archivo `copyright` (75 no traen campo `License:` legible por máquina; su texto está en
+`/usr/share/doc/<paquete>/copyright` dentro de la imagen). La tabla de arriba resume lo relevante.
+
+Además de x264/x265, el paquete `ffmpeg` de Debian arrastra otras bibliotecas **GPL**: `libpostproc56`, `libvidstab1.1`
+(GPL-2.0+), `libxvidcore4` (GPL-2+) y `librubberband2` (GPL-2+). También trae dependencias de dispositivos y
+gráficos que el motor no usa (mesa/LLVM, SDL2, PulseAudio/JACK, pocketsphinx, etc.), todas licencias de Debian
+main. Las dos se resuelven igual si MCE elige un build propio (§5, opción 2): menos licencias y una imagen más chica.
+
 Modelos de IA en la imagen: **ninguno** en E0. Fuentes propias: **ninguna** en E0.
 
 `pip-audit`: sin vulnerabilidades conocidas (2026-12-17). La imagen no trae `pip`, `gcc` ni `make` (`tools/engine-container-check.sh`).
 
 ## 3. Lo que no se entrega (desarrollo)
 
-`harness/`, las herramientas de `tools/` y las dependencias de desarrollo de la raíz no viajan a Business. Sus licencias quedan anotadas porque las ve quien clona el repo.
+`harness/`, las herramientas de `tools/` y las dependencias de desarrollo de la raíz no viajan a Business. Sus licencias quedan anotadas porque las ve quien clona el repo. Lista completa con versión por paquete: `docs/integration/licenses-node-dev.tsv` (`pnpm licenses list`).
 
 | Licencia | Paquetes | Comentario |
 |---|---|---|
@@ -85,7 +94,7 @@ Nada de esto está en la entrega hoy. Lo usa el código viejo y aparece en E2–
 
 ## 5. Pregunta para MCE
 
-**ffmpeg GPL.** El ffmpeg de Debian es GPL porque incluye libx264 y libx265. El motor lo llama como programa aparte y no lo enlaza; el criterio habitual es que eso no contagia la licencia al código del motor, pero la imagen que MCE distribuya sí contiene binarios GPL (con su obligación de ofrecer el código fuente si la imagen se entrega a terceros). Opciones:
+**ffmpeg GPL.** El ffmpeg de Debian es GPL porque incluye libx264, libx265, xvid, vid.stab, rubberband y postproc. El motor lo llama como programa aparte y no lo enlaza; el criterio habitual es que eso no contagia la licencia al código del motor, pero la imagen que MCE distribuya sí contiene binarios GPL (con su obligación de ofrecer el código fuente si la imagen se entrega a terceros). Opciones:
 
 1. Dejarlo así (recomendado mientras la imagen corra solo en la infraestructura de MCE y no se distribuya).
 2. Compilar un ffmpeg LGPL sin x264/x265 y codificar H.264 con otro codificador (por ejemplo `libopenh264`, BSD), lo que trae algo de calidad y tiempo de render.
