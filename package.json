@@ -1,0 +1,22 @@
+{
+  "name": "mce-studio",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p kit/tsconfig.json && tsc -p tsconfig.json",
+    "test": "node tools/check-boundaries.mjs && vitest run",
+    "check:boundaries": "node tools/check-boundaries.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7",
+    "zod": "4.6.7"
+  }
+}

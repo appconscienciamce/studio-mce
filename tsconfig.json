@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@studio-kit/contracts": ["kit/contracts/index.ts"],
+      "@studio-kit/fixtures/*": ["kit/fixtures/*"],
+      "@studio-kit/engine/*": ["kit/engine/*"]
+    }
+  },
+  "include": ["tests/**/*.ts", "vitest.config.ts"]
+}
