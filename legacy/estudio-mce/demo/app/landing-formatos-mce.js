@@ -1,7 +1,7 @@
-/* STUDIO MCE · formatos de landing de Consciencia MCE (2026-12-14, pedido de Alex).
+/* STUDIO MCE · formatos de landing de Consciencia MCE (2026-12-14, pedido de Creador).
    Se carga DESPUÉS de landing-formatos.js (motor de SINAPSIS) y deja solo estos tres:
    - Escritorio: el del motor, modelado sobre bootcamp.conscienciamce.com (única que viene de lo nuestro).
-   - Granate y Esmeralda: estructura y estética de dos landings de evento en vivo que pasó Alex
+   - Granate y Esmeralda: estructura y estética de dos landings de evento en vivo que pasó Creador
      como referencia. Textos, dibujos y código propios: de las referencias solo se toma el orden y el estilo.
    Mismos datos para los tres (se cambia de formato sin reescribir) + dos bloques opcionales:
    evento {fecha, hora, inicio (fecha ISO para la cuenta regresiva y la hora local), modalidad, estado, horarios:[{pais,hora}]}

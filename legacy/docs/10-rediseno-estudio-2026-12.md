@@ -1,6 +1,6 @@
 # Rediseño del estudio · fin de semana del 12 y 13 de diciembre de 2026
 
-Pedido de Santi: que, desde que alguien entra hasta que tiene una pieza terminada, haya la menor cantidad posible de pasos y de decisiones. No se saca ninguna función: lo que se puede resolver solo queda resuelto, y lo opcional va plegado.
+Pedido de Presentador: que, desde que alguien entra hasta que tiene una pieza terminada, haya la menor cantidad posible de pasos y de decisiones. No se saca ninguna función: lo que se puede resolver solo queda resuelto, y lo opcional va plegado.
 
 ## Hecho (sábado 12)
 
@@ -18,7 +18,7 @@ Pedido de Santi: que, desde que alguien entra hasta que tiene una pieza terminad
   - revisar el corte,
   - mejorar el audio,
   - indicaciones para la IA.
-- **Cómo se cambian los 6 formatos.** Mientras Santi no los define, están Básico, Cine, Básico con fotos, Tarjetas de luz, Explicador y Paneles. Para cambiarlos se edita solo la lista `FORMATOS_VISIBLES` en `web/index.html`; los demás formatos siguen funcionando por dentro.
+- **Cómo se cambian los 6 formatos.** Mientras Presentador no los define, están Básico, Cine, Básico con fotos, Tarjetas de luz, Explicador y Paneles. Para cambiarlos se edita solo la lista `FORMATOS_VISIBLES` en `web/index.html`; los demás formatos siguen funcionando por dentro.
 
 ### Historias: estudio de secuencias
 - **Primero el objetivo.** Hay 7: Trayectoria, Lifestyle, Vender, Lanzamiento, Enseñar, Comunidad y Otro objetivo.
@@ -77,7 +77,7 @@ Pedido de Santi: que, desde que alguien entra hasta que tiene una pieza terminad
   - 03, así van a quedar: las historias como pantallas de celular.
 
   Editar las etapas y las indicaciones queda plegado en «Ajustar». El panel de Diseño aparece recién con el resultado.
-- **Combinaciones de color como las historias de Santi.** Hay 8 combinaciones de dos cajas:
+- **Combinaciones de color como las historias de Presentador.** Hay 8 combinaciones de dos cajas:
   - el título en caja oscura, con la palabra *resaltada* en color;
   - la bajada en caja clara;
   - el llamado final en una caja de color.
@@ -91,10 +91,10 @@ Pedido de Santi: que, desde que alguien entra hasta que tiene una pieza terminad
 
 ## Pendiente
 
-1. **Los 6 formatos definitivos de Santi:** cambiar `FORMATOS_VISIBLES` y las muestras (videos y portadas de ejemplo).
+1. **Los 6 formatos definitivos de Presentador:** cambiar `FORMATOS_VISIBLES` y las muestras (videos y portadas de ejemplo).
 2. **Google Drive:** proyecto de Cloud de MCE → botón en Recursos (ver arriba).
 3. **Carruseles:** la misma tira horizontal que historias, opcional (hoy es grilla).
 4. **Biblioteca de recursos:** buscador por lo que se ve en cada foto y video (la IA ya lo anota) y uso por pieza.
-5. **Más recursos de las historias de Santi:** flechas dibujadas a mano, texto chico de máquina de escribir, frases grandes sin caja («ÉXITO INTEGRAL») y subrayado tipo pincel.
+5. **Más recursos de las historias de Presentador:** flechas dibujadas a mano, texto chico de máquina de escribir, frases grandes sin caja («ÉXITO INTEGRAL») y subrayado tipo pincel.
 6. **Auditoría completa en Windows** con el paquete instalado (hecha en la instalación de prueba; falta en una compu limpia).
 7. **Dominio propio para Studio MCE** (por ejemplo estudio.conscienciamce.com) y la instalación en el servidor de MCE, en lugar del link de prueba.

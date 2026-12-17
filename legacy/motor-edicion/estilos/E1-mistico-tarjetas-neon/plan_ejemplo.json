@@ -1,4 +1,4 @@
-{"inicio": 1.30, "fin": 71.42, "subs": "santiago", "y_subs": 1260, "salida": "final_v4_9x16.mp4",
+{"inicio": 1.30, "fin": 71.42, "subs": "presentador", "y_subs": 1260, "salida": "final_v4_9x16.mp4",
  "cortes": [[33.80, 36.10], [41.95, 43.10], [45.07, 45.78], [62.33, 63.93], [67.55, 68.74]],
  "claves": ["claude", "imágenes", "egipto", "iniciaci", "hecho", "espiritualidad", "conciencia", "pirámides", "tanga"],
  "medianas": [[4.7, 7.0], [12.0, 13.6], [26.7, 30.5], [38.2, 40.4], [68.7, 71.5]],

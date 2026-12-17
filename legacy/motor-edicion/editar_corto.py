@@ -55,7 +55,7 @@ DUR = sum(b - a for a, b in keep)
 # zoom alternado: cambia solo si el tramo dura > 1.1 s (evita saltos nerviosos)
 zooms, z = [], 1.0
 for i, (a, b) in enumerate(keep):
-    if i and (b - a) > 1.1 and plan.get("zoom", True): z = 1.16 if z == 1.0 else 1.0   # "zoom": false -> sin zoom (Alex 12-10: tapaba la cara con los subs)
+    if i and (b - a) > 1.1 and plan.get("zoom", True): z = 1.16 if z == 1.0 else 1.0   # "zoom": false -> sin zoom (Creador 12-10: tapaba la cara con los subs)
     zooms.append(z)
 
 # ---------- 2. pasada 1: corte + zoom + audio limpio ----------
@@ -141,7 +141,7 @@ if plan.get("censura"):
     cen = (mapa_cerca(plan["censura"][0]), mapa_cerca(plan["censura"][1]))
     ass.append(f"Dialogue: 4,{ts(cen[0])},{ts(cen[1])},Censura,,0,0,0,,{{\\frz-6\\fscx130\\fscy130\\t(0,150,\\fscx100\\fscy100)}}CENSURADO")
 if plan.get("subs") == "anton":
-    # estilo TVO (Anton, una palabra por vez, borde negro) pero TODO BLANCO (Alex 2026-11-13: sin amarillo)
+    # estilo TVO (Anton, una palabra por vez, borde negro) pero TODO BLANCO (Creador 2026-11-13: sin amarillo)
     ass = ass[:8] + [
         "Style: Anton,Anton,118,&H00FFFFFF,&H00FFFFFF,&H00000000,&H8C000000,0,0,0,0,100,100,1,0,1,7,5,2,60,60,520,1",
         "Style: TitA,Anton,64,&H00FFFFFF,&H00FFFFFF,&H00000000,&H8C000000,0,0,0,0,100,100,2,0,1,5,3,8,60,60,240,1",
@@ -165,7 +165,7 @@ if plan.get("subs") == "kinetico":
     ass = ass[:8] + ["Style: K,Poppins Medium,54,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1",
                      "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
     ass += kinetico.build(ws, claves, BROLL_W, BLANCAS_W, W, H, Y0=plan.get("y_subs"))
-if plan.get("subs") == "santiago":
+if plan.get("subs") == "presentador":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import subs_santiago
     MED_W = [(mapa_cerca(a), mapa_cerca(b)) for a, b in plan.get("medianas", [])]

@@ -1,4 +1,4 @@
-"""Genera el proyecto HyperFrames del estilo E3 (Motion UI con presentador) con la marca de Alex.
+"""Genera el proyecto HyperFrames del estilo E3 (Motion UI con presentador) con la marca de Creador.
 Uso (en el VPS): python armar_e3.py <dir_proyecto> <palabras_out.json>
 Assets esperados en <dir>/assets: cam.mp4 (presentador ya cortado y con color), cut_egipto.webm, cut_inic.webm,
 img/*.png, musica.mp3, sfx/*.mp3"""
@@ -199,7 +199,7 @@ tl.to("#g{i}-w",{{opacity:0,scale:.7,y:-40,duration:.28,ease:"power2.in"}},{b-a-
 scene("final", f"""
 <div id="f-bg" style="position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(42,31,20,.92),rgba(11,11,13,.98) 70%)"></div>
 <div id="f-box" style="position:absolute;top:720px;left:0;right:0;text-align:center">
-  <div id="f-name" style="font-family:Montserrat;font-weight:800;font-size:64px;letter-spacing:.3em;color:{HUESO}">ALEX MORALES</div>
+  <div id="f-name" style="font-family:Montserrat;font-weight:800;font-size:64px;letter-spacing:.3em;color:{HUESO}">NOMBRE APELLIDO</div>
   <div id="f-sub" style="font-family:'Playfair Display';font-style:italic;font-size:76px;color:{ORO2};margin-top:12px">luz y sombra</div>
   <div id="f-btn" style="display:inline-block;margin-top:70px;padding:24px 54px;border-radius:60px;background:{ORO};color:{NEGRO};
     font-family:Inter;font-weight:900;font-size:36px;box-shadow:0 0 40px rgba(217,164,65,.5)">Seguime para ver más</div>

@@ -1,4 +1,4 @@
-"""cine.py — FORMATO CINE para shorts (ref. reel DfqglNzDtuE, Alex 2026-11-19).
+"""cine.py — FORMATO CINE para shorts (ref. reel DfqglNzDtuE, Creador 2026-11-19).
 Ventana 4:3 en el medio con franjas negras, gancho fijo blanco en 2 renglones arriba de la ventana, subtitulos de 1-2
 palabras en letra redondeada gruesa que entran con un leve desenfoque, placa final opcional.
 Uso: python cine.py <video 9:16 o 16:9> <salida.mp4> "<gancho renglon 1|renglon 2>" [--palabras p.json] [--cierre img.png] [--cierre-seg 3]

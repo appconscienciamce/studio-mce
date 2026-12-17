@@ -17,7 +17,7 @@ const ICR={
 /* ---------- datos de ejemplo ---------- */
 let CUENTAS=[
  {k:'mce',u:'conscienciamce',red:'ig',tipo:'Marca · todos los nichos',seg:'48,2 mil',activa:true,horas:['09:00','13:00','19:00'],fb:true},
- {k:'santi',u:'santigomez.mce',red:'ig',tipo:'Personal · con cara',seg:'492 mil',activa:true,horas:['08:30','18:30'],fb:false},
+ {k:'presentador',u:'cuenta.ejemplo',red:'ig',tipo:'Personal · con cara',seg:'492 mil',activa:true,horas:['08:30','18:30'],fb:false},
  {k:'esp',u:'espiritu.y.negocios',red:'ig',tipo:'Nicho · espiritualidad y negocios',seg:'12,8 mil',activa:true,horas:['08:00','20:00'],fb:false},
  {k:'clips',u:'marketing.consciente',red:'ig',tipo:'Nicho · marketing consciente',seg:'6,1 mil',activa:true,horas:['07:00','11:00','15:00','21:00'],fb:false},
  {k:'tt',u:'emprender.consciente',red:'tt',tipo:'Nicho · emprendedores',seg:'21,7 mil',activa:true,horas:['12:00','20:00'],fb:false},
@@ -29,7 +29,7 @@ const hoy=new Date();hoy.setHours(0,0,0,0);
 const dia=(d,h)=>{const x=new Date(hoy);x.setDate(x.getDate()+d);const[a,b]=h.split(':');x.setHours(+a,+b);return x};
 let n=0;
 let COLA=[ // esperando aprobación (vienen del Studio)
- {id:'q1',f:'explicador',t:TIT[0],cuentas:['mce','santi','tt']},
+ {id:'q1',f:'explicador',t:TIT[0],cuentas:['mce','presentador','tt']},
  {id:'q2',f:'paneles',t:TIT[1],cuentas:['mce','clips']},
  {id:'q3',f:'puntos',t:TIT[3],cuentas:['esp','clips','yt']},
 ];
@@ -38,7 +38,7 @@ CUENTAS.forEach((c,ci)=>{for(let d=0;d<7;d++)c.horas.forEach((h,hi)=>{if((d+hi+c
   const x=dia(d,h);if(x<new Date())return;PROG.push({id:'p'+(n++),cuenta:c.k,f:F[(d*3+hi+ci)%8],t:TIT[(d+hi+ci)%8],cuando:x})})});
 PROG.sort((a,b)=>a.cuando-b.cuando);
 const PUB=[
- {id:'u1',cuenta:'santi',f:'basico',t:TIT[5],hace:'ayer 18:30',num:{v:214300,l:18900,c:1240,s:3120,g:5480},viral:true},
+ {id:'u1',cuenta:'presentador',f:'basico',t:TIT[5],hace:'ayer 18:30',num:{v:214300,l:18900,c:1240,s:3120,g:5480},viral:true},
  {id:'u2',cuenta:'clips',f:'neon',t:TIT[2],hace:'ayer 15:00',num:{v:38700,l:2100,c:96,s:410,g:780}},
  {id:'u3',cuenta:'mce',f:'cine',t:TIT[6],hace:'ayer 13:00',num:{v:12400,l:960,c:58,s:120,g:310}},
  {id:'u4',cuenta:'tt',f:'basico-fotos',t:TIT[7],hace:'hace 2 días',num:{v:67100,l:5400,c:210,s:890,g:1100}},
@@ -103,7 +103,7 @@ const css=document.createElement('style');css.textContent=`
 .slot{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:6px;margin-bottom:4px;background:var(--raised);font-family:var(--font-mono);font-size:10.5px;font-variant-numeric:tabular-nums}
 .slot svg{width:11px;height:11px;color:var(--text-3);flex:none}
 .slot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2)}
-.slot.k-santi{background:#2c2c2c}.slot.k-clips{background:#1c1c1c;box-shadow:inset 0 0 0 1px var(--line)}.slot.k-tt{background:#262626}
+.slot.k-presentador{background:#2c2c2c}.slot.k-clips{background:#1c1c1c;box-shadow:inset 0 0 0 1px var(--line)}.slot.k-tt{background:#262626}
 .mas{font-family:var(--font-mono);font-size:10px;color:var(--dim);padding:2px 6px}
 .ajx{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:6px}
 .horas{display:flex;gap:6px;flex-wrap:wrap}

@@ -1,4 +1,4 @@
-"""MODOS DE TRANSCRIPCION del editor (Alex 2026-12-11). Solo en la version instalada en la compu (Windows + CapCut).
+"""MODOS DE TRANSCRIPCION del editor (Creador 2026-12-11). Solo en la version instalada en la compu (Windows + CapCut).
 
   whisperx : lo de siempre (recepcion.py transcribe con WhisperX).
   rapida   : CapCut transcribe (~1 min con el robot de capcut/) y recepcion corre con --rapida (sin Whisper).

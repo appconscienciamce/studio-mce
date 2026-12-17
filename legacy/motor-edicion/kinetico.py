@@ -1,4 +1,4 @@
-"""Subtitulos cineticos estilo reel 'consciencia' (ref: Santiago Gomez, DfF2bkfqnak):
+"""Subtitulos cineticos estilo reel 'consciencia' (ref: Presentador, DfF2bkfqnak):
 palabras chicas que se van sumando en la frase + la palabra CLAVE enorme en el centro, entrando con desenfoque.
 Sobre una imagen a pantalla completa la clave entra letra por letra (glitch). Sobre tarjeta blanca, todo en negro.
 build(ws, claves, ventanas_broll, ventanas_blancas, W, H) -> lista de lineas Dialogue (ASS)."""

@@ -44,7 +44,7 @@ python instalar/arrancar.py          # abre el editor en el navegador
 ### La llave de IA (ApiMart)
 
 Editar videos (cortes, subtítulos y estilos sin IA) funciona sin llave. Los textos, los **carruseles e historias** y
-los estilos con imágenes de IA usan una llave de **ApiMart**. Pedísela a Alex y cargala así:
+los estilos con imágenes de IA usan una llave de **ApiMart**. Pedísela a Creador y cargala así:
 
 ```bash
 python instalar/instalar.py --apimart TU_LLAVE
@@ -71,12 +71,12 @@ Los estilos que necesitan Node (Paneles y Explicador) todavía no vienen en la i
 
 ### Cómo se trabaja en equipo
 
-La versión que usa todo el equipo se arma desde el lado de Alex y se sube acá con `actualizar.sh`.
+La versión que usa todo el equipo se arma desde el lado de Creador y se sube acá con `actualizar.sh`.
 **Ese armado reemplaza las carpetas de código** (`estudio-mce/`, `motor-edicion/`, `instalar/`...).
 Por eso, si querés proponer un cambio:
 
 - Abrí un **Issue**, con capturas si es de diseño o uso.
-- O mandá un **Pull Request** en una rama: Alex lo pasa a la fuente y sale en la próxima actualización.
+- O mandá un **Pull Request** en una rama: Creador lo pasa a la fuente y sale en la próxima actualización.
 
 No subas cambios directo a `main`, porque se pierden en el próximo armado.
 

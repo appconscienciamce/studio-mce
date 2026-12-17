@@ -209,7 +209,7 @@ h4.paso{font-size:12px;margin:34px 0 14px}
 #filaMusica select{background:var(--os-2);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-sm);padding:4px 8px}
 
 /* ===================================================================================================
-   (2026-12-12, Alex) ESTÉTICA DE LA PLATAFORMA de Consciencia MCE (plataforma.conscienciamce.com):
+   (2026-12-12, Creador) ESTÉTICA DE LA PLATAFORMA de Consciencia MCE (plataforma.conscienciamce.com):
    Inter en todo, fondo #080808, tarjetas grises con borde finito y esquinas de 18px, acento AZUL (#2563EB),
    etiquetas chicas en mayúscula gris, logo «CONSCIENCIA MCE» y puntitos azules arriba. Sin ventanas de Mac.
    Va al final y con «html body» para ganarle a los estilos que los .js inyectan después.

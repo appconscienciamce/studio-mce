@@ -208,7 +208,7 @@ async function pintarMarca(){
     <div class="campo2"><label>Tu usuario</label><input class="campo" id="mUsuario" maxlength="40" value="${esc(m.usuario||'')}" placeholder="@tuusuario"><small>Va en tus carruseles y en la última historia.</small></div>
     <div class="idvPrev" id="mPrev"><i></i><b>Así se ven tus títulos</b><small>${esc(m.usuario||'@tuusuario')}</small></div>
    </div>
-   <div class="campo2"><label>Tu nombre o el de tu marca</label><input class="campo" id="mNombre" maxlength="80" value="${esc(m.nombre||'')}" placeholder="Ej.: Alex Morales · Sinapsis"></div>
+   <div class="campo2"><label>Tu nombre o el de tu marca</label><input class="campo" id="mNombre" maxlength="80" value="${esc(m.nombre||'')}" placeholder="Ej.: Nombre Apellido · Sinapsis"></div>
    <div class="campo2"><label>A quién le hablás</label><input class="campo" id="mPublico" maxlength="300" value="${esc(m.publico||'')}" placeholder="Ej.: creadores que quieren mostrarse tal como son"></div>
    <div class="campo2"><label>Tono de voz</label><div class="tonos" id="mTonos">${TONOS.map(x=>`<button class="${tonos.includes(x)?'on':''}">${x}</button>`).join('')}</div><small>Lo usa la IA para títulos, ganchos y textos para publicar.</small></div>
    <div class="campo2"><label>Palabras que siempre usás</label><input class="campo" id="mSiempre" maxlength="300" value="${esc(m.siempre||'')}" placeholder="Ej.: autenticidad, propósito, crear"></div>

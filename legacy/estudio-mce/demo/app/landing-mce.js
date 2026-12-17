@@ -1,4 +1,4 @@
-// STUDIO MCE · Landing (2026-12-14, pedido de Alex). La persona arma su página de venta o de evento:
+// STUDIO MCE · Landing (2026-12-14, pedido de Creador). La persona arma su página de venta o de evento:
 // cuenta su negocio, elige el formato (Escritorio = el del bootcamp, Granate, Esmeralda), su Claude escribe los textos
 // y ella ajusta, ve la vista previa en compu y celular y baja un solo archivo .html.
 // Todo queda en ESTE navegador (localStorage): no toca el servidor. La llave de Claude es de la persona y no sale de acá.

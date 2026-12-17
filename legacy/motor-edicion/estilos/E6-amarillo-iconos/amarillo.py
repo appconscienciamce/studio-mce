@@ -1,4 +1,4 @@
-"""amarillo.py — FORMATO AMARILLO CON ICONOS (ref. reel Ddewmw8PGtf, Alex 2026-11-20).
+"""amarillo.py — FORMATO AMARILLO CON ICONOS (ref. reel Ddewmw8PGtf, Creador 2026-11-20).
 Subtitulos blancos de 2-3 palabras; la palabra CLAVE en amarillo, mayuscula, italica y gruesa (si va con otras palabras:
 renglon chico blanco arriba + clave grande amarilla abajo). Zoom de golpe en las claves. Iconos 3D amarillos en cajitas
 de borde punteado que se suman arriba a la izquierda. Numeros grandes amarillos para listas. Tarjeta "Seguir" al cierre.

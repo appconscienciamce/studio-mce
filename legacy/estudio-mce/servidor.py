@@ -158,7 +158,7 @@ def pista_musica(dueno, mid):
 
 
 def mezclar_musica(final, pista, vol, log):
-    """(Alex 2026-12-11) Música de fondo elegida por la persona, en cualquier estilo: baja sola cuando se habla
+    """(Creador 2026-12-11) Música de fondo elegida por la persona, en cualquier estilo: baja sola cuando se habla
     (sidechain), entra y sale con fundido y se repite si es más corta que el video. Si falla, queda el video sin música."""
     dur = duracion(final) or 0
     if dur <= 0:
@@ -241,7 +241,7 @@ def correr(cmd, cwd, log):
 
 
 def transcribir_con_capcut(t, d, log, escribir):
-    """(Alex 2026-12-11) Modos de transcripcion. rapida = CapCut solo; calidad = WhisperX + CapCut + Claude en los
+    """(Creador 2026-12-11) Modos de transcripcion. rapida = CapCut solo; calidad = WhisperX + CapCut + Claude en los
     desacuerdos. Solo en la compu de la persona y con CapCut instalado; si algo falla sigue con WhisperX (el video sale igual).
     Devuelve los argumentos extra para recepcion.py."""
     modo = t.get("transcripcion", "whisperx")
@@ -308,7 +308,7 @@ def procesar(tid):
         ok, motivo = licencia_ok()
         if not ok:
             raise PermissionError(motivo)
-        # "Mi video ya viene editado" (sin_corte): la recepción corre con --respetar (Romina 2026-12-11): no corta nada,
+        # "Mi video ya viene editado" (sin_corte): la recepción corre con --respetar (Socia 2026-12-11): no corta nada,
         # el bruto es el crudo entero, pero se escucha igual para los subtítulos y los estilos. Sin pantalla de revisar.
         respetar = ["--respetar"] if t.get("sin_corte") else []
         if t.get("fase", "recepcion") == "recepcion":
@@ -618,7 +618,7 @@ SIN_CORTE_RE = re.compile(
 
 
 def pide_sin_corte(texto):
-    """True si en las indicaciones la persona pide que no se corte (Alex 12-10: lo escribio y el editor corto igual)"""
+    """True si en las indicaciones la persona pide que no se corte (Creador 12-10: lo escribio y el editor corto igual)"""
     return bool(SIN_CORTE_RE.search(texto or ""))
 
 
@@ -990,7 +990,7 @@ async def recursos_lista(req):
 
 
 async def musica_subir(req):
-    """(Alex 2026-12-11) la persona sube su música de fondo (mp3, m4a, wav...). Queda guardada para sus videos.
+    """(Creador 2026-12-11) la persona sube su música de fondo (mp3, m4a, wav...). Queda guardada para sus videos.
     La música desde un link (YouTube, Instagram, TikTok) entra por musica_link."""
     k, v = exigir(req)
     if not v:
@@ -1019,7 +1019,7 @@ TIPO_MUSICA = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", "
 
 
 async def musica_lista(req):
-    """(Alex 2026-12-11) sección «Mi música»: las canciones que la persona subió o trajo desde un link."""
+    """(Creador 2026-12-11) sección «Mi música»: las canciones que la persona subió o trajo desde un link."""
     k, v = exigir(req)
     if not v:
         return JSONResponse({"error": "llave"}, 401)
@@ -1071,7 +1071,7 @@ AVISO_DESCARGADOR = " Bajala con el Descargador MCE y subila acá como archivo."
 
 
 async def musica_link(req):
-    """(Alex 2026-12-11) música de fondo desde un link (YouTube, Instagram, TikTok...): baja solo el audio en mp3
+    """(Creador 2026-12-11) música de fondo desde un link (YouTube, Instagram, TikTok...): baja solo el audio en mp3
     y queda guardada igual que una subida. YouTube suele frenar las descargas que salen de un servidor:
     en el editor online avisamos que use el Descargador MCE; en el editor instalado en la compu anda directo."""
     k, v = exigir(req)

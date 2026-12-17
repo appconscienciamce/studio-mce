@@ -19,7 +19,7 @@ El entregable es siempre **el MP4 final listo para subir**. Nada de timeline edi
 | Código | Nombre | Qué se ve | IA |
 |---|---|---|---|
 | Básica | Corte limpio | Corte + subtítulos lindos + música | No (USD 0) |
-| E1 | Tarjetas de luz | Imágenes chicas con borde neón flotando arriba de la cabeza o donde la persona señala; subtítulos "Santiago" | Sí |
+| E1 | Tarjetas de luz | Imágenes chicas con borde neón flotando arriba de la cabeza o donde la persona señala; subtítulos "Presentador" | Sí |
 | E2 | Ilustración de puntos | Imágenes a pantalla completa en *stippling* blanco y negro, con barrido al entrar | Sí |
 | E3 | Paneles de app | La persona se achica a una tarjeta y arriba aparecen paneles de interfaz animados (HyperFrames) | Sí |
 | E4 | Explicador en celular | Fondo crema, la persona adentro de un celular, terminal, antes/después, chips y grilla | No |

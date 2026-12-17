@@ -15,12 +15,12 @@ D = sys.argv[1]
 MODELO = sys.argv[sys.argv.index("--modelo") + 1] if "--modelo" in sys.argv else os.environ.get("MODELO_ESCUCHA", "medium")
 HILOS = max(4, os.cpu_count() or 4)
 BEAM2 = int(os.environ.get("BEAM_ESCUCHA2", "1"))
-RAPIDA = "--rapida" in sys.argv                 # (Alex 2026-12-11) transcripcion de CapCut: sin 2da escucha (no se carga Whisper)
-SOLO_PALABRAS = "--solo-palabras" in sys.argv   # (Alex 2026-12-11) Maxima calidad: escribe palabras.json y sale (se combina con CapCut)
+RAPIDA = "--rapida" in sys.argv                 # (Creador 2026-12-11) transcripcion de CapCut: sin 2da escucha (no se carga Whisper)
+SOLO_PALABRAS = "--solo-palabras" in sys.argv   # (Creador 2026-12-11) Maxima calidad: escribe palabras.json y sale (se combina con CapCut)
 RESPETAR_ = "--respetar" in sys.argv   # (2026-12-11) todos los núcleos: en la compu del cliente suele haber 8 o más
 _WX = None
 def modelo_wx():
-    """(Alex 2026-12-11, velocidad) el modelo se carga UNA vez y sirve para las dos escuchas (cargarlo tarda ~1 min)"""
+    """(Creador 2026-12-11, velocidad) el modelo se carga UNA vez y sirve para las dos escuchas (cargarlo tarda ~1 min)"""
     global _WX
     if _WX is None:
         import whisperx
@@ -29,7 +29,7 @@ def modelo_wx():
 OUT = os.path.join(D, "recepcion"); os.makedirs(OUT, exist_ok=True)
 CRUDO = next(os.path.join(D, f) for f in ("crudo.mov", "crudo.mp4", "crudo.MOV") if os.path.exists(os.path.join(D, f)))
 GAP_FRASE, PAUSA_MAX, PAUSA_QUEDA = 0.55, 1.0, 0.22
-PAUSA_NATURAL = 1.0   # (Romina/Alex 2026-12-10) pausas de menos de 1 s NO se cortan: en plano fijo el corte hace saltar la imagen
+PAUSA_NATURAL = 1.0   # (Socia/Creador 2026-12-10) pausas de menos de 1 s NO se cortan: en plano fijo el corte hace saltar la imagen
 # murmullo = sonido de relleno, no una palabra con sentido ("eh", "mmm", "iiiim"); "Yo", "todo", "un lugar" se quedan
 RELLENO = re.compile(r"^(e+h*|e+m+|m+|h+m+|a+h+|a+|u+h*m*|u+m+|i+m*|o+h+|ajam|aja|eeh)$")
 M_ANTES, M_DESPUES = 0.10, 0.16
@@ -114,7 +114,7 @@ def prefijo_igual(p, q, n):
     return len(p) >= n and len(q) >= n and p[:n] == q[:n]
 def cubre(p, q):
     """qué parte de p vuelve a decirse en q (0..1). Una retoma REPITE lo dicho; dos frases que solo arrancan
-    igual ("en el mismo agua..." / "en el gran río Nilo") son contenido distinto (Romina 2026-12-10, Nilo día 3)"""
+    igual ("en el mismo agua..." / "en el gran río Nilo") son contenido distinto (Socia 2026-12-10, Nilo día 3)"""
     if not p: return 0
     return sum(b.size for b in SequenceMatcher(None, p, q, autojunk=False).get_matching_blocks()) / len(p)
 CONECT = {"que", "y", "o", "pero", "como", "porque", "entonces", "este", "es", "de", "en", "a", "el", "la"}
@@ -127,7 +127,7 @@ for i, fi in enumerate(frases):
         if fj["a"] - fi["b"] > 45: break
         p, q = fi["tok"], fj["tok"]
         if not p or not q: continue
-        if len(q) < 4 and len(p) > len(q) + 2: continue   # un "pero bueno" suelto no reemplaza una frase entera (Alex 2026-11-17)
+        if len(q) < 4 and len(p) > len(q) + 2: continue   # un "pero bueno" suelto no reemplaza una frase entera (Creador 2026-11-17)
         k = min(len(p), len(q))
         sim = SequenceMatcher(None, p[:k], q[:k]).ratio()
         cov = cubre(p, q)
@@ -225,7 +225,7 @@ for a, b, fi in ([] if (RESPETAR or RAPIDA) else fus):
     r2, _ = fw.transcribe(np.concatenate([np.zeros(4000, np.float32), seg]), language="es", word_timestamps=True,
                           condition_on_previous_text=False, vad_filter=False, beam_size=BEAM2)
     ww = [(norm(x.word), a + x.start - 0.25, a + x.end - 0.25, x.word.strip()) for q in r2 for x in q.words if norm(x.word)]
-    # (Romina 2026-12-10) repetir A PROPÓSITO no es tartamudear: "no dudes. No dudes", "muchísima abundancia, muchísima
+    # (Socia 2026-12-10) repetir A PROPÓSITO no es tartamudear: "no dudes. No dudes", "muchísima abundancia, muchísima
     # abundancia", "chau chau". Si la primera copia cierra con puntuación (no "...") es énfasis y se queda.
     def adrede(k): return bool(re.search(r"[.,;:!?]$", ww[k][3])) and not ww[k][3].endswith("...")
     cortes = []
@@ -234,7 +234,7 @@ for a, b, fi in ([] if (RESPETAR or RAPIDA) else fus):
         hecho = False
         for j in range(i + 1, min(i + 13, len(ww))):
             # retoma real = corta ("este video... este video") o repite 3+ palabras; si entre medio hay frase nueva
-            # y solo coinciden 2 palabras ("este video DE prueba ... este video LO esta") NO es retoma (Alex 2026-11-17)
+            # y solo coinciden 2 palabras ("este video DE prueba ... este video LO esta") NO es retoma (Creador 2026-11-17)
             dos = (j + 1 < len(ww) and j > i + 1 and ww[i][0] == ww[j][0] and ww[i + 1][0] == ww[j + 1][0]
                    and (ww[i][0] not in VAC or ww[i + 1][0] not in VAC)
                    and (j - i <= 2 or (j + 2 < len(ww) and ww[i + 2][0] == ww[j + 2][0]))   # "a nivel X, a nivel Y" = estructura, se queda
@@ -246,7 +246,7 @@ for a, b, fi in ([] if (RESPETAR or RAPIDA) else fus):
         if not hecho: i += 1
     p_ini = ww[0][1] if ww else a; p_fin = ww[-1][2] if ww else b
     # la 2da escucha a veces no oye la 1ra o la última palabra ("Lo dejo con esta..."): el corte final recorta hasta
-    # donde termina la voz, así que se toma lo más amplio entre las dos transcripciones (Romina 2026-12-10)
+    # donde termina la voz, así que se toma lo más amplio entre las dos transcripciones (Socia 2026-12-10)
     wa = [x for x in W if x["a"] >= a - 0.05 and x["b"] <= b + 0.05]
     if wa: p_ini = min(p_ini, wa[0]["a"]); p_fin = max(p_fin, wa[-1]["b"])
     ini = a
@@ -261,7 +261,7 @@ else:
     fus = [x for x in nuevos if x[1] - x[0] > 0.2]
 if RESPETAR:
     fin = round(len(A) / 16000, 3)
-    # la "voz" va de punta a punta: corte_bruto no recorta silencios ni la cola con musica (aviso de Alex 2026-12-11)
+    # la "voz" va de punta a punta: corte_bruto no recorta silencios ni la cola con musica (aviso de Creador 2026-12-11)
     fus = [[0.0, fin, 0, 0.0, fin]]
     for f in frases: f["estado"], f["motivo"] = "QUEDA", "video ya editado (--respetar): no se corta nada"
 json.dump([[round(x[0], 3), round(x[1], 3), round(x[3], 3), round(x[4], 3)] for x in fus], open(os.path.join(OUT, "voz.json"), "w"))   # tramo + donde arranca/termina la voz

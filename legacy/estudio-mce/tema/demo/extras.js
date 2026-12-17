@@ -1,5 +1,5 @@
 // STUDIO MCE · secciones nuevas para la DEMO: Biblioteca, Mi marca y Textos para publicar.
-// Se carga DESPUÉS del script de la app. Datos de ejemplo (video de Santiago). Nada sale de esta compu.
+// Se carga DESPUÉS del script de la app. Datos de ejemplo (video de Presentador). Nada sale de esta compu.
 (function(){
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const NOM={basico:'Básico',cine:'Cine','cine-fotos':'Cine con imágenes',explicador:'Explicador','basico-fotos':'Básico con fotos',neon:'Tarjetas de luz',paneles:'Paneles',puntos:'Ilustración'};
@@ -238,7 +238,7 @@ function pintarMarca(){
    <div class="campo2"><label>Palabras que nunca usás</label><input class="campo" id="mNunca" value="${m.nunca}"></div>
    <div class="acc" style="margin-top:4px"><button class="btn oro" id="mGuardar">Guardar mi marca</button><small>Se aplica a los próximos videos.</small></div>
   </div>
-  <div class="previa"><div class="cel"><img class="fondo" src="muestras/santi-limpio.jpg" alt="">
+  <div class="previa"><div class="cel"><img class="fondo" src="muestras/presentador-limpio.jpg" alt="">
     <div class="tit"><small id="pNombre"></small><b id="pTit">Primero la <em>dirección</em></b></div>
     <div class="sub2" id="pSub">haciendo <span>marketing</span> consciente</div>
     <div class="firma"><img src="atlas-sticker.webp" alt=""><span id="pFirma"></span></div></div>

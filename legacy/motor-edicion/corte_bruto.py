@@ -87,11 +87,11 @@ for i, (a, b) in enumerate(keep):
     TRAMOS.append((a, b, acc))
     lista.append(f"file '{os.path.basename(f)}'"); acc += d; uniones.append(round(acc, 2))
 open(os.path.join(R, "_t", "lista.txt"), "w").write("\n".join(lista) + "\n")
-# limpieza de voz SUAVE (Alex 2026-11-25: la fuerte "se escucha medio feo"; reduce ruido sin sonar a robot)
+# limpieza de voz SUAVE (Creador 2026-11-25: la fuerte "se escucha medio feo"; reduce ruido sin sonar a robot)
 LIMPIEZA_SUAVE = ("highpass=f=80,afftdn=nf=-32:nr=10:tn=1,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=3500:t=q:w=1.2:g=2,"
                   "acompressor=threshold=-20dB:ratio=2.5:attack=15:release=200:makeup=2,loudnorm=I=-14:TP=-1.5:LRA=11")
 BR = os.path.join(R, "bruto.mp4")
-# limpieza con IA (Alex 2026-11-28 eligio "IA maxima" en la comparativa): DeepFilterNet sin tope + EQ suave
+# limpieza con IA (Creador 2026-11-28 eligio "IA maxima" en la comparativa): DeepFilterNet sin tope + EQ suave
 DF = "/opt/creativos/audio/deep-filter"
 POST_IA = ("highpass=f=70,equalizer=f=250:t=q:w=1:g=-1.5,equalizer=f=3500:t=q:w=1.2:g=1.5,"
            "acompressor=threshold=-20dB:ratio=2.5:attack=15:release=200:makeup=2,loudnorm=I=-14:TP=-1.5:LRA=11")
@@ -123,7 +123,7 @@ for c_ in COBERTURAS: print("tapar en efectos:", c_)
 for l_ in MIR: print(l_)
 
 # ---------- control ----------
-# (Alex 2026-12-11, velocidad) ya NO se vuelve a escuchar el video entero: las palabras del bruto son las de la recepción
+# (Creador 2026-12-11, velocidad) ya NO se vuelve a escuchar el video entero: las palabras del bruto son las de la recepción
 # (ya alineadas) corridas al lugar donde quedó cada tramo. Es exacto (el corte no cambia la velocidad) y ahorra una escucha
 # completa con su carga de modelo. Una palabra que el corte toca por la mitad queda marcada como "cortada".
 PW = json.load(open(os.path.join(R, "palabras.json"), encoding="utf-8"))

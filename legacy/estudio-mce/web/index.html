@@ -223,7 +223,7 @@ h4.paso{font-size:12px;margin:34px 0 14px}
 #filaMusica select{background:var(--os-2);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-sm);padding:4px 8px}
 
 /* ===================================================================================================
-   (2026-12-12, Alex) ESTÉTICA DE LA PLATAFORMA de Consciencia MCE (plataforma.conscienciamce.com):
+   (2026-12-12, Creador) ESTÉTICA DE LA PLATAFORMA de Consciencia MCE (plataforma.conscienciamce.com):
    Inter en todo, fondo #080808, tarjetas grises con borde finito y esquinas de 18px, acento AZUL (#2563EB),
    etiquetas chicas en mayúscula gris, logo «CONSCIENCIA MCE» y puntitos azules arriba. Sin ventanas de Mac.
    Va al final y con «html body» para ganarle a los estilos que los .js inyectan después.
@@ -387,7 +387,7 @@ html body textarea,html body .campo,html body .caja2,html body .placa input,html
       <label class="chk"><input type="checkbox" id="chkAudio" checked> Mejorar el audio con IA <small style="color:var(--tenue)">(saca el ruido de fondo sin cambiar tu voz)</small></label>
       </details>
 
-      <!-- (Alex 2026-12-11) música de fondo: SOLO la que elige la persona. El editor nunca pone música por su cuenta. -->
+      <!-- (Creador 2026-12-11) música de fondo: SOLO la que elige la persona. El editor nunca pone música por su cuenta. -->
       <label class="chk"><input type="checkbox" id="chkMusica"> Agregar mi música de fondo <small style="color:var(--tenue)">(baja sola cuando hablás)</small></label>
       <div id="filaMusica" style="display:none;margin:4px 0 6px 26px">
         <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-bottom:8px">
@@ -432,7 +432,7 @@ html body textarea,html body .campo,html body .caja2,html body .placa input,html
 
 <script>
 const $=s=>document.querySelector(s);
-// (2026-12-12, pedido de Santi) un solo apartado «Formatos», sin dividir con/sin imágenes de IA: 6 lugares.
+// (2026-12-12, pedido de Presentador) un solo apartado «Formatos», sin dividir con/sin imágenes de IA: 6 lugares.
 // Para cambiar cuáles se ofrecen, editar solo esta lista (en el orden en que se muestran). El resto sigue funcionando por dentro.
 const FORMATOS_VISIBLES=['basico','cine','basico-fotos','neon','explicador','paneles'];
 const FORMATOS=[
@@ -537,7 +537,7 @@ function elegir(f){
 
 // subir
 $('#chkMusica').onchange=e=>{$('#filaMusica').style.display=e.target.checked?'':'none'};
-// (Alex 2026-12-11) música desde un link: el editor baja solo el audio (misma base que la app de descargas)
+// (Creador 2026-12-11) música desde un link: el editor baja solo el audio (misma base que la app de descargas)
 let musLink=null;
 const musOrigen=()=>(document.querySelector('input[name=musOrigen]:checked')||{}).value||'archivo';
 function verOrigenMusica(){const o=musOrigen();
@@ -556,7 +556,7 @@ $('#btnTraerMus').onclick=async()=>{
 };
 $('#btnEditar').onclick=async()=>{
   if(!st.file)return;
-  // (Alex 2026-12-11) música de fondo elegida por la persona: se sube primero y el video la usa
+  // (Creador 2026-12-11) música de fondo elegida por la persona: se sube primero y el video la usa
   let mus=null;
   if($('#chkMusica').checked&&musOrigen()==='lista'){
     if(!$('#selMusica').value){$('#nota').textContent='Todavía no tenés canciones en Recursos → Música: subí una o traela desde un link.';return}
@@ -679,7 +679,7 @@ async function cancelar(id){
 setInterval(()=>{if(LL&&$('#app').style.display==='grid')cargar()},15000);
 
 if(LL) entrar(LL).catch(()=>{localStorage.removeItem('tec_llave')});
-// (Alex 2026-12-11) transcripcion: CapCut solo en la version instalada con CapCut (ajustes.js llama a habilitarCapcut)
+// (Creador 2026-12-11) transcripcion: CapCut solo en la version instalada con CapCut (ajustes.js llama a habilitarCapcut)
 window.ccOK=false;
 function elegirTrans(v){
   if(v!=='whisperx'&&!window.ccOK)return;

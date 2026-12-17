@@ -1,6 +1,6 @@
 # SINAPSIS · módulo "Tu marca" (EN VIVO 2026-12-01)
 
-Dentro del MISMO dashboard (decisión de Alex: "todo junto y por bloques").
+Dentro del MISMO dashboard (decisión de Creador: "todo junto y por bloques").
 Grupo nuevo del menú "Tu marca", herramienta con candado: desde rango Llama (2) o con un curso Herramienta cuyo título tenga "marca".
 
 ## Pantallas
@@ -17,7 +17,7 @@ Grupo nuevo del menú "Tu marca", herramienta con candado: desde rango Llama (2)
 - Topes diarios por alumno (admin sin tope): asistente 60, guion 60, ideas 20, ADN 6, desarmes 12. Centavos por uso.
 - Respaldos: pb_data/data.db.bak-20261201-marca; app.js e index.html .bak-20261201-marca.
 
-## Probado en vivo con la cuenta de Alex
+## Probado en vivo con la cuenta de Creador
 ADN con IA (83%), 6 ideas → 2 a la mesa, arrastre de etapas, gancho x5, ficha completa de un reel de Egipto subido (~70 s), asistente con contexto, Resultados vacío OK.
 
 ## Falta
@@ -25,12 +25,12 @@ ADN con IA (83%), 6 ideas → 2 a la mesa, arrastre de etapas, gancho x5, ficha 
 - Cookies de Instagram para bajar reels por link.
 - Conectar las conversaciones del bot "Comenta PALABRA" a Resultados.
 
-## 2026-12-08 — la IA corre con la LLAVE DEL ALUMNO (Alex)
-Regla de Alex: "nunca pagar tokens de clientes". Desde la version v20261208144032 (EN VIVO):
+## 2026-12-08 — la IA corre con la LLAVE DEL ALUMNO (Creador)
+Regla de Creador: "nunca pagar tokens de clientes". Desde la version v20261208144032 (EN VIVO):
 - El servidor solo ARMA el pedido (/api/marca/preparar, marca_ia.py preparar) y el NAVEGADOR del alumno lo manda a
   Claude con SU llave (guardada en su navegador, la misma que usa "Tu landing" [[creador-de-landings]]).
 - Espia: el VPS solo baja y transcribe el video (estado "transcripta"); la ficha y "Tu version" las hace el Claude del alumno.
 - /api/marca/ia (ApiMart, pagado por nosotros) queda SOLO para admin sin llave.
 - Todavia NO probado con una llave real de Claude de un alumno.
-- Codigo: PC de Alex ~/herramientas/dashboard-proto/servidor/ (marca_ia.py, marca.pb.js, esquema_marca.py).
-source: "Alex, sesion 2026-12-08"
+- Codigo: PC de Creador ~/herramientas/dashboard-proto/servidor/ (marca_ia.py, marca.pb.js, esquema_marca.py).
+source: "Creador, sesion 2026-12-08"

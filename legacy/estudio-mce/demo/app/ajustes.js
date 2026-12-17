@@ -1,4 +1,4 @@
-/* AJUSTES (Romina 2026-12-11): cargar o cambiar la llave de ApiMart desde la app.
+/* AJUSTES (Socia 2026-12-11): cargar o cambiar la llave de ApiMart desde la app.
    Solo aparece en la versión instalada en la compu de la persona (el servidor responde local:true). */
 (async()=>{
 // (12-11) API y $$ propios: los de extras.js/carruseles.js quedan adentro de sus módulos (sin esto Ajustes no aparecía nunca)
@@ -6,7 +6,7 @@ const $$=s=>[...document.querySelectorAll(s)];
 const API=(u,o={})=>fetch(u,{...o,headers:{...H(),'Content-Type':'application/json',...(o.headers||{})}});
 let a={};try{a=await (await API('/api/ajustes')).json()}catch(e){return}
 if(!a.local)return;
-if(a.capcut&&window.habilitarCapcut)habilitarCapcut(true);   // (Alex 2026-12-11) modos de transcripcion: CapCut solo con CapCut instalado
+if(a.capcut&&window.habilitarCapcut)habilitarCapcut(true);   // (Creador 2026-12-11) modos de transcripcion: CapCut solo con CapCut instalado
 
 const ICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 const nav=document.querySelector('.navx');if(!nav)return;

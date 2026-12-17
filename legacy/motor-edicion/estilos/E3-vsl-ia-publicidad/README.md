@@ -19,7 +19,7 @@ Referencia: un anuncio/VSL de Motion UI de la competencia (se estudió la estruc
 - Composición "marco": presentador en tarjeta animada + panel arriba (ffmpeg, se puede ya).
 - Kit de marca por creador: colores, tipografías, logo.
 
-## V1 hecha (2026-11-13) con la marca de Alex (negro/hueso/dorado, sin violeta)
+## V1 hecha (2026-11-13) con la marca de Creador (negro/hueso/dorado, sin violeta)
 armar_e3.py genera el proyecto HyperFrames (VPS: /opt/creativos/edicion/e3/proy). Escenas: título, chat que se escribe solo +
 checklist (marco), 3 imágenes en capas 3D (marco), lettering DETRÁS de la cabeza (remove-background, ~45 s por tramo de 2 s),
 ruta del viaje (marco), meta con barra de progreso, "Ya está hecho" (marco), tarjetas de gestos con etiqueta, placa final.

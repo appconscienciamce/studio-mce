@@ -1,4 +1,4 @@
-// TU EDITOR CONSCIENTE · Mi música (Alex 2026-12-11). La música de fondo es SOLO la que elige la persona:
+// TU EDITOR CONSCIENTE · Mi música (Creador 2026-12-11). La música de fondo es SOLO la que elige la persona:
 // la trae desde un link (YouTube, Instagram, TikTok: misma base que la app de descargas) o la sube, la escucha acá,
 // y al editar la elige de esta lista. Se carga después de recursos.js.
 (function(){

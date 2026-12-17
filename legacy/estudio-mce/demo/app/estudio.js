@@ -1,4 +1,4 @@
-// ESTUDIO · orden general de la interfaz (2026-12-12, pedido de Santi para la versión de equipo y la nuestra).
+// ESTUDIO · orden general de la interfaz (2026-12-12, pedido de Presentador para la versión de equipo y la nuestra).
 // Se carga ÚLTIMO: reordena el menú en grupos, junta «fotos y videos» + «música» en un solo apartado «Recursos»
 // y suma la capa de estética. No cambia ninguna función: solo ordena y viste lo que ya existe.
 (function(){

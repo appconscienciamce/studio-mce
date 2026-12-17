@@ -397,10 +397,10 @@ Devolvé {{"gancho": "frase fija arriba en 2 renglones separados con |, máximo 
         json.dump(w, open(os.path.join(P, "palabras.json"), "w", encoding="utf-8"), ensure_ascii=False)
         silencio(P, dur)
         centro, tope, menton = cara(bruto)
-        # los subs van debajo del menton (Alex 12-10: le tapaban la cara); el video ya viene cortado: sin otra pasada de silencios ni zoom
+        # los subs van debajo del menton (Creador 12-10: le tapaban la cara); el video ya viene cortado: sin otra pasada de silencios ni zoom
         y_subs = int(min(1600, max(1320, menton + 110)))
         n_img = max(4, min(14, round(dur / 10)))
-        n_cla = max(4, min(14, round(dur / 12))); n_med = max(3, min(10, round(dur / 15)))   # Alex 12-10: "no destacás ninguna palabra"     # una imagen cada ~10 s (antes 3-6 fijas: en 2 min casi no se veian)
+        n_cla = max(4, min(14, round(dur / 12))); n_med = max(3, min(10, round(dur / 15)))   # Creador 12-10: "no destacás ninguna palabra"     # una imagen cada ~10 s (antes 3-6 fijas: en 2 min casi no se veian)
         if estilo == "neon":
             plan = llm(SIS, f"""Transcripción ({dur:.1f} s): {tx}
 Estilo: tarjetas de luz (imágenes chicas con borde de neón que aparecen sobre la cabeza cuando nombra algo visual).
@@ -413,7 +413,7 @@ Solo cosas que se pueden ver (objetos, lugares, símbolos, escenas). Si nombra a
             abajo = int(max(430, min(700, tope - 20)))
             tarjetas = [{"img": f"t{i}.png", "de": t["de"], "a": t["a"], "cx": 400 if i % 2 == 0 else 690, "abajo": abajo, "w": 300,
                          **({"sfx": "whoosh", "vol": 0.15} if i % 2 == 0 else {})} for i, (t, r) in enumerate(zip(items, rutas)) if r]
-            plan_c = {"inicio": 0.0, "fin": round(dur - 0.05, 2), "subs": "santiago", "y_subs": y_subs, "salida": "final.mp4",
+            plan_c = {"inicio": 0.0, "fin": round(dur - 0.05, 2), "subs": "presentador", "y_subs": y_subs, "salida": "final.mp4",
                       "cortes": [], "claves": claves_sueltas(plan.get("claves", [])), "tarjetas": tarjetas}
         else:
             plan = llm(SIS, f"""Transcripción ({dur:.1f} s): {tx}
@@ -423,7 +423,7 @@ Devolvé {{"claves": [{n_cla} a {n_cla + 3} palabras SUELTAS (una sola palabra c
             rutas = imagenes([(f"p{i}.png", f"{t['prompt']}. {ESTILO_IMG['puntos']}") for i, t in enumerate(items)], os.path.join(P), log, size="9:16")
             for r in rutas:
                 if r: shutil.copy(r, os.path.join(P, "imagenes", os.path.basename(r)))
-            plan_c = {"inicio": 0.0, "fin": round(dur - 0.05, 2), "subs": "santiago", "y_subs": y_subs, "salida": "final.mp4",
+            plan_c = {"inicio": 0.0, "fin": round(dur - 0.05, 2), "subs": "presentador", "y_subs": y_subs, "salida": "final.mp4",
                       "cortes": [], "claves": claves_sueltas(plan.get("claves", [])),
                       "broll": [{"img": f"p{i}.png", "de": t["de"], "a": t["a"], "sfx": "whoosh", "vol": 0.14} for i, (t, r) in enumerate(zip(items, rutas)) if r]}
         plan_c["audio_listo"] = True

@@ -44,7 +44,7 @@ HTML = [
     ('<button class="btn oro" id="btnOtro" disabled>', '<button class="btn blanco" id="btnOtro" disabled>', 1),
     ('Tu Editor Consciente queda en el Dock', 'Studio MCE queda en el Dock', 1),
     ('aparece Tu Editor Consciente en el Escritorio', 'aparece Studio MCE en el Escritorio', 1),
-    # (Alex 12-11) música desde un link: en MCE la app hermana es el Descargador MCE
+    # (Creador 12-11) música desde un link: en MCE la app hermana es el Descargador MCE
     ('Para guardar música en tu compu usá <b>Tu Descargador Consciente</b>.', 'Para guardar música en tu compu usá el <b>Descargador MCE</b>.', 1),
 ]
 
@@ -81,7 +81,7 @@ def main():
     shutil.copytree(SRC, OUT, ignore=ign)
     web = OUT / "web"
 
-    # (Alex 12-11) el fondo de partículas (cerebro, planeta, luces) es ORIGINAL de la marca SINAPSIS: no va en Consciencia MCE
+    # (Creador 12-11) el fondo de partículas (cerebro, planeta, luces) es ORIGINAL de la marca SINAPSIS: no va en Consciencia MCE
     (web / "particulas.js").unlink(missing_ok=True)
 
     h = (SRC / "web/index.html").read_text(encoding="utf-8")
@@ -146,9 +146,9 @@ def main():
 
     s = OUT / "servidor.py"
     s.write_text(aplicar(s.read_text(encoding="utf-8"), SERVIDOR, "servidor.py"), encoding="utf-8")
-    # muestras de cada estilo con el video de Santiago (Consciencia MCE)
+    # muestras de cada estilo con el video de Presentador (Consciencia MCE)
     (web / "muestras").mkdir(exist_ok=True)
-    for m in (AQUI / "muestras-santi").glob("*.*"):
+    for m in (AQUI / "muestras-presentador").glob("*.*"):
         shutil.copy(m, web / "muestras" / m.name)
     (OUT / "LEEME.md").write_text((AQUI / "LEEME.md").read_text(encoding="utf-8"), encoding="utf-8")
     print("listo:", OUT)

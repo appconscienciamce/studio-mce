@@ -1,4 +1,4 @@
-"""B-roll de fotos sobre palabras exactas (Alex 2026-11-16): la foto entra a pantalla completa con zoom lento entre dos
+"""B-roll de fotos sobre palabras exactas (Creador 2026-11-16): la foto entra a pantalla completa con zoom lento entre dos
 palabras del guion; despues se subtitula estilo reel encima. Uso: broll_reel.py config.json
 config: {video, props, broll:[[desde_palabra, hasta_palabra, ruta_imagen_o_mp4, (opcional) segundo_de_arranque_del_mp4]], salida,
          (opcional) encajar_horizontales: true -> lo horizontal entra entero sobre un fondo desenfocado de si mismo en vez de recortarse}

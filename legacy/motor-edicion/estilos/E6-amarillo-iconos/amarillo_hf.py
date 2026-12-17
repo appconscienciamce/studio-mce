@@ -1,4 +1,4 @@
-"""amarillo_hf.py — FORMATO AMARILLO (estilo Wolf, ref. reel Ddewmw8PGtf) en HyperFrames. Alex 2026-11-20.
+"""amarillo_hf.py — FORMATO AMARILLO (estilo Wolf, ref. reel Ddewmw8PGtf) en HyperFrames. Creador 2026-11-20.
 Genera <dir>/index.html. Uso: python amarillo_hf.py plan.json <dir_proyecto>
 plan: {video (en assets/), dur, palabras [[w,ini,fin]], sub_y,
        remates: [palabra...]            -> renglon blanco chico + REMATE amarillo italico debajo (+ zoom)
