@@ -1,0 +1,5 @@
+/* Business tokens verbatim, then the sources Tailwind must scan: kit primitives and the Studio module. */
+@import '../../../kit/tokens/tokens.css';
+@source '../../../kit/ui';
+@source '../../../business-module/src';
+@source '../';
