@@ -9,17 +9,22 @@
   "scripts": {
     "typecheck": "tsc -p kit/tsconfig.json && tsc -p tsconfig.json && pnpm --filter studio-harness typecheck",
     "test": "node tools/check-boundaries.mjs && node tools/security-scan.mjs && vitest run",
+    "test:integration": "vitest run -c vitest.integration.config.ts",
+    "test:db": "bash tools/db-test.sh",
     "check:boundaries": "node tools/check-boundaries.mjs",
     "lint": "eslint business-module harness/src tests tools",
     "dev": "pnpm --filter studio-harness dev",
     "check:security": "node tools/security-scan.mjs",
-    "audit:deps": "pnpm audit --audit-level high"
+    "audit:deps": "pnpm audit --audit-level high",
+    "build": "pnpm --filter studio-harness build"
   },
   "devDependencies": {
     "@types/node": "20.19.43",
+    "@types/pg": "8.23.1",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "eslint": "9.39.5",
+    "pg": "8.23.1",
     "typescript": "5.9.3",
     "typescript-eslint": "8.76.0",
     "vitest": "4.1.12",

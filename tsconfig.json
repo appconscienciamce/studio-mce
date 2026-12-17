@@ -17,5 +17,5 @@
       "@studio-kit/engine/*": ["kit/engine/*"]
     }
   },
-  "include": ["tests/**/*.ts", "vitest.config.ts"]
+  "include": ["tests/**/*.ts", "vitest.config.ts", "vitest.integration.config.ts"]
 }
