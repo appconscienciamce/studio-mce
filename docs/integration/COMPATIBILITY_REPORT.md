@@ -7,7 +7,7 @@
 | Contrato del kit | 1.0.0 (kit idéntico al paquete, `diff -r` vacío) |
 | Fecha | 2026-12-17 |
 | Entrega (E0–E5) | E0 · Base segura |
-| Resultado | **No listo todavía**: la revisión externa dio "no listo"; sus hallazgos están corregidos (S-022) salvo las caras reales en `legacy/` (S-025). Falta una segunda revisión |
+| Resultado | **No listo todavía**: la revisión externa dio "no listo"; sus hallazgos están corregidos (S-022, S-025). Falta una segunda revisión |
 
 ## 1. Resumen
 

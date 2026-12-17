@@ -78,7 +78,7 @@ en el VPS de desarrollo (Ubuntu, 4 vCPU, 15 GB), contenedores nuevos `node:20-bo
 | [x] | Todo hallazgo real, rotado | 0 hallazgos reales |
 | [x] | `.env*` ignorado | `.gitignore` tiene `.env` y `*.env`; `git ls-files` sin `.env` |
 | [x] | Imagen del motor sin secretos | `docker history --no-trunc`: solo la capa de la base oficial de Python (`GPG_KEY` = id público de firma de Python, no secreto); trivy `--scanners secret`: limpio; variables de entorno de la imagen: ninguna secreta |
-| [ ] | Sin nombres, caras, voces, marcas ni cuentas reales | Lo entregable y los tests: sintéticos ("Negocio A", clips `testsrc2`), `grep -i "sinapsis\|SNP-"` vacío. **Abierto:** `legacy/` todavía tiene fotos de personas reales y nombres en comentarios (revisión externa, S-025) |
+| [x] | Sin nombres, caras, voces, marcas ni cuentas reales | Lo entregable y los tests: sintéticos ("Negocio A", clips `testsrc2`), `grep -i "sinapsis\|SNP-"` vacío. `legacy/`: 21 fotos de personas fuera y nombres reemplazados (S-025); `grep -riE "\b(santi\|santiago\|alex\|romina)\b" legacy` vacío |
 
 ## 15. Licencias y autoría
 
@@ -111,6 +111,6 @@ en el VPS de desarrollo (Ubuntu, 4 vCPU, 15 GB), contenedores nuevos `node:20-bo
 ---
 
 **Resultado:** `[ ] Listo con pendientes declarados` — la revisión externa (sesión nueva) dio "no listo"; se corrigieron
-sus hallazgos (S-022). Falta: caras reales en `legacy/` (S-025), firma de Alex en la autoría, link del CI tras el
+sus hallazgos (S-022). Caras reales en `legacy/` resueltas (S-025). Falta: firma de Alex en la autoría, link del CI tras el
 primer push y una segunda revisión.
 Versión: `studio-integration-v0.1.0` · Commit: (el del tag) · Fecha: 2026-12-17
