@@ -1,0 +1,16 @@
+"""One handler per implemented kind. Handlers write into <workdir>/out/ and return the output names."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from studio_engine.jobs.base import JobContext
+from studio_engine.jobs.probe import run_probe
+from studio_engine.jobs.thumbnail import run_thumbnail
+
+Handler = Callable[[JobContext], list[str]]
+
+HANDLERS: dict[str, Handler] = {
+    "probe": run_probe,
+    "thumbnail": run_thumbnail,
+}
