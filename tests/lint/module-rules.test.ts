@@ -19,6 +19,7 @@ describe('business-module lint rules', () => {
     ["import { x } from '@/modules/billing/internal/thing';", 'R8'],
     ["import { x } from '../../../../legacy/estudio-mce/a';", 'legacy'],
     ["import Anthropic from '@anthropic-ai/sdk';", 'ports'],
+    ["import { MockEngineRunner } from '@harness/mocks/ports';", 'harness'],
   ])('rejects %s inside src/modules/studio', async (code, hint) => {
     const out = await messages(`${code}\nexport const y = 1;\n`, MOD);
     expect(out.join('\n')).toContain(hint);
@@ -36,6 +37,17 @@ describe('business-module lint rules', () => {
   it('R10: index.ts cannot re-export server/', async () => {
     const out = await messages("export { createStudioService } from './server/service';\n", 'business-module/src/modules/studio/index.ts');
     expect(out.join('\n')).toContain('R10');
+  });
+
+  it('R10: index.ts cannot re-export server/ through the @ alias', async () => {
+    const out = await messages("export { q } from '@/modules/studio/server/db';\n", 'business-module/src/modules/studio/index.ts');
+    expect(out.join('\n')).toContain('R10');
+  });
+
+  it('pages cannot import the harness through its alias', async () => {
+    const page = 'business-module/src/app/(app)/marketing/studio/_components/z.tsx';
+    const out = await messages("import { MockEngineRunner } from '@harness/mocks/ports';\nexport const m = MockEngineRunner;\n", page);
+    expect(out.join('\n')).toContain('harness');
   });
 
   it.each([

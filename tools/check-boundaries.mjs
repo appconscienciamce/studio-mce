@@ -5,7 +5,8 @@ import { join, relative } from 'node:path';
 const ROOTS = ['business-module', 'engine'];
 const SKIP = new Set(['node_modules', '.next', '__pycache__', '.venv', 'dist']);
 const EXT = /\.(ts|tsx|js|mjs|cjs|py|json|sql|toml|cfg|txt)$|^Dockerfile$/;
-const FORBIDDEN = /(^|[\s'"`(/.])(legacy|harness)\//;
+// '@' catches the dev-only tsconfig aliases (@harness/*), which typecheck in the harness build.
+const FORBIDDEN = /(^|[\s'"`(/.@])(legacy|harness)\//;
 
 function* walk(dir) {
   for (const name of readdirSync(dir)) {

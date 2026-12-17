@@ -32,6 +32,9 @@ const unsafeDom = [
   { selector: "Property[key.name='dangerouslyAllowBrowser']", message: 'No AI SDK in the browser.' },
 ];
 
+// legacy/ and harness/ by relative path or by the dev-only tsconfig aliases (@harness/*, @legacy/*).
+const DEV_ONLY = ['**/legacy/**', '**/harness/**', '@harness', '@harness/**', '@legacy', '@legacy/**'];
+
 // R3/R8 + providers + legacy: shared by every file of the module, the public index included.
 const modulePaths = [
   { name: 'next', message: 'R3: no Next.js inside src/modules/studio.' },
@@ -41,7 +44,7 @@ const modulePaths = [
 const modulePatterns = [
   { group: ['next/*'], message: 'R3: no Next.js inside src/modules/studio.' },
   { group: ['@/modules/*/**', '!@/modules/studio/**'], message: 'R8: only the public index of another module.' },
-  { group: ['**/legacy/**', '**/harness/**'], message: 'Deliverables never import legacy/ or harness/.' },
+  { group: DEV_ONLY, message: 'Deliverables never import legacy/ or harness/.' },
   { group: ['@anthropic-ai/*', 'openai', '@supabase/*', '@vercel/blob'], message: 'Providers are reached through ports.' },
 ];
 // The same bans for import() and for reaching process through globalThis, which no-restricted-imports does not see.
@@ -85,7 +88,7 @@ export default tseslint.config(
         'error',
         {
           paths: modulePaths,
-          patterns: [...modulePatterns, { group: ['./server', './server/**'], message: 'R10: server/ is not re-exported.' }],
+          patterns: [...modulePatterns, { group: ['./server', './server/**', '@/modules/studio/server', '@/modules/studio/server/**'], message: 'R10: server/ is not re-exported.' }],
         },
       ],
     },
@@ -95,7 +98,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['**/legacy/**', '**/harness/**'], message: 'Deliverables never import legacy/ or harness/.' }] },
+        { patterns: [{ group: DEV_ONLY, message: 'Deliverables never import legacy/ or harness/.' }] },
       ],
     },
   },
