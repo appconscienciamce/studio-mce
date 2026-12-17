@@ -52,6 +52,16 @@ def _job(kind: str, params: dict[str, int], size: int) -> dict[str, object]:
 
 
 def selftest() -> int:
+    try:
+        return _selftest()
+    except OSError:
+        # Typically a read-only root without a writable /tmp: say so in one line, no traceback.
+        fail = {"selftest": "fail", "step": "scratch space", "hint": "mount a writable /tmp"}
+        print(json.dumps(fail), file=sys.stderr)
+        return 1
+
+
+def _selftest() -> int:
     base_cfg = Config.from_env()
     with tempfile.TemporaryDirectory(prefix="studio-selftest-") as tmp:
         root = Path(tmp)

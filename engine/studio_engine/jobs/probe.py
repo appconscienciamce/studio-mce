@@ -4,7 +4,7 @@ import json
 
 from studio_engine import media
 from studio_engine.jobs.base import JobContext
-from studio_engine.jobs.inspect import build_report
+from studio_engine.jobs.inspect import build_report, primary_video_index
 
 
 def run_probe(ctx: JobContext) -> list[str]:
@@ -18,8 +18,8 @@ def run_probe(ctx: JobContext) -> list[str]:
     if report["video"] is not None:
         ctx.emitter.progress(70, "rendering")
         at = min(ctx.params.get("thumbnailAtMs", 1000), max(0, report["durationMs"] - 50))
-        media.extract_frame(
-            ctx.cfg, src, ctx.wd.output_path("thumb.jpg"), at, ctx.params.get("thumbnailWidth", 360), ctx.deadline
-        )
+        width = ctx.params.get("thumbnailWidth", 360)
+        thumb = ctx.wd.output_path("thumb.jpg")
+        media.extract_frame(ctx.cfg, src, thumb, at, width, ctx.deadline, primary_video_index(raw))
         names.append("thumb.jpg")
     return names

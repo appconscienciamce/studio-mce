@@ -3,7 +3,7 @@ from __future__ import annotations
 from studio_engine import media
 from studio_engine.errors import EngineError
 from studio_engine.jobs.base import JobContext
-from studio_engine.jobs.inspect import build_report
+from studio_engine.jobs.inspect import build_report, primary_video_index
 
 
 def run_thumbnail(ctx: JobContext) -> list[str]:
@@ -16,5 +16,6 @@ def run_thumbnail(ctx: JobContext) -> list[str]:
     ctx.emitter.progress(60, "rendering")
     # A timestamp past the end is clamped to the last frame instead of failing the job.
     at = min(ctx.params["atMs"], max(0, report["durationMs"] - 50))
-    media.extract_frame(ctx.cfg, src, ctx.wd.output_path("thumb.jpg"), at, ctx.params["width"], ctx.deadline)
+    thumb = ctx.wd.output_path("thumb.jpg")
+    media.extract_frame(ctx.cfg, src, thumb, at, ctx.params["width"], ctx.deadline, primary_video_index(raw))
     return ["thumb.jpg"]

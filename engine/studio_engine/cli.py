@@ -32,7 +32,20 @@ def _cpu_seconds() -> float:
     return own.ru_utime + own.ru_stime + kids.ru_utime + kids.ru_stime
 
 
+class _Run:
+    # Set once a terminal path has started (result emitted, or error cleanup running): later SIGTERMs are ignored
+    # so they cannot delete announced outputs or interrupt the single terminal event.
+    settled = False
+
+
+def _settle() -> None:
+    _Run.settled = True
+
+
 def _on_sigterm(_signum: int, _frame: Any) -> None:
+    if _Run.settled:
+        return
+    _Run.settled = True
     media.kill_current()
     raise Canceled()
 
@@ -48,6 +61,7 @@ def execute(
 ) -> int:
     """Runs one job end to end and returns the process exit code. Exactly one terminal event is always emitted."""
     emitter = Emitter(stream, cfg.log_level)
+    _Run.settled = False
     started = time.monotonic()
     cpu_start = _cpu_seconds()
     # Only a workdir this run prepared is cleaned: a dirty workdir belongs to someone else and is left untouched.
@@ -74,19 +88,23 @@ def execute(
         if time.monotonic() > deadline:
             raise EngineError("timeout", "time limit reached")
         outputs = describe(wd, names, job["limits"]["maxOutputBytes"])
+        _settle()
         emitter.result(outputs, _cpu_seconds() - cpu_start, time.monotonic() - started)
         return EXIT_OK
     except Canceled:
+        _settle()
         if owned is not None:
             owned.cleanup()
         emitter.error("canceled", "terminated by SIGTERM")
         return 4
     except EngineError as e:
+        _settle()
         if owned is not None:
             owned.cleanup()
         emitter.error(e.code, e.message)
         return e.policy.exit
     except Exception:
+        _settle()
         traceback.print_exc(file=sys.stderr)  # stderr is discarded by the runner; stdout stays contract-only
         if owned is not None:
             owned.cleanup()

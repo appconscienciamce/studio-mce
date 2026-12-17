@@ -47,6 +47,7 @@ def _https_only_opener() -> urllib.request.OpenerDirector:
         _NoRedirect(),
         urllib.request.HTTPErrorProcessor(),
         urllib.request.HTTPDefaultErrorHandler(),
+        urllib.request.UnknownHandler(),  # any other scheme raises instead of silently returning None
     ):
         opener.add_handler(handler)
     return opener
@@ -66,13 +67,17 @@ def _default_resolver(host: str, port: int) -> list[str]:
 
 
 def _forbidden_address(addr: str, host: str) -> bool:
-    ip = ipaddress.ip_address(addr.split("%", 1)[0])
-    if ip.is_link_local or ip.is_multicast or ip.is_unspecified or ip.is_reserved:
+    ip: ipaddress.IPv4Address | ipaddress.IPv6Address = ipaddress.ip_address(addr.split("%", 1)[0])
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped  # ::ffff:169.254.169.254 is judged as 169.254.169.254
+    if ip.is_link_local or ip.is_multicast or ip.is_unspecified:
         return True  # cloud metadata (169.254.169.254) and friends are never reachable, allowlisted or not
-    if ip.is_private or ip.is_loopback:
+    if host == "localhost" and (ip.is_loopback or ip.is_private):
         # Internal addresses only for the literal dev host "localhost", and only when it is allowlisted.
-        return host != "localhost"
-    return False
+        return False
+    # Everything that is not globally routable: private, loopback, CGNAT 100.64/10 (other clouds' metadata),
+    # 192.0.0/24, documentation and reserved ranges.
+    return not ip.is_global
 
 
 def check_url(url: str, cfg: Config, resolver: Resolver = _default_resolver) -> None:
@@ -152,12 +157,16 @@ def _stream(resp: Response, target: Any, item: dict[str, Any], budget: int, dead
     digest = hashlib.sha256()
     written = 0
     out: BinaryIO
+    # read1 returns what has arrived instead of waiting for a full chunk, so a server that trickles bytes cannot
+    # keep one read() alive past the deadline; each wait is also bounded by the socket timeout set at open.
+    read = getattr(resp, "read1", None) or resp.read
+    declared = int(item["sizeBytes"])
     with Path(target).open("xb") as out:
         while True:
             if time.monotonic() > deadline:
                 raise EngineError("timeout", "time limit reached while fetching inputs")
             try:
-                chunk = resp.read(CHUNK)
+                chunk = read(CHUNK)
             except (OSError, TimeoutError):
                 raise EngineError("input_fetch_failed", "input download was interrupted") from None
             if not chunk:
@@ -165,6 +174,8 @@ def _stream(resp: Response, target: Any, item: dict[str, Any], budget: int, dead
             written += len(chunk)
             if written > budget:
                 raise EngineError("input_too_large", "input exceeds maxInputBytes")
+            if written > declared:
+                raise EngineError("input_too_large", "input is larger than its declared sizeBytes")
             digest.update(chunk)
             out.write(chunk)
     if written == 0:

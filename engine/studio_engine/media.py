@@ -84,14 +84,16 @@ def probe(cfg: Config, path: Path, deadline: float) -> dict[str, Any]:
     return data
 
 
-def extract_frame(cfg: Config, src: Path, dst: Path, at_ms: int, width: int, deadline: float) -> None:
+def extract_frame(
+    cfg: Config, src: Path, dst: Path, at_ms: int, width: int, deadline: float, stream_index: int
+) -> None:
     run(
         [
             cfg.ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
             "-threads", str(cfg.threads),
             "-ss", f"{at_ms / 1000:.3f}",
             "-protocol_whitelist", "file", "-format_whitelist", DEMUXERS, "-i", str(src),
-            "-frames:v", "1", "-vf", f"scale={width}:-2", "-q:v", "3",
+            "-map", f"0:{stream_index}", "-frames:v", "1", "-vf", f"scale={width}:-2", "-q:v", "3",
             "-map_metadata", "-1", str(dst),
         ],
         deadline,

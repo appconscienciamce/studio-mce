@@ -41,27 +41,46 @@ def _rotation(stream: dict[str, Any]) -> int:
     return int(float(rotate)) % 360 if rotate is not None else 0
 
 
+def _is_cover(stream: dict[str, Any]) -> bool:
+    return bool((stream.get("disposition") or {}).get("attached_pic"))
+
+
+def primary_video_index(raw: dict[str, Any]) -> int:
+    """Absolute index of the video stream the report describes; frames are always taken from this one."""
+    for s in raw.get("streams") or []:
+        if s.get("codec_type") == "video" and not _is_cover(s):
+            return int(s["index"])
+    raise EngineError("unsupported_media", "source has no video stream")
+
+
 def build_report(raw: dict[str, Any], size_bytes: int, max_media_ms: int, max_pixels: int) -> dict[str, Any]:
     fmt = raw.get("format") or {}
-    streams = [s for s in raw.get("streams") or [] if not (s.get("disposition") or {}).get("attached_pic")]
-    video = next((s for s in streams if s.get("codec_type") == "video"), None)
-    audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
+    for cover in (s for s in raw.get("streams") or [] if _is_cover(s)):
+        if int(cover.get("width") or 0) * int(cover.get("height") or 0) > max_pixels:
+            raise EngineError("unsupported_media", "frame size is not supported")
+    streams = [s for s in raw.get("streams") or [] if not _is_cover(s)]
+    videos = [s for s in streams if s.get("codec_type") == "video"]
+    audios = [s for s in streams if s.get("codec_type") == "audio"]
+    video = videos[0] if videos else None
+    audio = audios[0] if audios else None
     if video is None and audio is None:
         raise EngineError("unsupported_media", "no audio or video stream")
     if str(fmt.get("format_name", "")) not in CONTAINERS:
         raise EngineError("unsupported_media", "container is not supported")
-    if video is not None and video.get("codec_name") not in VIDEO_CODECS:
-        raise EngineError("unsupported_media", "video codec is not supported")
-    if audio is not None and audio.get("codec_name") not in AUDIO_CODECS:
-        raise EngineError("unsupported_media", "audio codec is not supported")
-    if video is not None:
+    # Every stream is checked, not only the first: the media tool may pick another stream (e.g. the largest video).
+    for v in videos:
+        if v.get("codec_name") not in VIDEO_CODECS:
+            raise EngineError("unsupported_media", "video codec is not supported")
         try:
-            pixels = int(video["width"]) * int(video["height"])
+            pixels = int(v["width"]) * int(v["height"])
         except (KeyError, TypeError, ValueError):
             raise EngineError("unsupported_media", "frame size is unknown") from None
         # Decompression bomb: a tiny file can declare a huge frame that would exhaust memory on decode.
         if pixels <= 0 or pixels > max_pixels:
             raise EngineError("unsupported_media", "frame size is not supported")
+    for a in audios:
+        if a.get("codec_name") not in AUDIO_CODECS:
+            raise EngineError("unsupported_media", "audio codec is not supported")
     try:
         duration_ms = round(float(str(fmt.get("duration"))) * 1000)
     except (TypeError, ValueError):
