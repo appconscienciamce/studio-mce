@@ -17,3 +17,6 @@ trabajos/
 *.wav
 *.egg-info/
 .pytest_cache/
+.next/
+.harness-files/
+*.tsbuildinfo
