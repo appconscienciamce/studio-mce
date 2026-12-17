@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from studio_engine.config import Config
 from studio_engine.errors import EngineError
@@ -20,7 +20,7 @@ class JobContext:
 
     @property
     def params(self) -> dict[str, Any]:
-        return self.job["params"]
+        return cast(dict[str, Any], self.job["params"])
 
     def single_input(self, prefix: str) -> Path:
         """`source.*` means exactly one input whose name starts with `source.` (master spec §7.2)."""

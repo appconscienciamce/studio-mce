@@ -39,7 +39,12 @@ def _job(kind: str, params: dict[str, int], size: int) -> dict[str, object]:
         "jobId": _JOB_ID,
         "kind": kind,
         "inputs": [
-            {"name": "source.mp4", "url": "https://localhost/selftest/source.mp4", "contentType": "video/mp4", "sizeBytes": size}
+            {
+                "name": "source.mp4",
+                "url": "https://localhost/selftest/source.mp4",
+                "contentType": "video/mp4",
+                "sizeBytes": size,
+            }
         ],
         "params": params,
         "limits": {"maxSeconds": 120, "maxOutputBytes": 10 * 1024 * 1024, "maxInputBytes": 50 * 1024 * 1024},

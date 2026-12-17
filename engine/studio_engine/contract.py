@@ -6,7 +6,7 @@ import json
 from functools import cache
 from importlib import resources
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from jsonschema import Draft202012Validator, FormatChecker
 
@@ -35,7 +35,7 @@ def load_job(path: Path) -> dict[str, Any]:
     except (UnicodeDecodeError, json.JSONDecodeError):
         raise EngineError("invalid_input", "job file is not valid JSON") from None
     validate_job(job)
-    return job
+    return cast(dict[str, Any], job)
 
 
 def validate_job(job: Any) -> None:

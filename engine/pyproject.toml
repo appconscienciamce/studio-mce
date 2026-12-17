@@ -11,6 +11,7 @@ dependencies = ["jsonschema==4.25.1"]
 
 [project.optional-dependencies]
 test = ["pytest==8.4.2"]
+dev = ["pytest==8.4.2", "ruff==0.17.8", "mypy==2.5.0", "types-jsonschema==4.25.1.20251009"]
 
 [project.scripts]
 studio-engine = "studio_engine.cli:main"
@@ -23,3 +24,23 @@ studio_engine = ["schemas/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "PTH", "RUF"]
+# S101: asserts are how pytest checks. S603: every subprocess call is an argument list with no shell.
+ignore = ["S603"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["studio_engine", "conftest"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S108", "S310", "S607"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["studio_engine"]

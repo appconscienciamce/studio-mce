@@ -40,12 +40,14 @@ def test_url_rules(cfg: Config, url: str, resolved: list[str], code: str) -> Non
 
 def test_metadata_ip_refused_even_when_allowlisted(tmp_path: Path) -> None:
     cfg = Config.from_env({"STUDIO_ENGINE_WORKDIR_ROOT": str(tmp_path), "STUDIO_ENGINE_INPUT_HOSTS": "169.254.169.254"})
-    assert _code(lambda: check_url("https://169.254.169.254/latest", cfg, lambda _h, _p: ["169.254.169.254"])) == "invalid_input"
+    meta = lambda _h, _p: ["169.254.169.254"]  # noqa: E731
+    assert _code(lambda: check_url("https://169.254.169.254/latest", cfg, meta)) == "invalid_input"
 
 
 def test_localhost_only_when_allowlisted(tmp_path: Path) -> None:
     loop = lambda _h, _p: ["127.0.0.1"]  # noqa: E731
-    closed = Config.from_env({"STUDIO_ENGINE_WORKDIR_ROOT": str(tmp_path), "STUDIO_ENGINE_INPUT_HOSTS": "files.example"})
+    root = str(tmp_path)
+    closed = Config.from_env({"STUDIO_ENGINE_WORKDIR_ROOT": root, "STUDIO_ENGINE_INPUT_HOSTS": "files.example"})
     assert _code(lambda: check_url("https://localhost/a.mp4", closed, loop)) == "invalid_input"
     dev = Config.from_env({"STUDIO_ENGINE_WORKDIR_ROOT": str(tmp_path), "STUDIO_ENGINE_INPUT_HOSTS": "localhost"})
     check_url("https://localhost/a.mp4", dev, loop)

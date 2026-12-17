@@ -60,6 +60,6 @@ class Config:
 
 def _sibling(ffmpeg: str, name: str) -> str:
     p = Path(ffmpeg)
-    if p.parent == Path("."):
+    if p.parent == Path():
         return name
     return str(p.with_name(name + p.suffix))
