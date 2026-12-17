@@ -1,6 +1,0 @@
-# Paquetes por nivel. Cada nombre es un repo privado de Sinapsis-Content.
-# El cliente recibe solo los que su equipo de GitHub puede ver; los demás se saltean solos.
-pack-editor
-pack-faceless
-pack-orbita
-pack-anuncios
