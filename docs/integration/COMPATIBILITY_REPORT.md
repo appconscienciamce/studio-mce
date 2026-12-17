@@ -2,71 +2,130 @@
 
 | Dato | Valor |
 |---|---|
-| Versión entregada | studio-integration-vX.Y.Z |
-| Commit | |
-| Contrato del kit | 1.0.0 |
-| Fecha | 2026-12-16 (en curso) |
-| Entrega (E0–E5) | E0 en curso |
-| Resultado | No listo (E0 en curso) |
+| Versión entregada | `studio-integration-v0.1.0` (E0) |
+| Commit | ver `CHECKLIST_v0.1.0.md` |
+| Contrato del kit | 1.0.0 (kit idéntico al paquete, `diff -r` vacío) |
+| Fecha | 2026-12-17 |
+| Entrega (E0–E5) | E0 · Base segura |
+| Resultado | **Listo con pendientes declarados** (ver §10 y §11) |
 
 ## 1. Resumen
-Tres a cinco líneas: qué puede hacer hoy una persona de punta a punta y qué no.
+
+E0 no tiene funciones para la persona usuaria: deja la base sobre la que se construyen E1–E5. Hoy hay estructura
+nueva del repo, kit integrado y probado, migración de Studio con pgTAP, motor CLI (`probe` y `thumbnail`) en contenedor
+endurecido, un harness que imita el shell de Business con 8 personas y CI con controles de seguridad. Una persona
+entra a `/marketing/studio` y ve la pantalla vacía según su permiso; todavía no puede crear nada (E1).
 
 ## 2. Funcionalidades
-| Funcionalidad | Estado (completa / parcial / no iniciada) | Evidencia | Notas |
+
+| Funcionalidad | Estado | Evidencia | Notas |
 |---|---|---|---|
+| Inicio de Studio con permisos por rol | parcial | Harness: ws_admin ve todo, contributor lo propio, viewer sin crear, client/ajeno "No tenés acceso" | El botón "Nuevo proyecto" queda deshabilitado hasta E1 |
+| Carrusel manual | no iniciada | — | E1 |
+| Carrusel con IA | no iniciada | — | E2 |
+| Historias | no iniciada | — | E3 |
+| Reels | no iniciada | Motor: `probe` y `thumbnail` | E4 |
+| Publicación | no iniciada | — | E5 |
 
 ## 3. Integraciones
-Estado: **real** (probado contra el servicio verdadero), **mock** (simulado) o **pendiente**.
+
+**real** = probado contra el servicio verdadero · **mock** = simulado en `harness/` · **pendiente** = sin código.
+
 | Puerto | Estado | Qué se probó | Qué falta para que sea real | Dueño |
 |---|---|---|---|---|
-| FileStorage | mock | | | MCE |
-| EngineRunner | | | | MCE |
-| TranscriptionRunner | | | | MCE |
-| StudioAi | | | | MCE |
-| BrandContextPort | | | | MCE |
-| ContentLink | | | | MCE |
-| UsageRecorder / BudgetGate | | | | MCE |
-| RateLimiter | | | | MCE |
-| AuditPort | | | | MCE |
-| SocialPublisher | | | | Alex |
-| TokenProvider / PublicMedia | | | | MCE |
+| Base (`Queryable` / `WithTransaction`) | real (Postgres 17 local) | Migración dos veces, pgTAP 30 aserciones, 4 tests de integración con rollback a través del adaptador | El adaptador de Business | MCE |
+| FileStorage | mock (`DiskFileStorage`, comprueba el negocio de cada id) | 7 tests de mocks | Storage de Business | MCE |
+| EngineRunner | mock en el módulo; **el motor en sí es real** | Imagen endurecida, selftest sin red, 70 tests, un test por código de salida | El runner de jobs de Business que lanza el contenedor | MCE |
+| TranscriptionRunner | mock | — | Llega en E4 | MCE |
+| StudioAi | mock (apagado) | — | E2; siempre por el puerto, sin claves propias | MCE |
+| BrandContextPort | mock | — | E2 | MCE |
+| ContentLink | mock | — | E1 | MCE |
+| UsageRecorder / BudgetGate | mock (`SwitchBudget`) | Tests de mocks | E4 | MCE |
+| RateLimiter | mock (ventana en memoria) | Tests de mocks | E1 | MCE |
+| AuditPort | mock (en memoria) | — | E1 | MCE |
+| SocialPublisher | pendiente | — | E5 | Alex |
+| TokenProvider / PublicMedia | pendiente | — | E5 | MCE |
 
 ## 4. Desvíos del contrato
-| Contrato | Desvío | Motivo | Decisión en DECISIONS.md |
-|---|---|---|---|
-Si no hay: "Ninguno".
+
+Ninguno. `kit/` no se tocó. Decisiones que no son desvíos pero conviene mirar: S-010 (nombre `media.py`), S-011
+(variable nueva `STUDIO_ENGINE_MAX_MEDIA_MS`), S-014 (página del harness), S-015 (shims del harness).
 
 ## 5. PS-STUDIO
+
 | Caso | Test | Puro | Base | Resultado |
 |---|---|---|---|---|
+| PS-STUDIO-07 (FK compuesta) | `studio.test.sql` + `studio-db.int.test.ts` | — | sí | ok |
+| PS-STUDIO-08 (FK compuesta en assets) | `studio.test.sql` | — | sí | ok |
+| PS-STUDIO-16 (un job de motor por negocio, índice) | `studio.test.sql` | — | sí | ok (la lógica de cola llega en E4) |
+| PS-STUDIO-29 (RLS sin policies ni grants) | `studio.test.sql` | — | sí | ok |
+| Resto | — | — | — | E1–E5 |
 
 ## 6. Migraciones propuestas
+
 | Archivo | Qué hace | Toca tablas de Business | Probada dos veces |
 |---|---|---|---|
+| `business-module/supabase/migrations/202612171200_studio_core.sql` | Tablas `studio_*` de §8.1, índices, RLS sin policies, revoke a `anon`/`authenticated` | No; referencia `workspaces`, `users`, `stored_files`, `content_pieces` con FK compuestas. Supone `stored_files` ya ampliada (§8.1), como hace `harness/db/business-stub.sql` | Sí (pgTAP + integración) |
+
+MCE renumera el archivo al aplicarlo. El stub de Business (`harness/db/business-stub.sql`) es solo para desarrollo.
 
 ## 7. Motor
+
 | kind | 30 s | 60 s | 3 min | RAM máx. | CPU·s |
 |---|---|---|---|---|---|
-Imagen: tamaño, digest base, build de ffmpeg. Equipo de medición: procesador, memoria, límites del contenedor, navegador.
+| `selftest` (probe + thumbnail de un clip sintético de 10 s) | 2,4–3,2 s de punta a punta | — | — | ~70 MB | — |
+| Medición por duración | N/A: la tabla completa es de E4 | | | | |
+
+Imagen: 868 MB, base `python:3.12-slim-bookworm@sha256:44cf1793…8c64`, ffmpeg de Debian `7:5.1.9-0+deb12u1`
+(build GPL, ver §11). Medido en el VPS de desarrollo (4 vCPU, 15 GB, Ubuntu), contenedor con `--cpus 4 --memory 8g`.
 
 ## 8. Dependencias nuevas
-| Paquete | Versión | Licencia | Dónde | Por qué | Cumple §18.1 |
-|---|---|---|---|---|---|
+
+`business-module/` no suma dependencias (usa lo que Business ya tiene: zod, `lucide-react`, primitivas de `kit/ui`).
+El motor suma `jsonschema` 4.25.1 (MIT) y sus dependencias MIT/PSF. Detalle en `AUTHORSHIP_AND_LICENSES.md`.
 
 ## 9. Seguridad
-Escaneo de secretos, auditoría de dependencias, hallazgos abiertos (sin valores).
+
+| Control | Resultado |
+|---|---|
+| Secretos en todo el historial (gitleaks 8.30.1) | 105 coincidencias, 0 reales (`SECRET_SCAN.md`); en CI con lista de huellas revisadas |
+| `pnpm audit --audit-level high` | Sin vulnerabilidades (tras S-016) |
+| `pip-audit` del lock del motor | Sin vulnerabilidades |
+| Escaneo de la imagen (trivy 0.66.0) | 0 HIGH/CRITICAL con parche tras S-021 (antes 18 de Debian); sin secretos; en CI |
+| Escáner propio (`shell=True`, `innerHTML`, `eval`, claves…) | Verde en lo entregable; rojo con 7 casos plantados |
+| CSP del harness | Nonce + `strict-dynamic`, sin `unsafe-inline` |
+| Motor | uid 10001, disco de solo lectura, sin capacidades, sin red en selftest; solo https a hosts permitidos; sin IPs internas; sin playlists (`-format_whitelist`); tope de píxeles contra bombas |
 
 ## 10. Problemas conocidos y riesgos
+
 | Problema | Impacto | Cómo reproducirlo | Plan |
 |---|---|---|---|
+| El CI todavía no corrió en GitHub | Sin link de CI hasta el primer push | — | Se corre al pushear la rama (con OK de Alex); en local y en el VPS pasó cada job |
+| El harness no usa la base en E0 | Ninguno hoy | `pnpm dev` | E1 conecta los use cases |
+| La página de Business para Studio no está definida | La ruta vive en el harness | S-014 | Pregunta abajo |
 
 ## 11. Avisos para MCE (no frenan el trabajo)
+
 | Tema | Valor que usé | Recomendación |
 |---|---|---|
+| Cómo recibe una página de Business el `ctx` y el negocio activo | La página del harness arma `ctx` y le pasa todo por props al componente del módulo | Que MCE diga el helper; la página pasa al módulo sin tocar el componente |
+| ffmpeg GPL (Debian incluye x264/x265) | Se usa como proceso aparte | Seguir así mientras la imagen no se distribuya fuera de MCE; si no, build LGPL (`AUTHORSHIP_AND_LICENSES.md` §5) |
+| Tope de duración de media | `STUDIO_ENGINE_MAX_MEDIA_MS` = 1 200 000 (igual a `rawVideoMaxDurationMs` dev) | Fijar el valor de producción |
+| Hosts de descarga del motor | `STUDIO_ENGINE_INPUT_HOSTS` (lista separada por comas) | Poner solo el host de las URLs firmadas del storage de Business |
 
-## 12. Declaración
-Confirmo que lo marcado como "real" fue probado contra el servicio verdadero, que no se usan credenciales
-personales como infraestructura, que no hay secretos ni datos personales, y que
-AUTHORSHIP_AND_LICENSES.md está completo.
-Nombre y fecha:
+## 12. Notas para Laureano (cómo integrar lo de E0)
+
+1. **Qué copiar.** `business-module/src/...` espeja las rutas de Business: se copia tal cual. `business-module/supabase/migrations/` se renumera y se aplica con el flujo de MCE. Nada de `harness/`, `legacy/` ni `tools/` viaja.
+2. **Reglas que ya chequea el repo.** `pnpm lint` aplica R3/R5/R8/R10/R11 y bloquea HTML inseguro; `pnpm test` incluye `tools/check-boundaries.mjs` (nada entregable importa `legacy/` o `harness/`) y `tools/security-scan.mjs`. Conviene sumar las mismas reglas de ESLint al config de Business para la carpeta del módulo.
+3. **Motor.** `docker build -t studio-engine engine/`. Se ejecuta por job: `docker run --rm --read-only --tmpfs /tmp --network <red con salida solo al storage> --cap-drop ALL --security-opt no-new-privileges --user 10001 --cpus 4 --memory 8g --tmpfs /work:uid=10001,gid=10001 -v job.json:/job.json:ro -e STUDIO_ENGINE_INPUT_HOSTS=<host del storage> studio-engine run --job /job.json --workdir /work`. Sale NDJSON por stdout y el código de salida sigue `ENGINE_ERROR_POLICY`. `tools/engine-container-check.sh` deja todo eso probado.
+4. **Variables del motor.** `STUDIO_ENGINE_WORKDIR_ROOT` (`/work`), `STUDIO_ENGINE_INPUT_HOSTS`, `STUDIO_ENGINE_THREADS` (4), `STUDIO_ENGINE_FFMPEG_PATH`, `STUDIO_ENGINE_MODELS_DIR`, `STUDIO_ENGINE_FONTS_DIR`, `STUDIO_ENGINE_LOCAL_TRANSCRIPTION` (0), `STUDIO_ENGINE_LOG_LEVEL` (info), `STUDIO_ENGINE_MAX_MEDIA_MS`. Ninguna es secreta.
+5. **Base.** Para correr lo mismo que el CI: `docker build -t studio-mce-pg:17 harness/db`, levantarlo en `127.0.0.1` y `pnpm test:db` + `pnpm test:integration` (README).
+6. **Cómo reproducir todo.** El README tiene los comandos; se probaron en un clon limpio con contenedores nuevos de Node 20 y Python 3.12 (evidencia en el checklist).
+
+## 13. Declaración
+
+Confirmo que lo marcado como "real" fue probado contra el servicio verdadero (Postgres 17 local; el motor en su
+contenedor), que no se usan credenciales personales como infraestructura, que no hay secretos ni datos personales, y
+que `AUTHORSHIP_AND_LICENSES.md` está completo con sus pendientes marcados.
+
+Nombre y fecha: [PENDIENTE: firma de Alex]
