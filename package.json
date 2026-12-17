@@ -8,10 +8,12 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p kit/tsconfig.json && tsc -p tsconfig.json && pnpm --filter studio-harness typecheck",
-    "test": "node tools/check-boundaries.mjs && vitest run",
+    "test": "node tools/check-boundaries.mjs && node tools/security-scan.mjs && vitest run",
     "check:boundaries": "node tools/check-boundaries.mjs",
     "lint": "eslint business-module harness/src tests tools",
-    "dev": "pnpm --filter studio-harness dev"
+    "dev": "pnpm --filter studio-harness dev",
+    "check:security": "node tools/security-scan.mjs",
+    "audit:deps": "pnpm audit --audit-level high"
   },
   "devDependencies": {
     "@types/node": "20.19.43",
@@ -20,7 +22,12 @@
     "eslint": "9.39.5",
     "typescript": "5.9.3",
     "typescript-eslint": "8.76.0",
-    "vitest": "3.2.7",
+    "vitest": "4.1.12",
     "zod": "4.6.7"
+  },
+  "pnpm": {
+    "overrides": {
+      "postcss": "8.5.35"
+    }
   }
 }
