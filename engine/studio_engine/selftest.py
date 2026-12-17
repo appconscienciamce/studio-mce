@@ -13,7 +13,7 @@ from pathlib import Path
 from studio_engine import media
 from studio_engine.cli import execute
 from studio_engine.config import Config
-from studio_engine.errors import EngineError
+from studio_engine.errors import ERROR_POLICY, Canceled, EngineError
 
 _JOB_ID = "00000000-0000-4000-8000-0000000009f1"
 
@@ -52,10 +52,17 @@ def _job(kind: str, params: dict[str, int], size: int) -> dict[str, object]:
 
 
 def selftest() -> int:
+    # Every failure is one JSON line on stderr, never a traceback.
     try:
         return _selftest()
+    except Canceled:
+        print(json.dumps({"selftest": "fail", "step": "canceled"}), file=sys.stderr)
+        return ERROR_POLICY["canceled"].exit
+    except ValueError:
+        print(json.dumps({"selftest": "fail", "step": "configuration"}), file=sys.stderr)
+        return 1
     except OSError:
-        # Typically a read-only root without a writable /tmp: say so in one line, no traceback.
+        # Typically a read-only root without a writable /tmp.
         fail = {"selftest": "fail", "step": "scratch space", "hint": "mount a writable /tmp"}
         print(json.dumps(fail), file=sys.stderr)
         return 1

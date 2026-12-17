@@ -25,7 +25,7 @@ from conftest import (
 from studio_engine import cli, selftest
 from studio_engine.cli import execute
 from studio_engine.config import Config
-from studio_engine.errors import EngineError
+from studio_engine.errors import Canceled, EngineError
 from studio_engine.fetch import _https_only_opener, _stream, check_url, fetch_inputs
 from studio_engine.workdir import Workdir
 
@@ -179,3 +179,22 @@ def test_selftest_without_writable_scratch_fails_cleanly(monkeypatch: pytest.Mon
     assert selftest.selftest() == 1
     err = capsys.readouterr().err
     assert '"step": "scratch space"' in err and "Traceback" not in err
+
+
+def test_selftest_with_invalid_configuration_fails_cleanly(monkeypatch: pytest.MonkeyPatch,
+                                                           capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.setenv("STUDIO_ENGINE_LOG_LEVEL", "x")
+    assert selftest.selftest() == 1
+    err = capsys.readouterr().err
+    assert '"step": "configuration"' in err and "Traceback" not in err
+
+
+def test_selftest_canceled_by_sigterm_exits_with_the_canceled_code(monkeypatch: pytest.MonkeyPatch,
+                                                                    capsys: pytest.CaptureFixture[str]) -> None:
+    def term() -> int:
+        raise Canceled()
+
+    monkeypatch.setattr(selftest, "_selftest", term)
+    assert selftest.selftest() == 4
+    err = capsys.readouterr().err
+    assert '"step": "canceled"' in err and "Traceback" not in err
