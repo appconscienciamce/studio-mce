@@ -1,11 +1,11 @@
-"""STUDIO MCE (Consciencia MCE; base: Tu Editor Consciente de SINAPSIS) - servidor de la app de edición. Código propio, 2026-11-23.
+"""STUDIO MCE (Consciencia MCE; legacy) - servidor de la app de edición. Código propio, 2026-11-23.
 
 La persona entra con SU llave est_, sube su video crudo, elige el formato, y el servidor hace TODO:
 escucha (saca retomas y silencios) -> LA PERSONA REVISA EL CORTE (tilda/destilda frases) -> corte en bruto -> formato.
 Un trabajo a la vez. Al terminar, mira y descarga el mp4.
 
 Dos modos:
-- SINAPSIS (VPS de Alex): llaves de /opt/estudio-ia/datos/llaves.json, motor en /opt/creativos/edicion (código fuente).
+- SERVIDOR PROPIO: llaves de /opt/estudio-ia/datos/llaves.json, motor en /opt/creativos/edicion (código fuente).
 - CLIENTE (servidor propio del cliente, lo arma instalar.sh): existe /opt/editor-consciente/config.json con "modo":"cliente";
   llaves locales, motor compilado y LICENCIA (sin licencia activa no edita).
 """
@@ -50,7 +50,7 @@ SCRIPTS = {"recepcion": "recepcion.py", "corte_bruto": "corte_bruto.py",
 
 
 def script(nombre):
-    """en el cliente el motor va compilado: se corre por el lanzador; en SINAPSIS, el .py directo"""
+    """en el cliente el motor va compilado: se corre por el lanzador; en el servidor propio, el .py directo"""
     return [PY, f"{MOTOR}/correr.py", nombre] if CLIENTE else [PY, f"{MOTOR}/{SCRIPTS[nombre]}"]
 
 

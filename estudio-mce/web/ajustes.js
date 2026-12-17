@@ -26,7 +26,7 @@ function pintar(){
   $('#ajCuerpo').innerHTML=`<div class="marcax"><div class="formx">
    <div class="campo2"><label>Licencia de esta compu</label>
     ${a.licencia?`<small style="color:var(--ok,#7fd9a8);font-size:13px">✓ Activada${a.licencia_cliente?' para '+esc(a.licencia_cliente):''}.</small>`
-     :`<input class="campo" id="ajCodigo" autocomplete="off" spellcheck="false" placeholder="SNP-XXXX-XXXX-XXXX-XXXX" style="text-transform:uppercase">
+     :`<input class="campo" id="ajCodigo" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" style="text-transform:uppercase">
        <small>${esc(a.licencia_motivo||'')} El código te llegó con tu compra. Si cambiaste de compu, escribinos por WhatsApp para liberar la anterior.</small>
        <div class="acc" style="margin-top:6px"><button class="btn oro" id="ajActivar">Activar</button></div>`}</div>
    <div class="campo2"><label>Tu llave de ApiMart</label>

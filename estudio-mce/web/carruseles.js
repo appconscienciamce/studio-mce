@@ -1,4 +1,4 @@
-// TU EDITOR CONSCIENTE · Carruseles (2026-12-02). De una idea, un guion o un video terminado a un carrusel para Instagram.
+// STUDIO · Carruseles (2026-12-02). De una idea, un guion o un video terminado a un carrusel para Instagram.
 // La IA escribe las placas con la marca de la persona (POST /api/carrusel); el diseño se dibuja acá, en el navegador:
 // sin costo de imágenes, se edita al instante y baja en PNG listo para subir. Se carga después de extras.js.
 (function(){
@@ -500,7 +500,7 @@ function pintarHistFoto(cv,i){
 }
 
 /* ---------- bajar y compartir ---------- */
-const nombreArch=i=>`${actual.tipo==='historias'?'historia':'carrusel'}-${(actual.tema||'sinapsis').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)}-${String(i+1).padStart(2,'0')}.png`;
+const nombreArch=i=>`${actual.tipo==='historias'?'historia':'carrusel'}-${(actual.tema||'studio').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)}-${String(i+1).padStart(2,'0')}.png`;
 const blobDe=i=>new Promise(ok=>{const cv=document.createElement('canvas');pintar(cv,i);cv.toBlob(ok,'image/png')});
 async function bajarUna(i){await fuentes();const b=await blobDe(i),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nombreArch(i);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 async function bajarTodas(){toast('Bajando las '+TIPOS[tipo].varias+'… si el navegador pregunta, aceptá descargar varios archivos');for(let i=0;i<actual.slides.length;i++){await bajarUna(i);await new Promise(r=>setTimeout(r,350))}}

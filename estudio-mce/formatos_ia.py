@@ -1,4 +1,4 @@
-"""FORMATOS CON IA de Tu Editor Consciente (SINAPSIS, 2026-11-25). Alex: "sumalas a la app del editor".
+"""FORMATOS CON IA del editor de Studio (legacy, 2026-11-25).
 Para los estilos que necesitan decidir algo (qué imagen va en qué palabra, qué dice cada panel), un PLANIFICADOR
 (Claude vía ApiMart) lee lo que dijo la persona y arma el plan; las imágenes se generan con ApiMart en paralelo; después
 corre el motor de cada estilo. Costo aprox.: USD 0,05-0,10 por video (cuenta ApiMart del servidor).
@@ -277,7 +277,7 @@ def titulo_partes(titulo):
     return {"over": over.upper().strip(), "texto": texto.strip(), "dorada": dor.lower()}
 
 
-SIS = ("Sos el editor de video de SINAPSIS. Recibís la transcripción de un video vertical de una persona hablando a cámara, "
+SIS = ("Sos el editor de video de Studio. Recibís la transcripción de un video vertical de una persona hablando a cámara, "
        "con el segundo de cada palabra (palabra@segundo). Devolvés SOLO un JSON válido, sin texto extra. Español rioplatense. "
        "Elegí momentos que coincidan EXACTO con la palabra que nombra la idea. Prompts de imagen en inglés, concretos y visuales, "
        "sin texto escrito en la imagen y sin describir lo que NO debe aparecer.")
@@ -446,7 +446,7 @@ Armá el plan_e4.json del estilo EXPLICADOR siguiendo EXACTO este formato y sus 
 Tipos de escena PERMITIDOS (no inventes otros): gancho, telefono, ventana, archivo, antes_despues, chips, comparacion, tarjetas, grilla, terminal, cta, placa_final.
 Reglas: escenas en orden, sin pisarse, cubriendo de 0 a {dur:.1f}; la cara se ve al menos un tercio del video (escenas "telefono");
 textos cortos (3 a 6 palabras); montos en USD; nada inventado que no diga la persona; usá "cta" al final solo si pide comentar.
-"marca": {{"acento": "#C98A1E", "fondo": "#F3E6D8", "tinta": "#2A1F1A", "verde": "#22A55A", "nombre": "SINAPSIS", "cierre": "Seguime"}},
+"marca": {{"acento": "#C98A1E", "fondo": "#F3E6D8", "tinta": "#2A1F1A", "verde": "#22A55A", "nombre": "Tu marca", "cierre": "Seguime"}},
 "musica" vacío. Devolvé SOLO el JSON del plan.""", log)
         validas = {"gancho", "telefono", "ventana", "archivo", "antes_despues", "chips", "comparacion", "tarjetas", "grilla",
                    "terminal", "cta", "placa_final"}
