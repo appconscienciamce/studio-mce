@@ -7,7 +7,7 @@
 | Contrato del kit | 1.0.0 (kit idéntico al paquete, `diff -r` vacío) |
 | Fecha | 2026-12-17 |
 | Entrega (E0–E5) | E0 · Base segura |
-| Resultado | **No listo todavía**: la revisión externa dio "no listo"; sus hallazgos están corregidos (S-022, S-025). Falta una segunda revisión |
+| Resultado | **Listo con pendientes declarados**: dos revisiones externas; todos sus hallazgos corregidos (S-022, S-025, S-026). Pendiente: firma de autoría de Alex y link del CI tras el primer push |
 
 ## 1. Resumen
 
@@ -102,6 +102,7 @@ El motor suma `jsonschema` 4.25.1 (MIT) y sus dependencias MIT/PSF. Detalle en `
 |---|---|---|---|
 | El CI todavía no corrió en GitHub | Sin link de CI hasta el primer push | — | Se corre al pushear la rama (con OK de Alex); en local y en el VPS pasó cada job |
 | El harness no usa la base en E0 | Ninguno hoy | `pnpm dev` | E1 conecta los use cases |
+| El adaptador Postgres de T-10 se corre a E1 | E0 entrega la migración, pgTAP y el `Queryable` del kit; el SQL de los use cases llega con ellos | S-015 | Corrimiento de alcance declarado: E1 |
 | La página de Business para Studio no está definida | La ruta vive en el harness | S-014 | Pregunta abajo |
 
 ## 11. Avisos para MCE (no frenan el trabajo)
@@ -116,7 +117,7 @@ El motor suma `jsonschema` 4.25.1 (MIT) y sus dependencias MIT/PSF. Detalle en `
 ## 12. Notas para Laureano (cómo integrar lo de E0)
 
 1. **Qué copiar.** `business-module/src/...` espeja las rutas de Business: se copia tal cual. `business-module/supabase/migrations/` se renumera y se aplica con el flujo de MCE. Nada de `harness/`, `legacy/` ni `tools/` viaja.
-2. **Reglas que ya chequea el repo.** `pnpm lint` aplica R3/R5/R8/R10/R11 y bloquea HTML inseguro; `pnpm test` incluye `tools/check-boundaries.mjs` (nada entregable importa `legacy/` o `harness/`) y `tools/security-scan.mjs`. Conviene sumar las mismas reglas de ESLint al config de Business para la carpeta del módulo.
+2. **Reglas que ya chequea el repo.** `pnpm lint` aplica R3/R5/R8/R10/R11 y bloquea HTML inseguro; `pnpm test` incluye `tools/check-boundaries.mjs` (nada entregable importa `legacy/` o `harness/`, tampoco por los alias `@harness/*` del tsconfig de desarrollo; S-026) y `tools/security-scan.mjs`. Conviene sumar las mismas reglas de ESLint al config de Business para la carpeta del módulo.
 3. **Motor.** `docker build -t studio-engine engine/`. Se ejecuta por job: `docker run --rm --read-only --tmpfs /tmp --network <red con salida solo al storage> --cap-drop ALL --security-opt no-new-privileges --user 10001 --cpus 4 --memory 8g --tmpfs /work:uid=10001,gid=10001 -v job.json:/job.json:ro -e STUDIO_ENGINE_INPUT_HOSTS=<host del storage> studio-engine run --job /job.json --workdir /work`. Sale NDJSON por stdout y el código de salida sigue `ENGINE_ERROR_POLICY`. `tools/engine-container-check.sh` deja todo eso probado. La red del contenedor tiene que permitir salida **solo** al storage: el motor ya rechaza hosts fuera de la lista y direcciones no globales, pero la política de red es la que cierra la ventana entre DNS y conexión. `--tmpfs /tmp` es obligatorio con `--read-only` (sin él, `selftest` sale con `scratch space`).
 4. **Variables del motor.** `STUDIO_ENGINE_WORKDIR_ROOT` (`/work`), `STUDIO_ENGINE_INPUT_HOSTS`, `STUDIO_ENGINE_THREADS` (4), `STUDIO_ENGINE_FFMPEG_PATH`, `STUDIO_ENGINE_MODELS_DIR`, `STUDIO_ENGINE_FONTS_DIR`, `STUDIO_ENGINE_LOCAL_TRANSCRIPTION` (0), `STUDIO_ENGINE_LOG_LEVEL` (info), `STUDIO_ENGINE_MAX_MEDIA_MS`. Ninguna es secreta.
 5. **Base.** Para correr lo mismo que el CI: `docker build -t studio-mce-pg:17 harness/db`, levantarlo en `127.0.0.1` y `pnpm test:db` + `pnpm test:integration` (README).
