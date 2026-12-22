@@ -302,6 +302,7 @@ html body .mceCodigos{position:absolute;left:0;top:0;pointer-events:none;z-index
 html body .vista{position:relative;z-index:1}
 html body textarea,html body .campo,html body .caja2,html body .placa input,html body .placa textarea{background-color:#0A0A0D}
 </style>
+<style>#lnkEsc{display:none!important}</style>
 </head>
 <body>
 
@@ -490,7 +491,7 @@ $('#lnkEsc').onclick=async e=>{
 // formatos
 function tarjeta(f,sel){
   return `<div role="button" tabindex="0" class="fmt ${sel===f.cod?'on':''}" data-c="${f.cod}">
-   <div class="mini" data-v="${f.cod}" title="Ver ejemplo"><img src="/muestras/${f.cod}.jpg" alt="" loading="lazy"><i>▶ Ver ejemplo</i></div>
+   <div class="mini" data-v="${f.cod}" title="Ver ejemplo"><img src="/muestras/${f.cod}.jpg" alt=""><i>▶ Ver ejemplo</i></div>
    <span class="cod">${f.tag}</span><b>${f.nom}</b><small>${f.txt}</small><em class="ideal">Ideal para: ${f.ideal}</em><span class="tpo">${tiempo(f)} <s>por cada 30 s de video</s></span></div>`;
 }
 function camposExtra(cod){
