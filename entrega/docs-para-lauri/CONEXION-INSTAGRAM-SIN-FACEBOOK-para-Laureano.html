@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conectar Instagram sin Facebook</title>
+<style>body{font-family:Inter,system-ui,sans-serif;max-width:760px;margin:0 auto;padding:28px 20px 60px;line-height:1.6;color:#e8e8e8;background:#080808}h1{font-size:26px;line-height:1.25}h2{margin-top:34px;color:#fff;border-bottom:1px solid #222;padding-bottom:6px}a{color:#6ea0ff;word-break:break-all}code{background:#16181d;padding:1px 5px;border-radius:5px;font-size:.88em;word-break:break-all}li{margin:4px 0}strong{color:#fff}</style></head><body><h1>Conectar Instagram sin página de Facebook ni Business Manager</h1>
+<p>Propuesta para Studio dentro de MCE Business. 20/12/2026.</p>
+<h2>El problema</h2>
+<p>Si la conexión se arma con el <strong>inicio de sesión de Facebook</strong>, Meta exige que el Instagram esté vinculado a una <strong>página de Facebook</strong>. Muchos clientes solo usan Instagram: no tienen página ni Business Manager y se traban en el primer paso.</p>
+<h2>La propuesta: dos caminos</h2>
+<ol>
+<li><strong>Conectar Instagram</strong> (obligatorio, el que usa casi todo el mundo).</li>
+<li>La persona entra con su usuario de Instagram. No hace falta página ni Business Manager.</li>
+<li>Alcanza para publicar reels, carruseles e historias, leer estadísticas y, si se pide el permiso, manejar comentarios y mensajes.</li>
+<li>Único requisito: que la cuenta sea <strong>profesional</strong> (Creador o Empresa). Si es personal, Studio lo detecta y le muestra cómo cambiarla: es gratis y tarda 1 minuto.</li>
+<li><strong>Sumar Facebook y anuncios</strong> (opcional, se agrega después).</li>
+<li>Para publicar también en la página de Facebook, armar anuncios o usar el píxel.</li>
+<li>Si la persona no tiene Business Manager, Studio se lo puede crear con los datos de su marca. Se usa <code>POST /{user-id}/businesses</code> y requiere el permiso <code>business_management</code> aprobado por Meta. Mientras no esté aprobado, solo deja crear 2 de prueba.</li>
+</ol>
+<p>Se puede ver funcionando en el simulador, sección <strong>Conexiones</strong>: https://studio-mce.2-25-106-209.sslip.io/simulador/#conexiones</p>
+<h2>Cómo se hace en la app de Meta (dato técnico)</h2>
+<p>Lo que sigue sale de la documentación oficial de Meta (Instagram Platform), leída el 20/12/2026.</p>
+<p><strong>Opción A: "API setup with Instagram login"</strong> (Business Login for Instagram)
+- Panel de la app → Casos de uso → "Manage messaging &amp; content on Instagram" → API setup with Instagram login → <em>Set up Instagram business login</em>. Ahí aparecen el <strong>Instagram App ID</strong> y el <strong>secret</strong>, que son distintos de los de la app de Meta, y se cargan los redirect URIs.
+- Inicio de sesión: <code>https://www.instagram.com/oauth/authorize?client_id={INSTAGRAM_APP_ID}&amp;redirect_uri=...&amp;response_type=code&amp;scope=instagram_business_basic,instagram_business_content_publish&amp;state=...</code>
+- Código → token: <code>POST https://api.instagram.com/oauth/access_token</code> (grant_type=authorization_code).
+- Token de 60 días: <code>GET https://graph.instagram.com/access_token?grant_type=ig_exchange_token</code>. Se renueva con <code>GET https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token</code>, después de 24 h y antes de que venza.
+- Publicar un reel:
+  - <code>POST graph.instagram.com/{IG_ID}/media</code> (media_type=REELS, video_url <strong>público</strong>).
+  - Consultar <code>status_code</code> hasta que dé FINISHED.
+  - <code>POST /{IG_ID}/media_publish</code>.
+- Límite: 100 publicaciones por API cada 24 h por cuenta.
+- Ojo: en este modo no está la subida reanudable (rupload). El video tiene que estar en una URL pública cuando se crea el contenedor.
+- La documentación avisa que <strong>las apps creadas recientemente podrían no poder activar este modo</strong>. Hay que fijarse en el panel de la app de MCE.</p>
+<p><strong>Opción B: "API setup with Unified login"</strong> (la más nueva)
+- La persona entra <strong>con Instagram o con Facebook</strong>, sin página. Es la misma app de Meta y usa su App ID y secret.
+- Publica por <code>graph.facebook.com</code> con subida reanudable. Las cuentas se leen en <code>GET /me/assigned_instagram_accounts</code>.
+- Requisitos: la app tiene que pertenecer a un portfolio comercial, y hay que crear una configuración nueva en el caso de uso de Instagram (eso da un <code>config_id</code>).
+- Todavía no permite pasar una cuenta personal a profesional durante el inicio de sesión. Ese paso lo hace la persona antes.</p>
+<p><strong>En los dos casos</strong>, para conectar cuentas que no son del equipo de la app hace falta <strong>Advanced Access</strong> (revisión de Meta) y la app en modo <strong>Live</strong>.</p>
+<p><strong>Recomendación:</strong> si el panel de la app de MCE deja activar la <strong>Opción B</strong>, conviene esa: es una sola integración que sirve con y sin página, y conserva la subida reanudable. Si no, Opción A para Instagram y el inicio de Facebook actual solo para el paso opcional de página y anuncios.</p>
+<h2>Qué necesitamos de Lauri</h2>
+<ol>
+<li>Fijarse qué modos de inicio ofrece la app de Meta de MCE (A, B o los dos).</li>
+<li>Pedir en la revisión de Meta los permisos de Instagram: <code>instagram_business_basic</code> y <code>instagram_business_content_publish</code> (más comentarios y mensajes si se van a usar), y <code>business_management</code> si queremos que Studio cree el Business Manager.</li>
+<li>Cargar el redirect URI de MCE Business en la configuración.</li>
+</ol>
+<h2>Fuentes (documentación oficial de Meta)</h2>
+<ul>
+<li>https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login</li>
+<li>https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/migration-guide</li>
+<li>https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/content-publishing</li>
+<li>https://developers.facebook.com/docs/business-management-apis/business-manager/get-started</li>
+</ul></body></html>

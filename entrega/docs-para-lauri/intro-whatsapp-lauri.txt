@@ -1,0 +1,7 @@
+Lauri, ¿cómo va? Te paso en este archivo el estado de Studio después de la llamada con Santi del 19/12: lo que ya está listo, lo que hay que llevar a la app real (con lo que hay que probar en cada parte) y lo que necesitamos de tu lado.
+
+Lo más urgente: ¿qué cuentas tiene ya MCE Business (app de Meta verificada, número de WhatsApp en la API, Telegram, Google/YouTube, TikTok)? Si existen, las reutilizamos.
+
+Simulador para verlo funcionando: https://studio-mce.2-25-106-209.sslip.io/simulador/
+
+Abrazo.
