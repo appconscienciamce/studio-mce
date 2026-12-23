@@ -9,6 +9,7 @@ from __future__ import annotations
 import io
 import json
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -220,6 +221,110 @@ def test_rough_cut_respect_existing_edit_keeps_everything(cfg: Config, workdir: 
 )
 def test_rough_cut_rejects_a_transcript_outside_the_contract(cfg: Config, workdir: Path, broken: dict) -> None:
     code, events = run_job(cfg, workdir, "rough_cut", {}, {"transcript.json": json.dumps(broken).encode()})
+    assert code == 3 and events[-1]["code"] == "invalid_input"
+
+
+# ---- render_reel --------------------------------------------------------------------------------
+
+
+def _render_params(style: str, **extra: Any) -> dict[str, Any]:
+    return {"style": style, "title": "Cómo arranco el día", "cta": "Seguime", "fixedPhrase": None,
+            "captions": {"enabled": True, "emphasisWordIndexes": [7]}, "music": None, "photos": [], **extra}
+
+
+EDL = {"schema": "studio-edl@1", "sourceDurationMs": 10_000,
+       "decisions": [{"phraseId": "p2", "startMs": 2600, "endMs": 4520, "verdict": "keep", "reason": None},
+                     {"phraseId": "p3", "startMs": 6000, "endMs": 7100, "verdict": "keep", "reason": None}],
+       "clips": [{"inMs": 2480, "outMs": 4720}, {"inMs": 5880, "outMs": 7300}]}
+
+
+@pytest.fixture
+def render_cfg(cfg: Config) -> Config:
+    return replace(cfg, fonts_dir=FONTS)
+
+
+@needs_media
+@pytest.mark.parametrize("style", ["basic", "cinema", "clean_talk"])
+def test_render_reel_styles(render_cfg: Config, workdir: Path, talk: bytes, style: str) -> None:
+    code, events = run_job(render_cfg, workdir, "render_reel", _render_params(style, fixedPhrase="Mi frase fija"),
+                           {"source.mp4": talk, "transcript.json": json.dumps(TALK).encode(),
+                            "edl.json": json.dumps(EDL).encode()})
+    assert code == 0, events[-1]
+    outs = {o["name"]: o for o in events[-1]["outputs"]}
+    assert set(outs) == {"final.mp4", "cover.jpg"}
+    assert (outs["cover.jpg"]["width"], outs["cover.jpg"]["height"]) == (1080, 1920)
+    # Two clips snapped to the frame grid: frames 74-142 and 176-219 = 111 frames = 3.7 s.
+    info = assert_instagram_reel(workdir / "out" / "final.mp4")
+    v = next(s for s in info["streams"] if s["codec_type"] == "video")
+    a = next(s for s in info["streams"] if s["codec_type"] == "audio")
+    assert int(v["nb_frames"]) == 111
+    assert 3700 <= outs["final.mp4"]["durationMs"] <= 3800
+    assert float(v["start_time"]) == 0 and float(a["start_time"]) == 0, "audio and video must start together"
+    assert abs(float(v["duration"]) - float(a["duration"])) < 0.05, "audio and video must stay in sync"
+    assert sorted(p.name for p in (workdir / "tmp").iterdir()) == []
+
+
+@needs_media
+def test_render_reel_with_photos_and_music(render_cfg: Config, workdir: Path, talk: bytes, music: bytes,
+                                           photo: bytes) -> None:
+    params = _render_params("basic_photos", music={"input": "music.mp3", "level": "medium"},
+                            photos=[{"input": "photo_1.jpg", "atMs": 500, "durationMs": 1200}])
+    params["edl"] = EDL
+    code, events = run_job(render_cfg, workdir, "render_reel", params,
+                           {"source.mp4": talk, "transcript.json": json.dumps(TALK).encode(),
+                            "music.mp3": music, "photo_1.jpg": photo})
+    assert code == 0, events[-1]
+    assert_instagram_reel(workdir / "out" / "final.mp4")
+
+
+@needs_media
+def test_render_reel_from_a_silent_landscape_source(render_cfg: Config, workdir: Path, silent_landscape: bytes) -> None:
+    t = transcript([("Hola", 500, 900)], [(0, 0)], duration=6000)
+    edl = {**EDL, "sourceDurationMs": 6000, "clips": [{"inMs": 0, "outMs": 5000}]}
+    code, events = run_job(render_cfg, workdir, "render_reel", _render_params("basic", edl=edl),
+                           {"source.mp4": silent_landscape, "transcript.json": json.dumps(t).encode()})
+    assert code == 0, events[-1]
+    assert_instagram_reel(workdir / "out" / "final.mp4")
+
+
+def test_boxed_styles_paint_the_box_in_outline_colour() -> None:
+    # libass draws a BorderStyle 3 box in OutlineColour; a black CTA box once hid its black text.
+    from studio_engine.render.captions import LOOKS, _header
+    header = _header(LOOKS["basic"]).splitlines()
+    fields = next(line for line in header if line.startswith("Format: Name")).split(": ", 1)[1].split(", ")
+    styles = {}
+    for line in header:
+        if line.startswith("Style: "):
+            values = line.split(": ", 1)[1].split(",")
+            styles[values[0]] = dict(zip(fields, values, strict=True))
+    assert styles["Cta"]["BorderStyle"] == "3"
+    assert styles["Cta"]["OutlineColour"] == "&H00FFFFFF" != styles["Cta"]["PrimaryColour"]
+    assert styles["Title"]["OutlineColour"] == "&H80000000"
+
+
+@needs_media
+def test_render_reel_text_cannot_inject_markup(render_cfg: Config, workdir: Path, talk: bytes) -> None:
+    hostile = transcript([("{\\fs400\\c&H0000FF&}grande", 2600, 3300), ("\\N", 3320, 3560)], [(0, 1)])
+    params = _render_params("basic", title="{\\an5\\fs300}Título", cta="}\\N{", edl=EDL)
+    code, events = run_job(render_cfg, workdir, "render_reel", params,
+                           {"source.mp4": talk, "transcript.json": json.dumps(hostile).encode()})
+    assert code == 0, events[-1]
+
+
+@needs_media
+def test_render_reel_with_an_edit_that_keeps_nothing(render_cfg: Config, workdir: Path, talk: bytes) -> None:
+    params = _render_params("basic", edl={**EDL, "clips": []})
+    code, events = run_job(render_cfg, workdir, "render_reel", params,
+                           {"source.mp4": talk, "transcript.json": json.dumps(TALK).encode()})
+    assert code == 3 and events[-1]["code"] == "invalid_input"
+    assert not any((workdir / "out").iterdir()) if (workdir / "out").exists() else True
+
+
+@needs_media
+def test_render_reel_missing_music_input_is_invalid(render_cfg: Config, workdir: Path, talk: bytes) -> None:
+    params = _render_params("basic", edl=EDL, music={"input": "music.mp3", "level": "soft"})
+    code, events = run_job(render_cfg, workdir, "render_reel", params,
+                           {"source.mp4": talk, "transcript.json": json.dumps(TALK).encode()})
     assert code == 3 and events[-1]["code"] == "invalid_input"
 
 

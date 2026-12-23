@@ -27,6 +27,8 @@ RUN apt-get update \
 COPY --from=deps /opt/venv /opt/venv
 COPY studio_engine /opt/studio/app/studio_engine
 COPY LICENSES /opt/studio/LICENSES
+# Caption fonts (OFL-1.1) baked in so renders never depend on the host's fonts.
+COPY fonts /opt/studio/fonts
 
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONPATH=/opt/studio/app \

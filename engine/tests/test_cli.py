@@ -108,12 +108,12 @@ def test_exit_3_invalid_job_json(cfg: Config, workdir: Path) -> None:
     assert events_of(buf)[-1]["code"] == "invalid_input"
 
 
-def test_exit_3_kind_not_available_yet(cfg: Config, workdir: Path) -> None:
-    job = json.loads((REPO / "kit" / "fixtures" / "engine-job-render-reel.json").read_text("utf-8"))["job"]
-    path = write_job(workdir, job)
-    buf = io.StringIO()
-    assert execute(path, workdir, cfg, stream=buf) == 3
-    assert events_of(buf)[-1]["code"] == "invalid_input"
+def test_every_kit_job_fixture_is_accepted(workdir: Path) -> None:
+    from studio_engine.contract import IMPLEMENTED_KINDS, load_job
+
+    for name in ("engine-job-probe.json", "engine-job-render-reel.json"):
+        job = json.loads((REPO / "kit" / "fixtures" / name).read_text("utf-8"))["job"]
+        assert load_job(write_job(workdir, job))["kind"] in IMPLEMENTED_KINDS
 
 
 def test_exit_3_input_too_large(cfg: Config, workdir: Path) -> None:
@@ -187,7 +187,10 @@ def test_version_flag(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 @needs_media
-def test_selftest_runs_without_network(capsys: pytest.CaptureFixture[str]) -> None:
+def test_selftest_runs_without_network(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("STUDIO_ENGINE_FONTS_DIR", str(Path(__file__).resolve().parents[1] / "fonts"))
     assert main(["selftest"]) == 0
     lines = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
-    assert {line["kind"] for line in lines if line.get("selftest") == "ok"} == {"probe", "thumbnail"}
+    ok = {line["kind"] for line in lines if line.get("selftest") == "ok"}
+    # transcribe_local needs a model and an explicit flag, so the selftest leaves it out.
+    assert ok == {"probe", "thumbnail", "extract_audio", "rough_cut", "render_reel"}
