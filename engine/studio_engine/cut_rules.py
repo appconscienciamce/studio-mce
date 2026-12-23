@@ -1,7 +1,7 @@
 """Rough cut rules: TranscriptV1 -> EdlV1. Pure and deterministic (same input, same EDL).
 
-Ported from the current editor's cut (legacy/estudio-mce/motor/recepcion.py), keeping only what can be decided
-from the transcript. Each rule is documented in docs/integration/ROUGH_CUT_RULES.md.
+Ported from the current editor's cut, keeping only what can be decided from the transcript. Each rule, and where it
+comes from, is documented in docs/integration/ROUGH_CUT_RULES.md.
 
 The EDL works at phrase level: a phrase is kept, dropped or sent to review. Rules that would cut only part of a
 phrase (a retake inside it, a spoken correction) send the whole phrase to review so a person decides.
