@@ -221,3 +221,26 @@ def test_rough_cut_respect_existing_edit_keeps_everything(cfg: Config, workdir: 
 def test_rough_cut_rejects_a_transcript_outside_the_contract(cfg: Config, workdir: Path, broken: dict) -> None:
     code, events = run_job(cfg, workdir, "rough_cut", {}, {"transcript.json": json.dumps(broken).encode()})
     assert code == 3 and events[-1]["code"] == "invalid_input"
+
+
+# ---- transcribe_local -------------------------------------------------------------------------
+
+
+def test_transcribe_local_is_off_unless_enabled(cfg: Config, workdir: Path) -> None:
+    code, events = run_job(cfg, workdir, "transcribe_local", {"language": "es"}, {"audio.flac": b"fLaC" + b"0" * 64})
+    assert code == 3 and events[-1]["code"] == "invalid_input"
+
+
+def test_local_words_become_a_valid_transcript() -> None:
+    from studio_engine.jobs.transcribe_local import words_to_transcript
+    from studio_engine.reel_docs import validate_transcript
+
+    raw = [{"text": " Hola", "startMs": 100, "endMs": 300, "confidence": 0.9},
+           {"text": "  ", "startMs": 300, "endMs": 310, "confidence": 0.1},
+           {"text": " mundo.", "startMs": 290, "endMs": 700, "confidence": 1.2},
+           {"text": " Sigo", "startMs": 2000, "endMs": 99_999, "confidence": None}]
+    t = validate_transcript(words_to_transcript(raw, 3000, "es"))
+    assert [w["text"] for w in t["words"]] == ["Hola", "mundo.", "Sigo"]
+    assert [p["id"] for p in t["phrases"]] == ["p1", "p2"]
+    assert t["words"][2]["endMs"] == 3000 and t["words"][1]["confidence"] == 1.0
+    assert all(a["startMs"] <= b["startMs"] for a, b in zip(t["words"], t["words"][1:], strict=False))

@@ -9,6 +9,7 @@ from studio_engine.jobs.extract_audio import run_extract_audio
 from studio_engine.jobs.probe import run_probe
 from studio_engine.jobs.rough_cut import run_rough_cut
 from studio_engine.jobs.thumbnail import run_thumbnail
+from studio_engine.jobs.transcribe_local import run_transcribe_local
 
 Handler = Callable[[JobContext], list[str]]
 
@@ -17,4 +18,5 @@ HANDLERS: dict[str, Handler] = {
     "thumbnail": run_thumbnail,
     "extract_audio": run_extract_audio,
     "rough_cut": run_rough_cut,
+    "transcribe_local": run_transcribe_local,
 }
