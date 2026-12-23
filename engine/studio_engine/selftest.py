@@ -78,10 +78,10 @@ def _job(kind: str, params: dict[str, object], inputs: dict[str, int]) -> dict[s
     }
 
 
-def selftest() -> int:
+def selftest(cfg: Config | None = None) -> int:
     # Every failure is one JSON line on stderr, never a traceback.
     try:
-        return _selftest()
+        return _selftest(cfg)
     except Canceled:
         print(json.dumps({"selftest": "fail", "step": "canceled"}), file=sys.stderr)
         return ERROR_POLICY["canceled"].exit
@@ -95,8 +95,8 @@ def selftest() -> int:
         return 1
 
 
-def _selftest() -> int:
-    base_cfg = Config.from_env()
+def _selftest(given: Config | None) -> int:
+    base_cfg = given if given is not None else Config.from_env()
     with tempfile.TemporaryDirectory(prefix="studio-selftest-") as tmp:
         root = Path(tmp)
         cfg = replace(base_cfg, workdir_root=root.resolve())
