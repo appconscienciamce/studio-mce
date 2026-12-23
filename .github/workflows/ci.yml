@@ -53,6 +53,80 @@ jobs:
       # Own network namespace: only loopback (for the local TLS server), no route outside.
       - run: sudo unshare -n sh -c 'ip link set lo up && exec env "PATH=$0" python -m pytest -q -p no:cacheprovider' "$PATH"
       - run: python -m pip install pip-audit==2.9.0 && pip-audit -r requirements.lock --require-hashes --disable-pip
+      # The local mode ships ffmpeg 9.1 (pinned, checked by sha256): the same suite runs against it too.
+      - run: python -m studio_engine assets fetch ffmpeg-linux-x64
+        env:
+          STUDIO_ENGINE_MODELS_DIR: ${{ runner.temp }}/assets
+      - run: >
+          sudo unshare -n sh -c 'ip link set lo up && exec env "PATH=$0" python -m pytest -q -p no:cacheprovider'
+          "${{ runner.temp }}/assets/ffmpeg-linux-x64-9.1:$PATH"
+
+  engine-ml:
+    name: engine ml (transcription and gaze with the real models)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libegl1 libgles2
+      - run: python -m pip install --require-hashes -r requirements.lock
+      - run: python -m pip install --require-hashes --no-deps --only-binary=:all: -r requirements-ml.lock
+      - run: python -m pip install --no-deps -e . && python -m pip install pytest==8.4.2
+      - run: python -m pytest -q -p no:cacheprovider tests/test_gaze.py
+        env:
+          STUDIO_ENGINE_TEST_ML: '1'
+          MPLCONFIGDIR: ${{ runner.temp }}/mpl
+      - run: python -m pip install pip-audit==2.9.0 && pip-audit -r requirements-ml.lock --require-hashes --disable-pip --no-deps
+
+  engine-arm64:
+    name: engine container on arm64 (base and ml images, hardened selftest)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/engine-container-check.sh
+      - run: docker build -t studio-engine:ml engine/ --target ml
+      - run: >
+          docker run --rm --read-only --tmpfs /tmp --network none --cap-drop ALL --security-opt no-new-privileges
+          --user 10001 studio-engine:ml selftest
+      - run: >
+          docker run --rm --tmpfs /tmp --user 10001 -v studio-models:/opt/studio/models studio-engine:ml
+          assets fetch face-landmarker
+
+  engine-local:
+    name: engine local mode (one-command install, no Docker)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, macos-15-intel, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      STUDIO_ENGINE_SOURCE: ${{ github.workspace }}/engine
+      STUDIO_ENGINE_DATA_DIR: ${{ runner.temp }}/studio-engine
+    steps:
+      - uses: actions/checkout@v4
+      - name: install (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: sh engine/install/install.sh
+      - name: install (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./engine/install/install.ps1
+      - name: the launcher answers, the ml stack imports and a job runs on this platform
+        shell: bash
+        run: |
+          py=$(command -v python3 || command -v python)
+          launcher=$("$py" -c 'import json,os,sys;print(json.load(open(sys.argv[1]))["launcher"])' "$STUDIO_ENGINE_DATA_DIR/engine.json")
+          "$launcher" --version
+          "$launcher" assets fetch face-landmarker
+          "$launcher" doctor
+          "$launcher" selftest
 
   engine-container:
     name: engine container (hardened selftest)
