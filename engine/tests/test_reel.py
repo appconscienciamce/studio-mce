@@ -149,3 +149,75 @@ def test_extract_audio(cfg: Config, workdir: Path, talk: bytes, fmt: str, codec:
 def test_extract_audio_without_audio_is_unsupported(cfg: Config, workdir: Path, silent_landscape: bytes) -> None:
     code, events = run_job(cfg, workdir, "extract_audio", {}, {"source.mp4": silent_landscape})
     assert code == 3 and events[-1]["code"] == "unsupported_media"
+
+
+# ---- rough_cut ----------------------------------------------------------------------------------
+
+
+def test_rough_cut_drops_the_retake_and_is_deterministic(cfg: Config, tmp_path: Path) -> None:
+    edls = []
+    for k in range(2):
+        wd = tmp_path / f"j{k}"
+        wd.mkdir()
+        code, events = run_job(cfg, wd, "rough_cut", {"silenceMinMs": 450},
+                               {"transcript.json": json.dumps(TALK).encode()})
+        assert code == 0, events[-1]
+        edls.append((wd / "out" / "edl.json").read_bytes())
+    assert edls[0] == edls[1]
+    edl = json.loads(edls[0])
+    verdicts = {d["phraseId"]: (d["verdict"], d["reason"]) for d in edl["decisions"]}
+    assert verdicts == {"p1": ("drop", "retake"), "p2": ("keep", None), "p3": ("keep", None)}
+    # p2 and p3 are 1.5 s apart: the silence between them is cut.
+    assert len(edl["clips"]) == 2
+    assert edl["clips"][0]["inMs"] >= 1100 and edl["clips"][0]["outMs"] <= 6000
+    assert edl["clips"][1]["inMs"] >= 4520
+
+
+def test_rough_cut_matches_the_kit_fixture(cfg: Config, workdir: Path) -> None:
+    fixture = json.loads((ENGINE.parent / "kit/fixtures/transcript.json").read_text("utf-8"))["transcript"]
+    code, _ = run_job(cfg, workdir, "rough_cut", {}, {"transcript.json": json.dumps(fixture).encode()})
+    assert code == 0
+    edl = json.loads((workdir / "out" / "edl.json").read_text("utf-8"))
+    assert [(d["phraseId"], d["verdict"]) for d in edl["decisions"]] == [("p1", "drop"), ("p2", "keep")]
+
+
+def test_rough_cut_flags_off_camera_and_mumbles_for_review(cfg: Config, workdir: Path) -> None:
+    t = transcript(
+        [("Esto", 500, 800), ("es", 820, 900), ("lo", 920, 1000), ("importante.", 1020, 1600),
+         ("¿Queda", 4000, 4300), ("mal?", 4320, 4600),
+         ("eh", 7300, 7500),
+         ("Y", 9000, 9100), ("seguimos.", 9120, 9600)],
+        [(0, 3), (4, 5), (6, 6), (7, 8)], duration=11_000)
+    code, _ = run_job(cfg, workdir, "rough_cut", {}, {"transcript.json": json.dumps(t).encode()})
+    assert code == 0
+    edl = json.loads((workdir / "out" / "edl.json").read_text("utf-8"))
+    got = {d["phraseId"]: (d["verdict"], d["reason"]) for d in edl["decisions"]}
+    assert got["p1"] == ("keep", None) and got["p4"] == ("keep", None)
+    assert got["p2"] == ("review", "off_camera")
+    assert got["p3"] == ("review", "mumble")
+    kept = [(c["inMs"], c["outMs"]) for c in edl["clips"]]
+    assert all(not (a < 4600 and b > 4000) for a, b in kept), "review phrases are not rendered"
+
+
+def test_rough_cut_respect_existing_edit_keeps_everything(cfg: Config, workdir: Path) -> None:
+    code, _ = run_job(cfg, workdir, "rough_cut", {"respectExistingEdit": True},
+                      {"transcript.json": json.dumps(TALK).encode()})
+    assert code == 0
+    edl = json.loads((workdir / "out" / "edl.json").read_text("utf-8"))
+    assert edl["clips"] == [{"inMs": 280, "outMs": 7300}]
+    assert {d["verdict"] for d in edl["decisions"]} == {"keep"}
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        {**TALK, "schema": "other"},
+        {**TALK, "phrases": [{"id": "p1", "wordStart": 0, "wordEnd": 99}]},
+        {**TALK, "words": [{"text": "x", "startMs": 10, "endMs": 5, "confidence": None}], "phrases": []},
+        {**TALK, "extra": 1},
+        {**TALK, "phrases": [{"id": "p1", "wordStart": 0, "wordEnd": 0}, {"id": "p1", "wordStart": 1, "wordEnd": 1}]},
+    ],
+)
+def test_rough_cut_rejects_a_transcript_outside_the_contract(cfg: Config, workdir: Path, broken: dict) -> None:
+    code, events = run_job(cfg, workdir, "rough_cut", {}, {"transcript.json": json.dumps(broken).encode()})
+    assert code == 3 and events[-1]["code"] == "invalid_input"
