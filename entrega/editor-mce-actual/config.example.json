@@ -1,0 +1,8 @@
+{
+  "modo": "servidor",
+  "host": "studio.TU-DOMINIO.com",
+  "puerto": 8800,
+  "python": "/opt/creativos/venv-wx/bin/python",
+  "motor": "/opt/creativos/edicion",
+  "deepfilter": "/opt/creativos/audio/deep-filter"
+}
