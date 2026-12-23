@@ -1,6 +1,6 @@
 """ffmpeg filter graph for a reel: cut, frame to 1080x1920, photos, text layer, voice and music.
 
-The graph is written to a file and passed with -filter_complex_script, so its size never hits the argument limit.
+The graph is written to a file and passed as a filter script, so its size never hits the argument limit.
 Nothing in it comes from a person: times are integers, file names are fixed, text lives in the ASS file.
 """
 
@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from pathlib import Path
 
 from studio_engine.render.captions import CINEMA_WINDOW_H, CINEMA_WINDOW_Y, H, W
 from studio_engine.render.timeline import FPS, SAMPLE_RATE, Timeline
@@ -40,9 +39,10 @@ def build_graph(
     music_index: int | None,
     music_level: str,
     photos: list[PhotoSlot],
-    fonts_dir: Path,
+    fonts_dir: str | None,
     silence_index: int | None,
 ) -> str:
+    """`fonts_dir` is a folder relative to the render's working directory, or None for the system fonts."""
     lines: list[str] = []
     # One pass with select/aselect: trim+concat on a shared input would queue every decoded frame in memory.
     # fps= makes the video constant-rate and asetnsamples cuts audio in one-frame blocks, so both select the same
@@ -65,13 +65,14 @@ def build_graph(
 
     last = "vframe"
     for k, p in enumerate(photos):
-        lines.append(f"[{p.input_index}:v]{_cover(W, H)},fps={FPS},format=yuv420p,"
+        # A JPEG is full range: converted to video (tv) range here, or newer encoders tag the whole reel yuvj420p.
+        lines.append(f"[{p.input_index}:v]{_cover(W, H)},scale=out_range=tv,fps={FPS},format=yuv420p,"
                      f"setpts=PTS-STARTPTS+{_s(p.start_ms)}/TB[ph{k}]")
         lines.append(f"[{last}][ph{k}]overlay=eof_action=pass:enable='between(t,{_s(p.start_ms)},{_s(p.end_ms)})'"
                      f"[vp{k}]")
         last = f"vp{k}"
 
-    fonts = f":fontsdir={fonts_dir}" if _SAFE_PATH.match(str(fonts_dir)) and fonts_dir.is_dir() else ""
+    fonts = f":fontsdir={fonts_dir}" if fonts_dir and _SAFE_PATH.match(fonts_dir) else ""
     lines.append(f"[{last}]ass=captions.ass{fonts},format=yuv420p[vout]")
 
     lines.append("[voice0]highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[voice]")

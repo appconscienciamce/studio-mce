@@ -20,7 +20,7 @@ studio-engine = "studio_engine.cli:main"
 include = ["studio_engine*"]
 
 [tool.setuptools.package-data]
-studio_engine = ["schemas/*.json"]
+studio_engine = ["schemas/*.json", "fonts/*.ttf", "fonts/OFL.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

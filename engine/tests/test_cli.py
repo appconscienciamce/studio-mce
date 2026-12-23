@@ -188,7 +188,7 @@ def test_version_flag(capsys: pytest.CaptureFixture[str]) -> None:
 
 @needs_media
 def test_selftest_runs_without_network(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("STUDIO_ENGINE_FONTS_DIR", str(Path(__file__).resolve().parents[1] / "fonts"))
+    monkeypatch.setenv("STUDIO_ENGINE_FONTS_DIR", str(Path(__file__).resolve().parents[1] / "studio_engine" / "fonts"))
     assert main(["selftest"]) == 0
     lines = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     ok = {line["kind"] for line in lines if line.get("selftest") == "ok"}
