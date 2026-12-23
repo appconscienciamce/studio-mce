@@ -37,7 +37,21 @@ def kill_current() -> None:
         pass
 
 
-def run(args: list[str], deadline: float, failure_code: str, failure_message: str) -> bytes:
+def ffmpeg_head(cfg: Config) -> list[str]:
+    """Common ffmpeg prefix: no stdin, quiet, bounded threads, local files only, allowlisted demuxers.
+
+    The input options apply to the next `-i`; callers that open extra inputs repeat them through `input_args`."""
+    return [cfg.ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-threads", str(cfg.threads),
+            *input_args()]
+
+
+def input_args() -> list[str]:
+    return ["-protocol_whitelist", "file", "-format_whitelist", DEMUXERS]
+
+
+def run(
+    args: list[str], deadline: float, failure_code: str, failure_message: str, cwd: Path | None = None
+) -> bytes:
     global _current
     remaining = deadline - time.monotonic()
     if remaining <= 0:
@@ -48,6 +62,7 @@ def run(args: list[str], deadline: float, failure_code: str, failure_message: st
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         start_new_session=True,
+        cwd=cwd,
     )
     _current = proc
     try:
