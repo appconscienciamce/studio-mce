@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from studio_engine.jobs.base import JobContext
+from studio_engine.jobs.extract_audio import run_extract_audio
 from studio_engine.jobs.probe import run_probe
 from studio_engine.jobs.thumbnail import run_thumbnail
 
@@ -13,4 +14,5 @@ Handler = Callable[[JobContext], list[str]]
 HANDLERS: dict[str, Handler] = {
     "probe": run_probe,
     "thumbnail": run_thumbnail,
+    "extract_audio": run_extract_audio,
 }

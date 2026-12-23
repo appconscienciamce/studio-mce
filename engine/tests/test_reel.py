@@ -1,0 +1,151 @@
+"""E4 kinds end to end: extract_audio, rough_cut, render_reel and the transcribe_local gate.
+
+Media is synthetic (test pattern + tone), generated locally. Every rendered reel is checked against
+INSTAGRAM_LIMITS.reel with ffprobe.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from conftest import ALLOWED_HOST, HAS_MEDIA_TOOLS, FakeResponse, events_of, needs_media, opener_for, public_resolver
+from studio_engine.cli import execute
+from studio_engine.config import Config
+
+ENGINE = Path(__file__).resolve().parents[1]
+FONTS = ENGINE / "fonts"
+
+
+def _ffmpeg(*args: str) -> None:
+    subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", *args], check=True, timeout=120)
+
+
+@pytest.fixture(scope="session")
+def talk(tmp_path_factory: pytest.TempPathFactory) -> bytes:
+    """10 s, 720x1280 portrait, 30 fps, H.264/AAC 48 kHz. Synthetic: no people."""
+    if not HAS_MEDIA_TOOLS:
+        pytest.skip("ffmpeg/ffprobe not installed")
+    out = tmp_path_factory.mktemp("media") / "talk.mp4"
+    _ffmpeg("-f", "lavfi", "-i", "testsrc2=size=720x1280:rate=30:duration=10",
+            "-f", "lavfi", "-i", "sine=frequency=300:sample_rate=48000:duration=10",
+            "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(out))
+    return out.read_bytes()
+
+
+@pytest.fixture(scope="session")
+def silent_landscape(tmp_path_factory: pytest.TempPathFactory) -> bytes:
+    if not HAS_MEDIA_TOOLS:
+        pytest.skip("ffmpeg/ffprobe not installed")
+    out = tmp_path_factory.mktemp("media") / "land.mp4"
+    _ffmpeg("-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25:duration=6",
+            "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", str(out))
+    return out.read_bytes()
+
+
+@pytest.fixture(scope="session")
+def music(tmp_path_factory: pytest.TempPathFactory) -> bytes:
+    if not HAS_MEDIA_TOOLS:
+        pytest.skip("ffmpeg/ffprobe not installed")
+    out = tmp_path_factory.mktemp("media") / "music.mp3"
+    _ffmpeg("-f", "lavfi", "-i", "sine=frequency=520:sample_rate=44100:duration=3", "-c:a", "libmp3lame", str(out))
+    return out.read_bytes()
+
+
+@pytest.fixture(scope="session")
+def photo(tmp_path_factory: pytest.TempPathFactory) -> bytes:
+    if not HAS_MEDIA_TOOLS:
+        pytest.skip("ffmpeg/ffprobe not installed")
+    out = tmp_path_factory.mktemp("media") / "photo.jpg"
+    _ffmpeg("-f", "lavfi", "-i", "color=c=0x2563eb:s=800x600:d=1", "-frames:v", "1", str(out))
+    return out.read_bytes()
+
+
+def transcript(words: list[tuple[str, int, int]], phrases: list[tuple[int, int]], duration: int = 10_000,
+               conf: float | None = 0.95) -> dict[str, Any]:
+    return {
+        "schema": "studio-transcript@1", "language": "es", "durationMs": duration, "source": "provider",
+        "words": [{"text": t, "startMs": a, "endMs": b, "confidence": conf} for t, a, b in words],
+        "phrases": [{"id": f"p{i + 1}", "wordStart": s, "wordEnd": e} for i, (s, e) in enumerate(phrases)],
+    }
+
+
+TALK_WORDS = [("Hoy", 400, 600), ("te", 620, 700), ("cuento", 720, 1100),
+              ("Hoy", 2600, 2820), ("te", 2840, 2920), ("cuento", 2940, 3300), ("cómo", 3320, 3560),
+              ("arranco", 3580, 4040), ("el", 4060, 4140), ("día.", 4160, 4520),
+              ("Primero", 6000, 6400), ("tomo", 6420, 6700), ("agua.", 6720, 7100)]
+TALK = transcript(TALK_WORDS, [(0, 2), (3, 9), (10, 12)])
+
+
+def run_job(cfg: Config, workdir: Path, kind: str, params: dict[str, Any], files: dict[str, bytes],
+            types: dict[str, str] | None = None) -> tuple[int, list[dict[str, Any]]]:
+    types = types or {}
+    inputs, routes = [], {}
+    for name, body in files.items():
+        url = f"https://{ALLOWED_HOST}/signed/{name}"
+        inputs.append({"name": name, "url": url, "contentType": types.get(name, "application/octet-stream"),
+                       "sizeBytes": len(body)})
+        routes[url] = FakeResponse(200, body)
+    job = {"schema": "studio-engine/job@1", "jobId": "00000000-0000-4000-8000-000000000611", "kind": kind,
+           "inputs": inputs, "params": params,
+           "limits": {"maxSeconds": 300, "maxOutputBytes": 300 * 1024 * 1024, "maxInputBytes": 200 * 1024 * 1024}}
+    path = workdir / "job.json"
+    path.write_text(json.dumps(job), encoding="utf-8")
+    buf = io.StringIO()
+    code = execute(path, workdir, cfg, stream=buf, opener=opener_for(routes), resolver=public_resolver)
+    events = events_of(buf)
+    assert events[-1]["type"] in {"result", "error"}
+    return code, events
+
+
+def ffprobe(path: Path) -> dict[str, Any]:
+    args = ["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(path)]
+    out = subprocess.run(args, capture_output=True, check=True, timeout=60).stdout
+    return json.loads(out)
+
+
+def assert_instagram_reel(path: Path) -> dict[str, Any]:
+    """INSTAGRAM_LIMITS.reel (kit/contracts/instagram.ts)."""
+    info = ffprobe(path)
+    v = next(s for s in info["streams"] if s["codec_type"] == "video")
+    a = next(s for s in info["streams"] if s["codec_type"] == "audio")
+    assert info["format"]["format_name"].startswith("mov,mp4")
+    assert v["codec_name"] == "h264" and v["pix_fmt"] == "yuv420p"
+    assert (v["width"], v["height"]) == (1080, 1920)
+    assert v["r_frame_rate"] == "30/1"
+    num, den = (int(x) for x in v["avg_frame_rate"].split("/"))
+    assert 29.5 <= num / den <= 30.5  # the last frame may last a bit longer; Instagram accepts 23-60 fps
+    assert a["codec_name"] == "aac" and int(a["sample_rate"]) <= 48000
+    assert int(a.get("bit_rate", 0)) <= 130_000
+    assert int(info["format"]["bit_rate"]) <= 25_000_000
+    assert path.stat().st_size <= 300 * 1024 * 1024
+    head = path.read_bytes()[:4096]
+    assert head.find(b"moov") != -1 and (head.find(b"mdat") == -1 or head.find(b"moov") < head.find(b"mdat")), (
+        "moov must come first (faststart)")
+    return info
+
+
+# ---- extract_audio ------------------------------------------------------------------------------
+
+
+@needs_media
+@pytest.mark.parametrize(("fmt", "codec"), [("flac", "flac"), ("mp3", "mp3")])
+def test_extract_audio(cfg: Config, workdir: Path, talk: bytes, fmt: str, codec: str) -> None:
+    code, events = run_job(cfg, workdir, "extract_audio", {"format": fmt, "sampleRate": 16000, "channels": 1},
+                           {"source.mp4": talk})
+    assert code == 0, events[-1]
+    out = events[-1]["outputs"][0]
+    assert out["name"] == f"audio.{fmt}" and 9900 <= out["durationMs"] <= 10100
+    a = ffprobe(workdir / "out" / out["name"])["streams"][0]
+    assert a["codec_name"] == codec and int(a["sample_rate"]) == 16000 and a["channels"] == 1
+
+
+@needs_media
+def test_extract_audio_without_audio_is_unsupported(cfg: Config, workdir: Path, silent_landscape: bytes) -> None:
+    code, events = run_job(cfg, workdir, "extract_audio", {}, {"source.mp4": silent_landscape})
+    assert code == 3 and events[-1]["code"] == "unsupported_media"
