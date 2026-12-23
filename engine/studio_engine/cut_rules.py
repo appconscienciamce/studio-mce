@@ -1,6 +1,7 @@
-"""Rough cut rules: TranscriptV1 -> EdlV1. Pure and deterministic (same input, same EDL).
+"""Rough cut rules: TranscriptV1 (+ optional gaze samples) -> EdlV1. Pure and deterministic (same input, same EDL).
 
-Ported from the current editor's cut, keeping only what can be decided from the transcript. Each rule, and where it
+Ported from the current editor's cut, keeping what can be decided from the transcript, plus the optional gaze rule
+fed with samples computed by studio_engine.gaze. Each rule, and where it
 comes from, is documented in docs/integration/ROUGH_CUT_RULES.md.
 
 The EDL works at phrase level: a phrase is kept, dropped or sent to review. Rules that would cut only part of a
@@ -12,6 +13,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from typing import Any
@@ -213,7 +215,30 @@ def _clips(fs: list[Phrase], duration_ms: int, silence_min_ms: int) -> list[dict
     return [{"inMs": a, "outMs": b} for a, b in merged]
 
 
-def rough_cut(transcript: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:
+# Gaze: a kept phrase goes to review when most of it is said away from the camera (reading notes, talking to
+# someone off frame). Only `review`, never `drop`: a person confirms, because looking away can be intended.
+GAZE_MIN_PHRASE_MS = 1_000
+GAZE_MIN_SAMPLES = 3
+GAZE_AWAY_SHARE = 0.6
+
+
+def _apply_gaze(fs: list[Phrase], samples: list[tuple[int, bool | None]]) -> None:
+    """`samples` are (ms, looking at camera?) in time order; None means no face was found in that frame."""
+    times = [ms for ms, _ in samples]
+    for f in fs:
+        if f.verdict != "keep" or f.end - f.start < GAZE_MIN_PHRASE_MS:
+            continue
+        lo, hi = bisect_left(times, f.start), bisect_right(times, f.end)
+        inside = [looking for _ms, looking in samples[lo:hi]]
+        if len(inside) < GAZE_MIN_SAMPLES:
+            continue
+        away = sum(1 for looking in inside if looking is not True)
+        if away / len(inside) >= GAZE_AWAY_SHARE:
+            f.mark("review", "gaze_off_script")
+
+
+def rough_cut(transcript: dict[str, Any], params: dict[str, Any],
+              gaze: list[tuple[int, bool | None]] | None = None) -> dict[str, Any]:
     duration = int(transcript["durationMs"])
     fs = _phrases(transcript)
     silence_min = int(params.get("silenceMinMs", 450))
@@ -225,6 +250,8 @@ def rough_cut(transcript: dict[str, Any], params: dict[str, Any]) -> dict[str, A
             clips = [{"inMs": a, "outMs": b}] if b > a else []
     else:
         _apply_rules(fs, bool(params.get("retakeDetection", True)))
+        if gaze is not None:
+            _apply_gaze(fs, gaze)
         clips = _clips(fs, duration, silence_min)
     return {
         "schema": "studio-edl@1",
