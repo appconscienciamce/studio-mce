@@ -18,6 +18,8 @@ import studio_home as SH
 
 PATH = "/api/studio/local/ai"
 TIMEOUT = {"text": 180, "vision": 120}      # seconds
+MAX_IMAGES = 8                            # per request
+MAX_REQUEST = 15 * 1024 * 1024             # bytes of JSON body sent to Business
 MAX_RESPONSE = 4 * 1024 * 1024             # bytes: a plan or a one-line description is far smaller
 NOT_PAIRED = "Conectá Studio con Business desde Claude"
 
@@ -68,8 +70,13 @@ def ask(kind, system, messages, max_tokens, images=None):
     url, token = _pairing()
     body = {"kind": kind, "system": system, "messages": messages, "max_tokens": int(max_tokens)}
     if images:
+        if len(images) > MAX_IMAGES:
+            raise AIError(f"Son demasiadas imágenes para una sola consulta (máximo {MAX_IMAGES}).")
         body["images"] = list(images)
-    req = urllib.request.Request(url, method="POST", data=json.dumps(body).encode("utf-8"),
+    data = json.dumps(body).encode("utf-8")
+    if len(data) > MAX_REQUEST:
+        raise AIError("El pedido a la IA es demasiado grande (máximo 15 MB). Probá con menos fotos o con un texto más corto.")
+    req = urllib.request.Request(url, method="POST", data=data,
                                  headers={"Authorization": "Bearer " + token, "Content-Type": "application/json",
                                           "Accept": "application/json"})
     try:

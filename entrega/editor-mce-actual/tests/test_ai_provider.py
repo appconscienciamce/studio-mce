@@ -64,6 +64,14 @@ class AIProvider(unittest.TestCase):
         self.assertEqual(SEEN["body"], {"kind": "vision", "system": "sys", "messages": [{"role": "user", "content": "mirá"}],
                                         "max_tokens": 400, "images": ["QUJD"]})
 
+    def test_too_many_images_and_oversized_bodies_are_refused_before_sending(self):
+        self.pair(); MODE["kind"] = "ok"; SEEN.clear()
+        with self.assertRaises(ai_provider.AIError):
+            ai_provider.ask("vision", "s", [{"role": "user", "content": "x"}], 400, images=["QUJD"] * 9)
+        with self.assertRaises(ai_provider.AIError):
+            ai_provider.ask("vision", "s", [{"role": "user", "content": "x"}], 400, images=["A" * (8 * 1024 * 1024)] * 2)
+        self.assertEqual(SEEN, {})
+
     def test_text_call_has_no_images_key(self):
         self.pair(); MODE["kind"] = "ok"
         ai_provider.ask("text", "s", [{"role": "user", "content": "x"}], 10)
