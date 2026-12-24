@@ -53,6 +53,13 @@ class Guards(unittest.TestCase):
         for name in subs_opciones.ARCHIVOS.values():
             self.assertTrue((ROOT / "extras" / "fuentes" / name).exists(), name)
 
+    def test_capcut_is_not_installed_and_stays_off(self):
+        import studio_home
+        self.assertIn("capcut", studio_home.NOT_INSTALLED)
+        self.assertIn("transcripcion.py", studio_home.NOT_INSTALLED)
+        src = (ROOT / "servidor.py").read_text(encoding="utf-8")
+        self.assertRegex(src, r"(?m)^CAPCUT = False")
+
     def test_team_styles_default_off(self):
         import studio_home
         self.assertFalse(studio_home.config_defaults()["team_styles"])

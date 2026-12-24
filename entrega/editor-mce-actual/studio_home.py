@@ -164,3 +164,9 @@ def hyperframes_bin():
 
 def hyperframes_enabled():
     return bool(load_config().get("enable_hyperframes"))
+
+
+# ---------- what the installer does NOT copy ----------
+# CapCut transcription drives the CapCut desktop app with pyautogui/pywinauto (Windows only, takes over mouse and
+# keyboard). The code stays in the repo for reference, but it is not installed and servidor.CAPCUT is False.
+NOT_INSTALLED = ("capcut", "transcripcion.py", "tests", "__pycache__")
