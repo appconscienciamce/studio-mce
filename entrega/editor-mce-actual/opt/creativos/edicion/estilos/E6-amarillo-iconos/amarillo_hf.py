@@ -101,10 +101,12 @@ if c:
     js.append(f'tl.fromTo("#seg",{{opacity:0,y:80,scale:.9}},{{opacity:1,y:0,scale:1,duration:.4,ease:"back.out(1.8)"}},{t0:.2f});')
 
 sfx = "".join(f'<audio id="sx{i}" src="assets/{n}" data-start="{t:.2f}" data-volume="{v}"></audio>' for i, (n, t, v) in enumerate(P.get("sfx", [])))
+import studio_home as _home
+_home.copy_gsap(D)
 open(os.path.join(D, "index.html"), "w", encoding="utf-8").write(f"""<!doctype html>
 <html><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,600;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="gsap.min.js"></script>
 <style>
 body{{margin:0;background:#000}}
 #cam{{position:absolute;inset:0;overflow:hidden;z-index:1;transform-origin:50% 42%}}

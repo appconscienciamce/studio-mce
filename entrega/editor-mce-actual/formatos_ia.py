@@ -21,6 +21,10 @@ ESTILOS = {
     "basico": "Básico", "basico-fotos": "Básico con fotos", "neon": "Tarjetas de luz", "puntos": "Ilustración",
     "paneles": "Paneles", "explicador": "Explicador", "cine": "Cine", "cine-fotos": "Cine con imágenes",
 }
+ESTILOS_HF = ("paneles", "explicador")      # necesitan el renderizador HyperFrames: apagados salvo enable_hyperframes
+if not _home.hyperframes_enabled():
+    for _k in ESTILOS_HF:
+        ESTILOS.pop(_k, None)
 ESTILO_IMG = {
     "neon": "mystical cinematic digital art, deep purple and warm gold glowing light, rich detail, vertical 3:4 composition",
     "puntos": "stippling dot illustration made of thousands of tiny white dots on pure black, high contrast, spiritual and minimal, vertical 9:16",
@@ -431,6 +435,9 @@ Devolvé {{"claves": [{n_cla} a {n_cla + 3} palabras SUELTAS (una sola palabra c
         shutil.copy(os.path.join(P, "final.mp4"), final)
         return
 
+    if estilo in ESTILOS_HF and not _home.hyperframes_enabled():
+        raise RuntimeError("Este estilo animado está desactivado en esta instalación (ver docs/LOCAL_MODE.md).")
+
     if estilo == "explicador":
         R = os.path.join(d, "e4", "recepcion"); os.makedirs(R, exist_ok=True)
         D4 = os.path.dirname(R)
@@ -487,7 +494,7 @@ Tiempos: título de 0 a 3; chat entre 3 y 9 s de largo; imagenes 3.5 a 4.5 s; fr
         json.dump(plan, open(os.path.join(D3, "plan_e3.json"), "w", encoding="utf-8"), ensure_ascii=False)
         json.dump([[p, a] for p, a, _ in w], open(os.path.join(D3, "palabras_out.json"), "w", encoding="utf-8"), ensure_ascii=False)
         sh([PY, str(_home.EDITOR / "armar_e3_plan.py"), P3, os.path.join(D3, "palabras_out.json"), os.path.join(D3, "plan_e3.json")], log)
-        sh(["npx", "--yes", "hyperframes", "render", "--output", final], log, cwd=P3)
+        sh([_home.hyperframes_bin(), "render", "--output", final], log, cwd=P3)
         return
 
     raise ValueError(f"estilo desconocido: {estilo}")

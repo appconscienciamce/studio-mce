@@ -145,3 +145,22 @@ def token_ok(candidate, expected):
     if not candidate or not expected:
         return False
     return hmac.compare_digest(candidate.encode("utf-8"), expected.encode("utf-8"))
+
+
+# ---------- animated styles (HyperFrames) ----------
+GSAP = CREATIVOS / "vendor" / "gsap" / "3.12.5" / "gsap.min.js"
+
+
+def copy_gsap(dest_dir):
+    """Put the vendored, pinned GSAP next to a generated composition (compositions load it as ./gsap.min.js)."""
+    import shutil
+    shutil.copy(GSAP, Path(dest_dir) / "gsap.min.js")
+
+
+def hyperframes_bin():
+    """HyperFrames CLI installed by `npm ci` from estudio-ia/paquete/package-lock.json (never fetched with npx)."""
+    return str(PAQUETE / "node_modules" / ".bin" / ("hyperframes.cmd" if IS_WIN else "hyperframes"))
+
+
+def hyperframes_enabled():
+    return bool(load_config().get("enable_hyperframes"))

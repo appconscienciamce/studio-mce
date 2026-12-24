@@ -1,0 +1,10 @@
+{
+  "name": "studio-mce-animated-styles",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinned renderer for the animated styles (Paneles, Explicador). Off by default: see docs/LOCAL_MODE.md.",
+  "engines": { "node": ">=22.19.0" },
+  "dependencies": {
+    "hyperframes": "0.9.61"
+  }
+}
