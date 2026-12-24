@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import sys
 
-PY_MIN, PY_MAX = (3, 10), (3, 12)
+PY_MIN, PY_MAX = (3, 12), (3, 12)
 NODE_MIN = (22, 19)
 
 
@@ -41,7 +41,7 @@ def revisar(home):
     if PY_MIN <= (v.major, v.minor) <= PY_MAX:
         r.append(("OK", f"Python {v.major}.{v.minor}", ""))
     else:
-        r.append(("FALTA", f"Python 3.10 a 3.12 (esta compu corre {v.major}.{v.minor})",
+        r.append(("FALTA", f"Python 3.12 (esta compu corre {v.major}.{v.minor})",
                   "instalá Python 3.12 desde python.org solo para tu usuario (no pide administrador) y volvé a correr esto con ese Python"))
     ff, fp = shutil.which("ffmpeg"), shutil.which("ffprobe")
     if ff and fp:

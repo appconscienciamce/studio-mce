@@ -1,0 +1,12 @@
+# Direct dependencies of the local Studio MCE engine. The lockfiles are generated from this list (see ../docs/LOCAL_MODE.md).
+torch==2.8.0
+torchaudio==2.8.0
+torchvision==0.23.0
+whisperx==3.8.6
+faster-whisper==1.2.1
+mediapipe==1.2.3
+opencv-python-headless==5.0.0.93
+numpy==2.5.4
+pillow==13.0.0
+starlette==1.10.0
+uvicorn==0.54.0
