@@ -46,7 +46,7 @@ class LocalServer(unittest.TestCase):
     def test_every_api_route_is_guarded(self):
         for r in servidor.app.app.routes:
             path = getattr(r, "path", "")
-            if path.startswith("/api/"):
+            if path.startswith("/api/") and path not in servidor.RUTAS_PUBLICAS:
                 url = path.replace("{tid}", "abc123").replace("{mid}", "a" * 12).replace("{rid}", "r12345678")
                 for m in ("GET", "POST", "DELETE"):
                     self.assertEqual(self.c.request(m, url).status_code, 401, f"{m} {url}")

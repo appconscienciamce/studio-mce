@@ -48,6 +48,9 @@ TOKEN_FILE = DATOS / "local_token"
 
 IS_WIN = sys.platform == "win32"
 
+ENGINE_VERSION = "1.0.0"   # shown by GET /api/version
+API_VERSION = 1            # the contract Business negotiates against; bump when a route changes shape
+
 
 def venv_python():
     """The installer's Python; falls back to the interpreter that is running this code."""
@@ -114,6 +117,9 @@ def config_defaults():
     return {
         "business_url": "",            # MCE Business base URL, written by the pairing step
         "device_token": "",            # this computer's token for Business, written by the pairing step
+        "device_id": "",               # this computer's id in Business, written by the pairing step (S3)
+        "allowed_origins": ["https://business.conscienciamce.com"],   # web origins allowed to call this engine (CORS)
+        "allow_dev_origin": False,     # also accept http://localhost:3000 (a Business dev server); never on in production
         "team_styles": False,          # unlock the team-only styles (none ship in this build)
         "allow_music_download": False,  # music from a link (yt-dlp): off, see docs/LOCAL_MODE.md
         "enable_hyperframes": False,   # animated styles that need the HyperFrames renderer: off until its license is verified

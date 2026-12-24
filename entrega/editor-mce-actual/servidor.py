@@ -17,6 +17,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 import jobprocs
+import origenes
 import urlguard
 import studio_home as SH
 SH.ensure_dirs(); SH.export_env()
@@ -428,6 +429,33 @@ async def entrar(req):
         return JSONResponse({"ok": False, "error": "Ese token no es el de este Studio."}, 401)
     return JSONResponse({"ok": True, "nombre": "tu estudio", "formatos": formatos_de(v),
                          "musica_link": bool(SH.load_config().get("allow_music_download"))})
+
+
+async def version(req):
+    """public (no token): lets a page find out whether this is Studio MCE, which API it speaks and whose computer it is"""
+    cfg = SH.load_config()
+    device_id = str(cfg.get("device_id") or "") or None
+    return JSONResponse({"app": "studio-mce", "api": SH.API_VERSION, "version": SH.ENGINE_VERSION,
+                         "device_id": device_id, "paired": bool(device_id)})
+
+
+async def sesion(req):
+    """what a page needs to draw the screens for the person behind the token (replaces /api/entrar for Business)"""
+    k, v = exigir(req)
+    if not v:
+        return JSONResponse({"error": "llave"}, 401)
+    try:
+        libre = shutil.disk_usage(TRAB).free
+    except OSError:
+        libre = None
+    return JSONResponse({"ok": True, "api": SH.API_VERSION, "version": SH.ENGINE_VERSION,
+                         "formatos": formatos_de(v),
+                         "subtitulos": {"estilos": list(SUBS_CONFIG), "disponible": _subs is not None},
+                         "capacidades": {"clips": True, "ia": bool(SH.load_config().get("business_url")),
+                                         "musica_link": bool(SH.load_config().get("allow_music_download")),
+                                         "animados": SH.hyperframes_enabled()},
+                         "limites": {"reel_bytes": MAX_BYTES, "clips_bytes": _cl.MAX_BYTES, "clips_segundos": _cl.MAX_SEG},
+                         "espacio_libre_bytes": libre})
 
 
 async def subir(req):
@@ -1188,6 +1216,8 @@ class R:
 app = Starlette(routes=[
     Route("/", R(inicio)),
     Route("/api/entrar", R(entrar), methods=["POST"]),
+    Route("/api/version", R(version)),
+    Route("/api/sesion", R(sesion)),
     Route("/api/subir", R(subir), methods=["POST"]),
     Route("/api/trabajos", R(lista)),
     Route("/api/trabajos/{tid}", R(uno)),
@@ -1229,16 +1259,34 @@ app = Starlette(routes=[
 
 # ---------- guardia: solo esta compu, solo con token ----------
 HOSTS_OK = {f"127.0.0.1:{PUERTO}", f"localhost:{PUERTO}", "127.0.0.1", "localhost"}
+ORIGENES_PROPIOS = origenes.self_origins(PUERTO)
 CABECERAS_SEG = [(b"x-content-type-options", b"nosniff"), (b"referrer-policy", b"no-referrer"),
                  (b"x-frame-options", b"DENY"), (b"cache-control", b"no-store"),
                  (b"content-security-policy", b"default-src 'self'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; "
                   b"style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; frame-ancestors 'none'; "
                   b"base-uri 'none'; form-action 'self'")]
+RUTAS_PUBLICAS = {"/api/version"}      # sin token (pero igual pasan por Host y Origin)
+_ORIG_CACHE = {"clave": None, "valor": frozenset()}
+
+
+def origenes_negocio():
+    """the allowed Business origins; re-read only when config.json changes"""
+    try:
+        st = SH.CONFIG.stat(); clave = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        clave = None
+    if _ORIG_CACHE["clave"] != clave or _ORIG_CACHE["valor"] is None or clave is None:
+        _ORIG_CACHE["clave"], _ORIG_CACHE["valor"] = clave, origenes.allowed(SH.load_config())
+    return _ORIG_CACHE["valor"]
 
 
 class Guardia:
-    """ASGI puro (el upload es streaming). Dos cosas: (1) rechaza un Host que no sea de esta compu (defiende de DNS rebinding);
-    (2) todo /api pide Authorization: Bearer con el token de esta instalación. No hay CORS: ningún otro sitio puede llamar al editor."""
+    """ASGI puro (el upload es streaming). (1) rechaza un Host que no sea de esta compu (DNS rebinding);
+    (2) rechaza un Origin que no sea de esta compu ni de la lista de Business (403, antes de leer el cuerpo);
+    (3) CORS solo para esos origenes: origen exacto, nunca *, nunca cookies; responde el preflight (incluye
+    Access-Control-Request-Private-Network); (4) todo /api pide Authorization: Bearer. Un pedido que viene de un origen de
+    Business NO puede usar el token local (ese es solo del CLI/plugin y de la pagina propia del motor): necesita el token firmado
+    de Business (_autenticar_negocio)."""
     def __init__(self, app):
         self.app = app
 
@@ -1250,23 +1298,65 @@ class Guardia:
         h = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
         if h.get("host", "").lower() not in HOSTS_OK:
             return await self._corto(send, 421, b"host")
-        if scope["path"].startswith("/api/") or scope["path"] == "/api":
-            a = h.get("authorization", "")
-            tok = a[7:].strip() if a[:7].lower() == "bearer " else ""
-            if not SH.token_ok(tok, TOKEN):
-                return await self._corto(send, 401, b'{"error":"llave"}', b"application/json")
+        origen = h.get("origin")
+        negocio = None                       # el origen de Business que hizo el pedido (o None)
+        if origen is not None:
+            if origen in ORIGENES_PROPIOS:
+                pass                         # la pagina propia del motor (modo depuracion): sigue con el token local
+            elif origen in origenes_negocio():
+                negocio = origen
+            else:
+                return await self._corto(send, 403, b'{"error":"origen"}', b"application/json")
+        es_api = scope["path"].startswith("/api/") or scope["path"] == "/api"
+        extra = self._cors(negocio) if negocio else []
+        if es_api and negocio and scope["method"] == "OPTIONS":
+            return await self._preflight(send, h, negocio)
+        if es_api and scope["path"] not in RUTAS_PUBLICAS:
+            if negocio:
+                claims = self._autenticar_negocio(scope, h, negocio)
+                if not claims:
+                    return await self._corto(send, 401, b'{"error":"llave"}', b"application/json", extra)
+                scope.setdefault("state", {})["negocio"] = claims
+            else:
+                a = h.get("authorization", "")
+                tok = a[7:].strip() if a[:7].lower() == "bearer " else ""
+                if not SH.token_ok(tok, TOKEN):
+                    return await self._corto(send, 401, b'{"error":"llave"}', b"application/json")
+        if scope["path"] in RUTAS_PUBLICAS and scope["method"] not in ("GET", "HEAD"):
+            return await self._corto(send, 405, b'{"error":"metodo"}', b"application/json", extra)
 
         async def con_cabeceras(m):
             if m["type"] == "http.response.start":
                 ya = {k.lower() for k, _ in m.get("headers", [])}
-                m = {**m, "headers": list(m.get("headers", [])) + [x for x in CABECERAS_SEG if x[0] not in ya]}
+                m = {**m, "headers": list(m.get("headers", [])) + [x for x in CABECERAS_SEG + extra + ([(b"vary", b"Origin")] if es_api and not negocio else []) if x[0] not in ya]}
             await send(m)
         await self.app(scope, receive, con_cabeceras)
 
+    def _autenticar_negocio(self, scope, h, origen):
+        """token firmado de Business -> claims, o None. (S2 lo implementa; hasta entonces nada de Business entra a /api)"""
+        return None
+
     @staticmethod
-    async def _corto(send, status, body, tipo=b"text/plain"):
+    def _cors(origen):
+        return [(b"access-control-allow-origin", origen.encode("latin-1")), (b"vary", b"Origin"),
+                (b"access-control-expose-headers", b"Content-Disposition"),
+                (b"access-control-allow-private-network", b"true")]
+
+    async def _preflight(self, send, h, origen):
+        met = h.get("access-control-request-method", "").upper()
+        pedidos = [x.strip().lower() for x in h.get("access-control-request-headers", "").split(",") if x.strip()]
+        if met not in origenes.METHODS or any(x not in origenes.HEADERS for x in pedidos):
+            return await self._corto(send, 403, b'{"error":"preflight"}', b"application/json", self._cors(origen))
+        cab = self._cors(origen) + [(b"access-control-allow-methods", ", ".join(origenes.METHODS).encode()),
+                                    (b"access-control-allow-headers", b"Authorization, Content-Type, X-Upload-Offset"),
+                                    (b"access-control-max-age", b"600")]
+        await send({"type": "http.response.start", "status": 204, "headers": cab + CABECERAS_SEG})
+        await send({"type": "http.response.body", "body": b""})
+
+    @staticmethod
+    async def _corto(send, status, body, tipo=b"text/plain", extra=()):
         await send({"type": "http.response.start", "status": status,
-                    "headers": [(b"content-type", tipo), (b"content-length", str(len(body)).encode())] + CABECERAS_SEG})
+                    "headers": [(b"content-type", tipo), (b"content-length", str(len(body)).encode())] + list(extra) + CABECERAS_SEG})
         await send({"type": "http.response.body", "body": body})
 
 
