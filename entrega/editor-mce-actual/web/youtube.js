@@ -68,7 +68,7 @@ function armar(raiz,id){
     // miniaturas: foto del video + gancho, con el color de Mi marca
     let ac='#F2C14E';try{const m=await (await API('/api/marca')).json();if(/^#[0-9a-f]{6}$/i.test(m.color||''))ac=m.color}catch(e){}
     try{await document.fonts.load("900 120px 'Montserrat'")}catch(e){}
-    const im=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=`/api/trabajos/${id}/portada?k=${encodeURIComponent(LL)}`});
+    const im=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);mediaURL(`/api/trabajos/${id}/portada`).then(u=>{i.src=u},()=>ok(null))});
     cu.querySelectorAll('.mini').forEach(m=>{const v=+m.dataset.v,cv=m.querySelector('canvas'),g=m.querySelector('[data-g]');
       const dib=()=>miniatura(cv,v,im,g.textContent.trim(),ac);dib();
       g.oninput=dib;g.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();g.blur()}};

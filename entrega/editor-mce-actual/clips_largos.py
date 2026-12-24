@@ -242,9 +242,6 @@ async def subir(req):
     k, v = S.exigir(req)
     if not v:
         return JSONResponse({"error": "llave"}, 401)
-    ok, motivo = S.licencia_ok()
-    if not ok:
-        return JSONResponse({"error": motivo}, 402)
     q = req.query_params
     nombre = (q.get("nombre") or "video largo")[:80]
     ext = os.path.splitext(nombre)[1].lower()
@@ -295,9 +292,6 @@ async def elegir(req):
     t = S.propio(req)
     if not t or t.get("tipo") != "clips" or t.get("estado") != "elegir":
         return JSONResponse({"error": "Estos clips ya se están cortando o todavía no están listos."}, 400)
-    ok, motivo = S.licencia_ok()
-    if not ok:
-        return JSONResponse({"error": motivo}, 402)
     try:
         q = await req.json()
     except Exception:

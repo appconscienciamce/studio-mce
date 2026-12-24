@@ -302,7 +302,6 @@ html body .mceCodigos{position:absolute;left:0;top:0;pointer-events:none;z-index
 html body .vista{position:relative;z-index:1}
 html body textarea,html body .campo,html body .caja2,html body .placa input,html body .placa textarea{background-color:#0A0A0D}
 </style>
-<style>#lnkEsc{display:none!important}</style>
 </head>
 <body>
 
@@ -310,8 +309,8 @@ html body textarea,html body .campo,html body .caja2,html body .placa input,html
   <div class="caja">
     <div class="marca"><img class="wm" src="mce-wordmark.svg" alt="Consciencia MCE"><span class="by">STUDIO</span></div>
     <h1>Antes de editar, <em>la dirección.</em></h1>
-    <p>Pegá la llave de tu estudio. Se guarda en esta computadora.</p>
-    <input class="campo" id="llave" type="password" placeholder="est_..." autocomplete="off">
+    <p>Pegá el token de este Studio. Lo creó la instalación y está en el archivo <code>datos/local_token</code> de la carpeta de Studio MCE. Se recuerda solo mientras tengas esta pestaña abierta.</p>
+    <input class="campo" id="llave" type="password" placeholder="Token de Studio MCE" autocomplete="off">
     <div class="err" id="errEntrar"></div>
     <button class="btn oro" id="btnEntrar" style="width:100%;margin-top:8px">Entrar</button>
   </div>
@@ -323,14 +322,12 @@ html body textarea,html body .campo,html body .caja2,html body .placa input,html
     <button class="btn blanco nuevo" id="btnNuevo">＋ Nuevo video</button>
     <div class="bib"><h6 class="eyeb">Mis videos</h6><div id="lista"></div></div>
     <div class="pie">
-      <a href="#" id="lnkEsc" class="instalar">⬇ Instalar en mi compu</a>
       <span id="quien"></span><a href="#" id="salir">Salir</a></div>
   </aside>
 
   <main>
     <!-- NUEVO -->
     <section class="vista on" id="vNuevo">
-      <div class="banda" id="bandaLic"></div>
       <span class="eyeb">Reels</span>
       <h2>Elegí tu <em>formato.</em></h2>
       <p class="sub">Elegí cómo querés que se vea, subí tu video y listo. Lo demás lo resolvemos nosotros.</p>
@@ -447,47 +444,45 @@ const FORMATOS=[
  {cod:'puntos',g:'ia',min:7,tag:'ILUSTRACIÓN',nom:'Ilustración',txt:'Ilustraciones místicas de puntitos a pantalla completa, justo en la palabra.',ideal:'Historias y temas profundos'},
 ];
 const tiempo=f=>f.min<=1?'~1 min · rápido':`~${f.min} min`;
-let LL=localStorage.getItem('tec_llave')||'', st={formato:'basico',file:null,actual:null,timer:null};
+let LL=sessionStorage.getItem('studio_token')||'', st={formato:'basico',file:null,actual:null,timer:null};
 const H=()=>({Authorization:'Bearer '+LL});
 
+// Las etiquetas de imagen, video y audio no pueden mandar encabezados: el token nunca va en la URL.
+// Se pide el archivo con el encabezado y a la etiqueta se le da una URL local (blob:). Marcá la etiqueta con data-asrc="/api/...".
+const _blobs=new Map();
+function mediaURL(path){
+  if(!_blobs.has(path))_blobs.set(path,fetch(path,{headers:H()}).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(b=>URL.createObjectURL(b)).catch(e=>{_blobs.delete(path);throw e}));
+  return _blobs.get(path);
+}
+function hidratarMedia(){
+  document.querySelectorAll('[data-asrc]:not([data-ok]),[data-aposter]:not([data-okp])').forEach(el=>{
+    if(el.dataset.asrc&&!el.dataset.ok){el.dataset.ok=1;mediaURL(el.dataset.asrc).then(u=>{el.src=u}).catch(()=>{if(el.onerror)el.onerror()})}
+    if(el.dataset.aposter&&!el.dataset.okp){el.dataset.okp=1;mediaURL(el.dataset.aposter).then(u=>{el.poster=u}).catch(()=>{})}});
+}
+new MutationObserver(hidratarMedia).observe(document.documentElement,{childList:true,subtree:true});
+// videos grandes (el original): se bajan recién cuando la persona toca escuchar
+async function listoMedia(el){
+  if(el.src)return;
+  el.src=await mediaURL(el.dataset.alazy);
+  await new Promise(ok=>{el.onloadedmetadata=ok;el.onerror=ok});
+}
+// descargar con el encabezado: <a data-adl="/api/..." href="#">
+async function descargar(path){
+  const r=await fetch(path,{headers:H()}); if(!r.ok)return;
+  const m=/filename="([^"]+)"/.exec(r.headers.get('content-disposition')||''); const u=URL.createObjectURL(await r.blob());
+  const a=document.createElement('a'); a.href=u; a.download=m?m[1]:'video-editado.mp4'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),60000);
+}
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-adl]'); if(a){e.preventDefault();descargar(a.dataset.adl)}});
+
 async function entrar(k){
-  const r=await fetch('/api/entrar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({llave:k})});
-  const j=await r.json(); if(!j.ok) throw new Error(j.error||'No pude entrar');
-  LL=k; FMT_SERV=j.formatos||{}; localStorage.setItem('tec_llave',k); $('#quien').textContent='Hola, '+j.nombre;
-  if(!j.licencia){$('#bandaLic').style.display='block';$('#bandaLic').textContent='⚠ '+(j.licencia_motivo||'La licencia no está activa.')}
+  const r=await fetch('/api/entrar',{method:'POST',headers:{Authorization:'Bearer '+k}});
+  const j=await r.json().catch(()=>({})); if(!j.ok) throw new Error(j.error||'No pude entrar');
+  LL=k; FMT_SERV=j.formatos||{}; sessionStorage.setItem('studio_token',k); $('#quien').textContent='Tu estudio';
   $('#entrar').style.display='none'; $('#app').style.display='grid'; cargar();
 }
 $('#btnEntrar').onclick=()=>entrar($('#llave').value.trim()).catch(e=>$('#errEntrar').textContent=e.message);
 $('#llave').onkeydown=e=>{if(e.key==='Enter')$('#btnEntrar').click()};
-$('#salir').onclick=e=>{e.preventDefault();localStorage.removeItem('tec_llave');location.reload()};
-// instalar como app: Chrome/Edge (Windows y Mac) usan el instalador del navegador; Safari en Mac, "Agregar al Dock"
-if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
-let pedidoInstalar=null;
-const esMac=/Mac/i.test(navigator.platform||navigator.userAgent), esWin=/Win/i.test(navigator.platform||navigator.userAgent);
-const esSafari=/Safari/i.test(navigator.userAgent)&&!/Chrome|Chromium|Edg/i.test(navigator.userAgent);
-const yaInstalada=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-if(yaInstalada())$('#lnkEsc').style.display='none';
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedidoInstalar=e});
-addEventListener('appinstalled',()=>{$('#lnkEsc').style.display='none'});
-function ayudaInstalar(html){
-  let m=$('#modalInst');
-  if(!m){m=document.createElement('div');m.id='modalInst';m.className='modal';document.body.appendChild(m);m.onclick=e=>{if(e.target===m)m.classList.remove('on')}}
-  m.innerHTML=`<div class="caja" style="display:block;max-width:460px;padding:28px"><button class="x" onclick="this.closest('.modal').classList.remove('on')">✕</button>
-   <span class="eyeb">Instalar en mi compu</span>${html}</div>`;
-  m.classList.add('on');
-}
-$('#lnkEsc').onclick=async e=>{
-  e.preventDefault();
-  if(pedidoInstalar){pedidoInstalar.prompt();const r=await pedidoInstalar.userChoice;pedidoInstalar=null;if(r.outcome==='accepted')$('#lnkEsc').style.display='none';return}
-  const pasos=(t,l)=>`<h2 style="font-size:24px;margin:8px 0 14px">${t}</h2><ol style="padding-left:20px;display:flex;flex-direction:column;gap:8px;color:var(--hueso2)">${l.map(x=>`<li>${x}</li>`).join('')}</ol>`;
-  if(esMac&&esSafari)return ayudaInstalar(pasos('En tu Mac, con Safari',['Arriba, en el menú, tocá <b>Archivo</b>.','Elegí <b>Agregar al Dock…</b> y después <b>Agregar</b>.','Listo: Studio MCE queda en el Dock y en Aplicaciones, con su ícono.'])+
-    '<p style="color:var(--tenue);font-size:12.5px;margin-top:14px">Si no ves esa opción, actualizá tu Mac (necesita macOS Sonoma o más nuevo) o abrí la app con Google Chrome.</p>');
-  if(esMac)return ayudaInstalar(pasos('En tu Mac, con Chrome',['Arriba a la derecha tocá los <b>tres puntitos ⋮</b>.','Entrá en <b>Transmitir, guardar y compartir</b>.','Tocá <b>Instalar página como app…</b> y después <b>Instalar</b>.','Listo: queda en el Dock, en Launchpad y en Aplicaciones.']));
-  if(esWin)return ayudaInstalar(pasos('En tu compu con Windows',['Tocá el botón de abajo: baja un archivo chico.','Abrilo con doble clic (si Windows pregunta, tocá <b>Más información → Ejecutar de todas formas</b>).','Listo: aparece Studio MCE en el Escritorio y en el menú Inicio.'])+
-    '<a class="btn oro" href="/descargar/windows" style="display:block;text-align:center;text-decoration:none;margin-top:18px">⬇ Bajar el instalador</a>');
-  ayudaInstalar(pasos('Instalala desde el navegador',['Abrí esta página con Google Chrome o Microsoft Edge.','En la barra de dirección, tocá el ícono de <b>Instalar</b> (una pantallita con una flecha).']));
-};
-
+$('#salir').onclick=e=>{e.preventDefault();sessionStorage.removeItem('studio_token');location.reload()};
 // formatos
 function tarjeta(f,sel){
   return `<div role="button" tabindex="0" class="fmt ${sel===f.cod?'on':''}" data-c="${f.cod}">
@@ -592,7 +587,7 @@ $('#btnNuevo').onclick=()=>{st.actual=null;clearTimeout(st.timer);mostrar('vNuev
 // lista
 let LISTA=[];
 async function cargar(){
-  const r=await fetch('/api/trabajos',{headers:H()}); if(r.status===401){localStorage.removeItem('tec_llave');location.reload();return}
+  const r=await fetch('/api/trabajos',{headers:H()}); if(r.status===401){sessionStorage.removeItem('studio_token');location.reload();return}
   LISTA=await r.json(); pintarLista();
   const a=st.actual&&LISTA.find(x=>x.id===st.actual);
   if(a&&a.estado!==st.mostrado&&['trabajando','en cola','error'].includes(st.mostrado))abrir(st.actual);
@@ -614,12 +609,12 @@ async function abrir(id){
   $('#tTit').innerHTML=esc(t.nombre.replace(/\.[^.]+$/,''));
   if(t.estado==='listo'){
     $('#tEyeb').textContent='Listo · '+t.formato_nombre; $('#tSub').textContent='Miralo y descargalo. Si querés probar otro estilo, elegilo abajo: no hace falta subirlo de nuevo.';
-    const src=`/api/trabajos/${id}/video?k=${encodeURIComponent(LL)}`;
-    $('#tCuerpo').innerHTML=`${t.aviso?`<div class="aviso" style="margin-bottom:16px">⚠ ${esc(t.aviso)}</div>`:''}<div class="res"><video src="${src}" controls playsinline></video>
+    const src=`/api/trabajos/${id}/video`;
+    $('#tCuerpo').innerHTML=`${t.aviso?`<div class="aviso" style="margin-bottom:16px">⚠ ${esc(t.aviso)}</div>`:''}<div class="res"><video data-asrc="${src}" controls playsinline></video>
      <div class="datos"><div><small>Formato</small>${t.formato_nombre}</div><div><small>Duración</small>${t.duracion?t.duracion+' s':'—'}</div>
      ${t.seg_maquina?`<div><small>Tiempo de edición</small>${t.seg_maquina>=60?Math.floor(t.seg_maquina/60)+' min '+(t.seg_maquina%60)+' s':t.seg_maquina+' s'}${t.audio_ia&&t.seg_audio!=null?` <small style="display:inline;color:var(--tenue)">(audio IA: ${t.seg_audio} s)</small>`:''}</div>`:''}
      ${t.titulo?`<div><small>Texto</small>${esc(t.titulo)}</div>`:''}
-     <a class="btn oro" href="${src}&bajar=1" style="text-align:center;text-decoration:none">⬇ Descargar video</a>
+     <a class="btn oro" href="#" data-adl="${src}?bajar=1" style="text-align:center;text-decoration:none">⬇ Descargar video</a>
      <button class="btn" id="btnBorrar">Borrar de la lista</button></div></div>
      <div class="otro"><h4 class="paso" style="margin-top:0">Probar otro estilo con este mismo video</h4>
       <div class="formatos" id="otroFmt">${visibles().filter(f=>f.cod!==t.formato).map(f=>tarjeta(f,st.otro)).join('')}</div>
@@ -644,14 +639,14 @@ async function abrir(id){
     $('#tEyeb').textContent='Revisá el corte · '+t.formato_nombre;
     $('#tSub').textContent='Estas son las frases de tu video. Las tildadas quedan; destildá las que sobren (retomas, repeticiones, lo que no querés). Tocá ▶ para escucharla.';
     const fr=await (await fetch(`/api/trabajos/${id}/frases`,{headers:H()})).json();
-    const src=`/api/trabajos/${id}/crudo?k=${encodeURIComponent(LL)}`;
-    $('#tCuerpo').innerHTML=`<video id="oir" src="${src}" preload="metadata" style="display:none"></video><div class="frases">`+fr.map(x=>`<label class="fr ${x.estado==='QUEDA'?'':'fuera'}"><input type="checkbox" data-i="${x.i}" ${x.estado==='QUEDA'?'checked':''}><span class="t">${x.a.toFixed(1)}s</span><span class="tx">${esc(x.txt)}${x.motivo?`<span class="mo">${esc(x.motivo)}</span>`:''}</span><button type="button" data-a="${x.a}" data-b="${x.b}">▶</button></label>`).join('')+`</div>
+    const src=`/api/trabajos/${id}/crudo`;
+    $('#tCuerpo').innerHTML=`<video id="oir" data-alazy="${src}" preload="metadata" style="display:none"></video><div class="frases">`+fr.map(x=>`<label class="fr ${x.estado==='QUEDA'?'':'fuera'}"><input type="checkbox" data-i="${x.i}" ${x.estado==='QUEDA'?'checked':''}><span class="t">${x.a.toFixed(1)}s</span><span class="tx">${esc(x.txt)}${x.motivo?`<span class="mo">${esc(x.motivo)}</span>`:''}</span><button type="button" data-a="${x.a}" data-b="${x.b}">▶</button></label>`).join('')+`</div>
      <div class="acc"><button class="btn oro" id="btnAprobar">Aprobar y seguir</button><small id="cuenta"></small><button class="btn chico" id="btnCancelar" style="margin-left:auto">Cancelar este video</button></div>`;
     $('#btnCancelar').onclick=()=>cancelar(id);
     const cuenta=()=>{const c=[...document.querySelectorAll('.fr input')];$('#cuenta').textContent=`Quedan ${c.filter(x=>x.checked).length} de ${c.length} frases.`};cuenta();
     document.querySelectorAll('.fr input').forEach(c=>c.onchange=()=>{c.closest('.fr').classList.toggle('fuera',!c.checked);cuenta()});
     const oir=$('#oir');let fin=0;oir.ontimeupdate=()=>{if(oir.currentTime>=fin)oir.pause()};
-    document.querySelectorAll('.fr button').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();fin=+b.dataset.b+0.15;oir.currentTime=Math.max(0,+b.dataset.a-0.1);oir.play()});
+    document.querySelectorAll('.fr button').forEach(b=>b.onclick=async e=>{e.preventDefault();e.stopPropagation();fin=+b.dataset.b+0.15;await listoMedia(oir);oir.currentTime=Math.max(0,+b.dataset.a-0.1);oir.play()});
     $('#btnAprobar').onclick=async()=>{$('#btnAprobar').disabled=true;const quedan=[...document.querySelectorAll('.fr input')].filter(x=>x.checked).map(x=>+x.dataset.i);
       await fetch(`/api/trabajos/${id}/aprobar`,{method:'POST',headers:{...H(),'Content-Type':'application/json'},body:JSON.stringify({quedan})});oir.pause();cargar();abrir(id)};
     return;
@@ -680,7 +675,7 @@ async function cancelar(id){
 }
 setInterval(()=>{if(LL&&$('#app').style.display==='grid')cargar()},15000);
 
-if(LL) entrar(LL).catch(()=>{localStorage.removeItem('tec_llave')});
+if(LL) entrar(LL).catch(()=>{sessionStorage.removeItem('studio_token')});
 // (Alex 2026-12-11) transcripcion: CapCut solo en la version instalada con CapCut (ajustes.js llama a habilitarCapcut)
 window.ccOK=false;
 function elegirTrans(v){

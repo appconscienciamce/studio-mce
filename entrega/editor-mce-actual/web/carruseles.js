@@ -457,15 +457,15 @@ const sinAst=o=>({...o,titulo:limpio(o.titulo),texto:limpio(o.texto)});
 let FOTOS=[];const IMGS={};
 async function cargarFotos(){try{const r=await API('/api/recursos');if(!r.ok)return;const j=await r.json();
   FOTOS=(j.items||[]).filter(x=>x.tipo!=='video'&&x.estado!=='error'&&x.estado!=='procesando').map(x=>x.id)}catch(e){}}
-const urlFoto=(id,mini)=>window.URL_FOTO?window.URL_FOTO(id,mini):`/api/recursos/${id}/archivo?${mini?'mini=1&':''}k=${encodeURIComponent(typeof LL!=='undefined'?LL:'')}`;
+const urlFoto=(id,mini)=>`/api/recursos/${id}/archivo${mini?'?mini=1':''}`;
 const fotoDe=i=>{const s=actual&&actual.slides[i];if(s&&s.foto==='-')return null;return (s&&s.foto)||(FOTOS.length?FOTOS[i%FOTOS.length]:null)};
-function cargarImg(id){if(!IMGS[id])IMGS[id]=new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=urlFoto(id)});return IMGS[id]}
+function cargarImg(id){if(!IMGS[id])IMGS[id]=new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);mediaURL(urlFoto(id)).then(u=>{im.src=u},()=>ok(null))});return IMGS[id]}
 const LISTAS={};
 async function prepararFotos(){if(!actual)return;for(let i=0;i<actual.slides.length;i++){const id=fotoDe(i);if(id&&!LISTAS[id])LISTAS[id]=await cargarImg(id)}}
 function elegirFoto(i){
   const d=document.createElement('div');d.className='lupa';d.style.cursor='default';const act=fotoDe(i);
   d.innerHTML=`<div class="cajax" style="max-width:760px;width:100%;max-height:82vh;overflow:auto"><div class="cabx"><b>Foto de fondo</b><small>Elegí una de tus fotos para esta ${TIPOS[tipo].una}.</small></div>
-   <div class="fotx">${FOTOS.map(id=>`<button data-id="${id}" class="${id===act?'on':''}"><img src="${urlFoto(id,1)}" loading="lazy" alt=""></button>`).join('')}<button data-id="-" style="aspect-ratio:4/5;color:var(--tenue);font-size:12px">Sin foto</button></div>
+   <div class="fotx">${FOTOS.map(id=>`<button data-id="${id}" class="${id===act?'on':''}"><img data-asrc="${urlFoto(id,1)}" loading="lazy" alt=""></button>`).join('')}<button data-id="-" style="aspect-ratio:4/5;color:var(--tenue);font-size:12px">Sin foto</button></div>
    ${FOTOS.length?'':'<p style="color:var(--tenue);font-size:13px;margin-top:10px">Todavía no subiste fotos. Subilas en «Recursos».</p>'}</div>`;
   d.onclick=e=>{if(e.target===d)d.remove()};document.body.appendChild(d);
   d.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{actual.slides[i].foto=b.dataset.id;d.remove();await fuentes();dibujar(i);guardarLuego()})}

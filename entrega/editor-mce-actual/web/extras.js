@@ -113,8 +113,8 @@ const ICO={
  marca:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>',
 };
 const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-const portada=id=>`/api/trabajos/${id}/portada?k=${encodeURIComponent(LL)}`;
-const videoUrl=id=>`/api/trabajos/${id}/video?k=${encodeURIComponent(LL)}`;
+const portada=id=>`/api/trabajos/${id}/portada`;
+const videoUrl=id=>`/api/trabajos/${id}/video`;
 // el video original de una cadena de versiones
 const raizDe=t=>{let r=t,n=0;while(r.origen&&n++<20){const o=LISTA.find(x=>x.id===r.origen);if(!o)return {id:r.origen,nombre:r.nombre,creado:r.creado,fantasma:true};r=o}return r};
 
@@ -163,7 +163,7 @@ function pintarBib(){
      (gs.length?gs.map(g=>{const listos=g.v.filter(t=>t.estado==='listo').length;
       return `<div class="grupox"><header><b>${esc(g.raiz.nombre.replace(/\.[^.]+$/,''))}</b><small>${listos} ${listos===1?'versión':'versiones'}${g.v[0].duracion?' · '+g.v[0].duracion+' s':''} · ${fecha(g.raiz.creado)}</small></header>
       <div class="grillav">${g.v.map(t=>t.estado!=='listo'?`<div class="vcard va" data-id="${t.id}"><span class="ps va" style="display:inline-flex"><i></i></span>${esc(nomF(t))}<small style="color:var(--tenue)">${t.estado==='en cola'?'en espera':'editando…'}</small></div>`
-        :`<div class="vcard" data-g="${g.raiz.id}" data-id="${t.id}"><img src="${portada(t.id)}" alt="" loading="lazy">${(t.version||1)>1?`<span class="v2">v${t.version}</span>`:''}<div class="pie2"><span>${esc(nomF(t))}</span><small>${fecha(t.creado)} · ${hora(t.creado)}</small></div></div>`).join('')}</div></div>`}).join('')
+        :`<div class="vcard" data-g="${g.raiz.id}" data-id="${t.id}"><img data-asrc="${portada(t.id)}" alt="" loading="lazy">${(t.version||1)>1?`<span class="v2">v${t.version}</span>`:''}<div class="pie2"><span>${esc(nomF(t))}</span><small>${fecha(t.creado)} · ${hora(t.creado)}</small></div></div>`).join('')}</div></div>`}).join('')
       :`<div class="vacio">${gs0.length?'No hay videos con ese filtro.':'Todavía no terminaste ningún video. Subí el primero desde «Nuevo video».'}</div>`);
     c.querySelectorAll('.chipx').forEach(b=>b.onclick=()=>{bibFiltro=b.dataset.f;pintarBib()});
     c.querySelectorAll('.vcard').forEach(v=>v.onclick=()=>v.dataset.g?verVersion(v.dataset.g,v.dataset.id):(marcar(null),abrir(v.dataset.id)));
@@ -182,11 +182,11 @@ function verVersion(g,id){
   if(!m){m=document.createElement('div');m.id='modalEj';m.className='modal';document.body.appendChild(m);m.onclick=e=>{if(e.target===m)cerrarEj()}}
   const vs=G.v.filter(x=>x.estado==='listo');
   m.innerHTML=`<div class="caja grande"><button class="x" onclick="cerrarEj()">✕</button>
-   <video src="${videoUrl(id)}" poster="${portada(id)}" autoplay playsinline controls></video>
+   <video data-asrc="${videoUrl(id)}" data-aposter="${portada(id)}" autoplay playsinline controls></video>
    <div class="info" style="flex:1;min-width:0"><span class="cod">${fecha(t.creado)}${t.duracion?' · '+t.duracion+' s':''}${(t.version||1)>1?' · versión '+t.version:''}</span><b>${esc(G.raiz.nombre.replace(/\.[^.]+$/,''))}</b>
     <div class="versiones">${vs.map(v=>`<button class="chipx ${v.id===id?'on':''}" data-id="${v.id}">${esc(nomF(v))}${(v.version||1)>1?' v'+v.version:''}</button>`).join('')}</div>
     ${t.indicaciones?`<p style="font-size:12.5px;color:var(--tenue)">Pedido: ${esc(t.indicaciones)}</p>`:''}
-    <a class="btn oro" href="${videoUrl(id)}&bajar=1" style="text-align:center;text-decoration:none">⬇ Descargar ${esc(nomF(t))}</a>
+    <a class="btn oro" href="#" data-adl="${videoUrl(id)}?bajar=1" style="text-align:center;text-decoration:none">⬇ Descargar ${esc(nomF(t))}</a>
     <button class="btn" data-abrir="${id}">Abrir este video</button>
     ${cambiosHTML()}${publicarHTML()}</div></div>`;
   m.querySelectorAll('.versiones .chipx').forEach(b=>b.onclick=()=>verVersion(g,b.dataset.id));

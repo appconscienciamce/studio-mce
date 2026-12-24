@@ -1,13 +1,11 @@
 """STUDIO MCE (Consciencia MCE; base: Tu Editor Consciente de la base) - servidor de la app de edición. Código propio, 2026-11-23.
 
-La persona entra con SU llave est_, sube su video crudo, elige el formato, y el servidor hace TODO:
+Corre SOLO en la computadora de la persona: escucha en 127.0.0.1 y todo /api pide el token propio de esta
+instalación (Authorization: Bearer). La persona sube su video crudo, elige el formato, y el servidor hace TODO:
 escucha (saca retomas y silencios) -> LA PERSONA REVISA EL CORTE (tilda/destilda frases) -> corte en bruto -> formato.
 Un trabajo a la vez. Al terminar, mira y descarga el mp4.
 
-Dos modos:
-- la base: llaves del archivo de llaves, motor en creativos/edicion (código fuente).
-- CLIENTE: config.json con "modo":"cliente"; llaves locales, motor compilado y LICENCIA (sin licencia activa no edita).
-Todas las rutas salen de studio_home.py (carpeta STUDIO_HOME).
+Todas las rutas salen de studio_home.py (carpeta STUDIO_HOME). La IA sale por MCE Business (ai_provider.py).
 """
 import asyncio, datetime, hashlib, json, os, pathlib, queue, re, secrets, shutil, subprocess, sys, threading, time
 
@@ -22,18 +20,15 @@ import studio_home as SH
 SH.ensure_dirs(); SH.export_env()
 BASE = SH.HOME                       # datos del usuario: datos/, trabajos/ (el código vive en SH.EDITOR)
 CONF = json.loads(SH.CONFIG.read_text(encoding="utf-8")) if SH.CONFIG.exists() else {}
-CLIENTE = CONF.get("modo") == "cliente"
+TOKEN = SH.local_token()          # token propio de esta instalación (se crea en la primera corrida)
+CFG = SH.load_config()
 TRAB = BASE / "trabajos"; TRAB.mkdir(parents=True, exist_ok=True)
-WEB = SH.EDITOR / "web"
-LLAVES = BASE / "datos" / "llaves.json"
+WEB = SH.EDITOR / "web" if (SH.EDITOR / "web").is_dir() else pathlib.Path(__file__).resolve().parent / "web"
 PY = SH.venv_python()
 MOTOR = str(SH.MOTOR)
-HOST = CONF.get("host") or os.environ.get("EDITOR_HOST", "editor.TU-DOMINIO.com")
+BIND = "127.0.0.1"                # nunca 0.0.0.0: el editor es solo de esta compu
+PUERTO = int(os.environ.get("STUDIO_PORT") or CFG.get("port") or 8800)
 MAX_BYTES = 4 * 1024 ** 3
-LIC = None
-if CLIENTE:
-    from licencia import Licencia
-    LIC = Licencia(BASE, CONF["codigo"])
 
 try:
     import formatos_ia
@@ -69,40 +64,17 @@ SCRIPTS = {"recepcion": "recepcion.py", "corte_bruto": "corte_bruto.py",
 
 
 def script(nombre):
-    """en el cliente el motor va compilado: se corre por el lanzador; en la base, el .py directo"""
-    return [PY, f"{MOTOR}/correr.py", nombre] if CLIENTE else [PY, f"{MOTOR}/{SCRIPTS[nombre]}"]
+    """el comando para correr un script del motor con el Python del entorno de Studio MCE"""
+    return [PY, f"{MOTOR}/{SCRIPTS[nombre]}"]
 
 
-def licencia_ok():
-    if LOCAL:                                  # en la compu: constancia de activación de ESTA compu (sin red)
-        import licencia_compu
-        ok, d = licencia_compu.leer(RAIZ_LOCAL)
-        return (True, "") if ok else (False, d)
-    return (True, "") if not CLIENTE else LIC.ok()
-
-
-# ---------- llaves ----------
-def alumno_de(llave):
-    if not llave or not re.fullmatch(r"est_[A-Za-z0-9_-]{20,64}", llave):
-        return None
-    try:
-        d = json.loads(LLAVES.read_text(encoding="utf-8"))
-    except Exception:
-        return None
-    v = d.get(llave)
-    if not v or not v.get("activa", True):
-        return None
-    vence = v.get("vence")
-    if vence and vence != "nunca" and vence < datetime.date.today().isoformat():
-        return None
-    return v
-
-
+# ---------- acceso: un solo token por instalación ----------
 ESTILOS_EQUIPO = ()     # (2026-12-22) estilos de clientas: solo el equipo los ve y los usa
+YO = {"alumno": "local"}
 
 
 def es_equipo(v):
-    return str((v or {}).get("alumno", "")).startswith(("Alex", "Romina"))
+    return bool(CFG.get("team_styles"))
 
 
 def formatos_de(v):
@@ -110,18 +82,19 @@ def formatos_de(v):
 
 
 def huella(llave):
-    return hashlib.sha256(llave.encode()).hexdigest()[:16]
+    """el dueño de los datos: una sola persona por instalación, así cambiar el token no pierde nada"""
+    return "local"
 
 
 def llave_de(req):
+    """el token, SOLO del encabezado Authorization: Bearer (nunca de la URL)"""
     a = req.headers.get("authorization", "")
-    return a[7:].strip() if a.lower().startswith("bearer ") else req.query_params.get("k", "")
+    return a[7:].strip() if a.lower().startswith("bearer ") else ""
 
 
 def exigir(req):
     k = llave_de(req)
-    v = alumno_de(k)
-    return (k, v) if v else (None, None)
+    return (k, YO) if SH.token_ok(k, TOKEN) else (None, None)
 
 
 # ---------- trabajos ----------
@@ -276,7 +249,7 @@ def transcribir_con_capcut(t, d, log, escribir):
     desacuerdos. Solo en la compu de la persona y con CapCut instalado; si algo falla sigue con WhisperX (el video sale igual).
     Devuelve los argumentos extra para recepcion.py."""
     modo = t.get("transcripcion", "whisperx")
-    if modo not in ("rapida", "calidad") or not LOCAL or (d / "recepcion" / "palabras.json").exists():
+    if modo not in ("rapida", "calidad") or not CAPCUT or (d / "recepcion" / "palabras.json").exists():
         return []
     import transcripcion
     if not transcripcion.capcut_disponible():
@@ -338,9 +311,6 @@ def procesar(tid):
     try:
         if cancelado(d):
             raise Cancelado()
-        ok, motivo = licencia_ok()
-        if not ok:
-            raise PermissionError(motivo)
         # "Mi video ya viene editado" (sin_corte): la recepción corre con --respetar (Romina 2026-12-11): no corta nada,
         # el bruto es el crudo entero, pero se escucha igual para los subtítulos y los estilos. Sin pantalla de revisar.
         respetar = ["--respetar"] if t.get("sin_corte") else []
@@ -443,25 +413,17 @@ async def inicio(req):
 
 
 async def entrar(req):
-    try:
-        k = (await req.json()).get("llave", "").strip()
-    except Exception:
-        k = ""
-    v = alumno_de(k)
+    """el navegador comprueba el token (ya viene en el encabezado) y trae lo que necesita para pintar la app"""
+    k, v = exigir(req)
     if not v:
-        return JSONResponse({"ok": False, "error": "Esa llave no funciona o está vencida."}, 401)
-    ok, motivo = licencia_ok()
-    return JSONResponse({"ok": True, "nombre": v["alumno"], "plan": v.get("plan"), "formatos": formatos_de(v),
-                         "licencia": ok, "licencia_motivo": motivo})
+        return JSONResponse({"ok": False, "error": "Ese token no es el de este Studio."}, 401)
+    return JSONResponse({"ok": True, "nombre": "tu estudio", "formatos": formatos_de(v)})
 
 
 async def subir(req):
     k, v = exigir(req)
     if not v:
         return JSONResponse({"error": "llave"}, 401)
-    ok, motivo = licencia_ok()
-    if not ok:
-        return JSONResponse({"error": motivo}, 402)
     q = req.query_params
     formato = q.get("formato", "basica")
     if formato not in formatos_de(v):
@@ -596,9 +558,6 @@ async def otro_estilo(req):
     t = propio(req)
     if not t or not (TRAB / t["id"] / "recepcion" / "bruto.mp4").exists():
         return JSONResponse({"error": "Este video todavia no tiene el corte hecho."}, 400)
-    ok, motivo = licencia_ok()
-    if not ok:
-        return JSONResponse({"error": motivo}, 402)
     try:
         q = await req.json()
     except Exception:
@@ -615,9 +574,6 @@ async def cambios(req):
     t = propio(req)
     if not t or t.get("estado") != "listo" or not (TRAB / t["id"] / "recepcion" / "bruto.mp4").exists():
         return JSONResponse({"error": "Este video todavía no está listo."}, 400)
-    ok, motivo = licencia_ok()
-    if not ok:
-        return JSONResponse({"error": motivo}, 402)
     try:
         pedido = ((await req.json()).get("pedido") or "").strip()[:1200]
     except Exception:
@@ -700,58 +656,23 @@ async def portada(req):
     return FileResponse(jpg, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
 
 
-# ---------- ajustes (solo en la compu de la persona: su propia llave de ApiMart) ----------
-LOCAL = os.environ.get("EDITOR_HOST", "").startswith("127.0.0.1") or CONF.get("modo") == "local"
-RAIZ_LOCAL = pathlib.Path(os.environ.get("EDITOR_RAIZ") or os.getcwd())
-APIMART_TXT = RAIZ_LOCAL / "datos" / "apimart.txt"
-
-
-def apimart_actual():
-    try:
-        return APIMART_TXT.read_text(encoding="utf-8").strip()
-    except Exception:
-        return os.environ.get("APIMART_KEY", "").strip()
-
-
-async def ajustes(req):
-    k, v = exigir(req)
-    if not LOCAL:
-        return JSONResponse({"local": False})
-    if not v:
-        return JSONResponse({"error": "llave", "local": True}, 401)
-    if req.method == "POST":
-        try:
-            q = await req.json()
-        except Exception:
-            return JSONResponse({"error": "datos"}, 400)
-        if "codigo" in q:                      # activar esta compu con el código de licencia
-            import licencia_compu
-            ok, msg = await asyncio.to_thread(licencia_compu.activar, RAIZ_LOCAL, str(q.get("codigo") or ""))
-            if not ok:
-                return JSONResponse({"ok": False, "error": msg}, 400)
-            return JSONResponse({**estado_ajustes(), "mensaje": msg})
-        nueva = str(q.get("apimart") or "").strip()
-        if nueva and (len(nueva) < 20 or re.search(r"\s", nueva)):
-            return JSONResponse({"ok": False, "error": "Esa llave no parece completa. Copiala entera desde ApiMart."}, 400)
-        APIMART_TXT.parent.mkdir(parents=True, exist_ok=True)
-        APIMART_TXT.write_text(nueva, encoding="utf-8")
-        os.environ["APIMART_KEY"] = nueva            # sin reiniciar: los estilos con IA la usan desde el próximo video
-        if "apimart" in sys.modules:
-            sys.modules["apimart"].KEY = nueva
-    return JSONResponse(estado_ajustes())
+# ---------- ajustes ----------
+CAPCUT = False   # CapCut es automatización de escritorio de Windows: no entra en la instalación local (docs/LOCAL_MODE.md)
 
 
 def estado_ajustes():
-    import licencia_compu
-    c = apimart_actual()
-    ok, d = licencia_compu.leer(RAIZ_LOCAL)
-    try:
-        import transcripcion
-        capcut = transcripcion.capcut_disponible()
-    except Exception:
-        capcut = False
-    return {"ok": True, "local": True, "capcut": capcut, "apimart": bool(c), "apimart_fin": c[-4:] if c else "",
-            "licencia": ok, "licencia_cliente": d.get("cliente") if ok else "", "licencia_motivo": "" if ok else d}
+    cfg = SH.load_config()          # se relee: el paso de emparejado escribe el archivo con el servidor andando
+    return {"ok": True, "local": True, "capcut": CAPCUT, "emparejado": bool(cfg["business_url"] and cfg["device_token"]),
+            "business_url": cfg["business_url"], "equipo": bool(cfg["team_styles"]),
+            "musica_link": bool(cfg["allow_music_download"]), "home": str(SH.HOME)}
+
+
+async def ajustes(req):
+    """solo lectura: el emparejado con Business lo escribe el plugin, no esta pantalla"""
+    k, v = exigir(req)
+    if not v:
+        return JSONResponse({"error": "llave", "local": True}, 401)
+    return JSONResponse(estado_ajustes())
 
 
 async def marca(req):
@@ -1233,28 +1154,6 @@ async def borrar(req):
     return JSONResponse({"ok": True})
 
 
-async def instalador(req):
-    """el .cmd que deja el ícono en el escritorio de Windows"""
-    url = f"https://{HOST}/"; ico = f"https://{HOST}/icono.ico"
-    ps = (
-        "$ErrorActionPreference='Stop';"
-        "$d=Join-Path $env:LOCALAPPDATA 'StudioMCE';New-Item -ItemType Directory -Force $d|Out-Null;"
-        f"Invoke-WebRequest -UseBasicParsing '{ico}' -OutFile (Join-Path $d 'icono.ico');"
-        "$nav=@(\"$env:ProgramFiles\\Google\\Chrome\\Application\\chrome.exe\",\"${env:ProgramFiles(x86)}\\Google\\Chrome\\Application\\chrome.exe\",\"$env:LOCALAPPDATA\\Google\\Chrome\\Application\\chrome.exe\",\"${env:ProgramFiles(x86)}\\Microsoft\\Edge\\Application\\msedge.exe\",\"$env:ProgramFiles\\Microsoft\\Edge\\Application\\msedge.exe\")|?{Test-Path $_}|select -First 1;"
-        "if(-not $nav){Write-Host 'No encontre Chrome ni Edge';exit 1};"
-        "$esc=[Environment]::GetFolderPath('Desktop');$w=New-Object -ComObject WScript.Shell;"
-        "foreach($lugar in @($esc,(Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs'))){"
-        "$s=$w.CreateShortcut((Join-Path $lugar 'Studio MCE.lnk'));$s.TargetPath=$nav;"
-        f"$s.Arguments='--app={url} --user-data-dir=\"'+(Join-Path $d 'perfil')+'\" --window-size=1280,820';"
-        "$s.IconLocation=(Join-Path $d 'icono.ico');$s.Description='Studio MCE by Consciencia MCE';$s.Save()};"
-        "Write-Host 'Listo: Studio MCE quedo en tu escritorio.'"
-    )
-    cmd = ("@echo off\r\necho Instalando Studio MCE...\r\n"
-           f"powershell -NoProfile -ExecutionPolicy Bypass -Command \"{ps}\"\r\necho.\r\npause\r\n")
-    return Response(cmd, media_type="application/octet-stream",
-                    headers={"Content-Disposition": 'attachment; filename="instalar-studio-mce.cmd"'})
-
-
 # (2026-12-20) módulos nuevos: reciben este módulo para usar exigir/huella/propio sin importarlo dos veces
 import formatos_propios as _fp, youtube_pack as _yt
 _fp.S = _yt.S = sys.modules[__name__]
@@ -1309,17 +1208,58 @@ app = Starlette(routes=[
     Route("/api/recursos/{rid}/archivo", R(recurso_archivo)),
     Route("/api/trabajos/{tid}/video", R(video)),
     Route("/api/trabajos/{tid}/crudo", R(crudo)),
-    Route("/descargar/windows", R(instalador)),
     Mount("/", StaticFiles(directory=WEB), name="web"),
 ])
 
 
+# ---------- guardia: solo esta compu, solo con token ----------
+HOSTS_OK = {f"127.0.0.1:{PUERTO}", f"localhost:{PUERTO}", "127.0.0.1", "localhost"}
+CABECERAS_SEG = [(b"x-content-type-options", b"nosniff"), (b"referrer-policy", b"no-referrer"),
+                 (b"x-frame-options", b"DENY"), (b"cache-control", b"no-store")]
+
+
+class Guardia:
+    """ASGI puro (el upload es streaming). Dos cosas: (1) rechaza un Host que no sea de esta compu (defiende de DNS rebinding);
+    (2) todo /api pide Authorization: Bearer con el token de esta instalación. No hay CORS: ningún otro sitio puede llamar al editor."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            if scope["type"] == "lifespan":
+                return await self.app(scope, receive, send)
+            return
+        h = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
+        if h.get("host", "").lower() not in HOSTS_OK:
+            return await self._corto(send, 421, b"host")
+        if scope["path"].startswith("/api/") or scope["path"] == "/api":
+            a = h.get("authorization", "")
+            tok = a[7:].strip() if a[:7].lower() == "bearer " else ""
+            if not SH.token_ok(tok, TOKEN):
+                return await self._corto(send, 401, b'{"error":"llave"}', b"application/json")
+
+        async def con_cabeceras(m):
+            if m["type"] == "http.response.start":
+                ya = {k.lower() for k, _ in m.get("headers", [])}
+                m = {**m, "headers": list(m.get("headers", [])) + [x for x in CABECERAS_SEG if x[0] not in ya]}
+            await send(m)
+        await self.app(scope, receive, con_cabeceras)
+
+    @staticmethod
+    async def _corto(send, status, body, tipo=b"text/plain"):
+        await send({"type": "http.response.start", "status": status,
+                    "headers": [(b"content-type", tipo), (b"content-length", str(len(body)).encode())] + CABECERAS_SEG})
+        await send({"type": "http.response.body", "body": body})
+
+
+app = Guardia(app)
+
+
 def main():
-    if LIC:
-        LIC.vigilar()
     reencolar()
     threading.Thread(target=obrero, daemon=True).start()
-    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("EDITOR_PORT", CONF.get("puerto", 8800))), log_level="warning")
+    print(f"Studio MCE escuchando en http://{BIND}:{PUERTO}  (solo esta compu). Token en: {SH.TOKEN_FILE}", flush=True)
+    uvicorn.run(app, host=BIND, port=PUERTO, log_level="warning")
 
 
 if __name__ == "__main__":

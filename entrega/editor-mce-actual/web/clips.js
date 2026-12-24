@@ -99,7 +99,7 @@ async function abrirClips(t){
     $('#tEyeb').textContent='Elegí tus clips';
     $('#tSub').textContent=`Encontramos ${j.momentos.length} momentos en tu video. Tildá los que querés, cambiales el título si querés y elegí el estilo.`;
     const vis=visibles(), sel=new Set(j.momentos.slice(0,3).map(m=>m.i));let fmt=vis[0]?vis[0].cod:'basico',silencios=true;
-    cuerpo.innerHTML=`<div class="clx"><video class="prev" id="clPrev" src="/api/trabajos/${id}/crudo?k=${encodeURIComponent(LL)}" preload="metadata" controls playsinline></video>
+    cuerpo.innerHTML=`<div class="clx"><video class="prev" id="clPrev" data-alazy="/api/trabajos/${id}/crudo" preload="metadata" controls playsinline></video>
      ${j.momentos.map(m=>`<div class="mom" data-i="${m.i}"><input type="checkbox" ${sel.has(m.i)?'checked':''}>
       <div><input type="text" value="${escH(m.titulo)}" maxlength="90"><div class="g">«${escH(m.gancho)}»</div><div class="p">${escH(m.por_que)}</div></div>
       <div class="lado"><span class="pts">${m.puntaje||'—'} / 100</span><span>${mmss(m.a)} → ${mmss(m.b)} · ${Math.round(m.b-m.a)} s</span><button class="oir" type="button" data-a="${m.a}" data-b="${m.b}">▶ Escuchar</button></div></div>`).join('')}
@@ -110,7 +110,7 @@ async function abrirClips(t){
     const cuenta=()=>{const n=cuerpo.querySelectorAll('.mom input[type=checkbox]:checked').length;$('#clCrear').textContent=n===1?'Crear 1 reel':`Crear ${n} reels`;$('#clCrear').disabled=!n;
       cuerpo.querySelectorAll('.mom').forEach(m=>m.classList.toggle('on',m.querySelector('input[type=checkbox]').checked))};
     cuerpo.querySelectorAll('.mom input[type=checkbox]').forEach(c=>c.onchange=cuenta);cuenta();
-    cuerpo.querySelectorAll('.oir').forEach(b=>b.onclick=()=>{prev.style.display='block';prev.currentTime=+b.dataset.a;fin=+b.dataset.b;prev.play().catch(()=>{});prev.scrollIntoView({behavior:'smooth',block:'nearest'})});
+    cuerpo.querySelectorAll('.oir').forEach(b=>b.onclick=async()=>{prev.style.display='block';await listoMedia(prev);prev.currentTime=+b.dataset.a;fin=+b.dataset.b;prev.play().catch(()=>{});prev.scrollIntoView({behavior:'smooth',block:'nearest'})});
     const pintaF=()=>cuerpo.querySelectorAll('#clFmt button').forEach(b=>b.classList.toggle('on',b.dataset.v===fmt));pintaF();
     cuerpo.querySelectorAll('#clFmt button').forEach(b=>b.onclick=()=>{fmt=b.dataset.v;pintaF()});
     $('#clCrear').onclick=async()=>{
