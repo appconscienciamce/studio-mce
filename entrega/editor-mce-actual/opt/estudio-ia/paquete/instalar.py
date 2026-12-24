@@ -5,18 +5,17 @@ Uso:  python instalar.py [--solo-revisar] [--source <carpeta editor-mce-actual>]
   --solo-revisar  solo crea la carpeta de Studio MCE y dice qué falta (python, ffmpeg, node, espacio). No descarga nada.
   --source        copia el código de esa carpeta a la carpeta de Studio MCE (sin CapCut ni tests).
   --gpu           motor con placa NVIDIA (si no, versión liviana de procesador).
+  --musica-link   además instala yt-dlp (versión fija, con hashes) para traer música desde un link. Sigue apagado en config.json.
   --animados      además corre «npm ci» para los estilos animados (HyperFrames, apagados por defecto).
 
 Todo vive dentro de STUDIO_HOME (ver studio_home.py). Todo lo que baja está fijado: versiones exactas de paquetes,
 y cada archivo que no es un paquete se verifica contra un SHA-256 escrito acá. Si no coincide, se borra y se frena.
 """
-import hashlib
 import os
 import platform
 import shutil
 import subprocess
 import sys
-import urllib.request
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 for cand in (os.path.join(AQUI, "..", "..", "..", "studio_home.py"),      # dentro del repo (opt/estudio-ia/paquete)
@@ -26,32 +25,20 @@ for cand in (os.path.join(AQUI, "..", "..", "..", "studio_home.py"),      # dent
         break
 import studio_home as SH  # noqa: E402
 import preflight  # noqa: E402
+from pins import *  # noqa: E402,F401,F403  (pinned downloads: DF_ARCH, CARA_*, MODELOS_HF, NLTK_*, sha256, bajar_verificado)
 
 if hasattr(sys.stdout, "reconfigure"):      # consolas de Windows: que los acentos no rompan el programa
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 GPU = "--gpu" in sys.argv
-TORCH = ["torch==2.8.0", "torchaudio==2.8.0", "torchvision==0.23.0"]
-RESTO = ["whisperx==3.8.6", "faster-whisper==1.2.1", "mediapipe==1.2.3", "opencv-python-headless==5.0.0.93",
-         "numpy==2.5.4", "pillow==13.0.0", "starlette==1.10.0", "uvicorn==0.54.0"]
-# Modelo de la cara: Google MediaPipe, Apache-2.0. Va dentro del repo; si falta se baja de la ruta versionada y se verifica.
-CARA_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
-CARA_SHA = "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff"
-# Limpiador de voz: DeepFilterNet 0.5.6 (MIT o Apache-2.0), binario oficial de GitHub fijado por versión y SHA-256.
-DF_VER = "0.5.6"
-DF_ARCH = {  # (sistema, procesador) -> (archivo del release, sha256)
-    ("Windows", "AMD64"): ("x86_64-pc-windows-msvc.exe", "75e11fa16445f560cb6b021521ddb89e89270d13b83089705d98776f58fd7915"),
-    ("Darwin", "arm64"): ("aarch64-apple-darwin", "4601e7f4e4c03e59a4c5b5000216ef3add3e808799cfccd95e14e83ea4611081"),
-    ("Darwin", "x86_64"): ("x86_64-apple-darwin", "d3be84003acb7c23e738ad7f70a158ec779a8d233a82e7fa3e717d112eb5b50f"),
-    ("Linux", "x86_64"): ("x86_64-unknown-linux-musl", "70775e251eee44c0f2451a1e833326cf8bcbbe304d3e7cd12851e6fce72ef7da"),
-    ("Linux", "aarch64"): ("aarch64-unknown-linux-gnu", "14e02a1c0028f3ca0bdf83b62b3336e56ba0556894ef295a95e8573f06557166"),
-}
-# Modelos de voz de Hugging Face, fijados por commit (revisión). Licencias: faster-whisper (Systran) MIT; alineación wav2vec2 Apache-2.0.
-MODELOS_HF = [
-    ("Systran/faster-whisper-medium", "08e178d48790749d25932bbc082711ddcfdfbc4f"),
-    ("Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120"),
-    ("jonatasgrosman/wav2vec2-large-xlsr-53-spanish", "96d7e9b4e4a78af515a3c6d3cee7c0826045d276"),
-]
+# Every Python package (direct and transitive) comes from a lockfile with sha256 hashes and is installed with
+# --require-hashes. The lockfiles are generated from requisitos/studio-local.in (see docs/LOCAL_MODE.md, "Lockfiles").
+REQ = os.path.join(AQUI, "..", "..", "..", "requisitos")
+if not os.path.isdir(REQ):                       # already installed: requisitos/ was copied next to the editor code
+    REQ = str(SH.EDITOR / "requisitos")
+LOCK = os.path.join(REQ, "lock-gpu.txt" if GPU and platform.system() != "Darwin" else "lock-cpu.txt")
+LOCK_PIP = os.path.join(REQ, "pip.lock")
+PYTORCH_INDEX = "https://download.pytorch.org/whl/" + ("cu128" if GPU and platform.system() != "Darwin" else "cpu")
 PY = SH.venv_python() if os.path.exists(str(SH.VENV)) else None
 VENV_PY = str(SH.VENV / ("Scripts/python.exe" if SH.IS_WIN else "bin/python"))
 
@@ -64,25 +51,6 @@ def run(*a, env=None):
     r = subprocess.run(a, env=env)
     if r.returncode:
         sys.exit(f"\nFALLO: {' '.join(a[:6])} ...  (copiá este error y mandalo como 'problema' desde Claude)")
-
-
-def sha256(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for b in iter(lambda: f.read(1 << 20), b""):
-            h.update(b)
-    return h.hexdigest()
-
-
-def bajar_verificado(url, destino, sha):
-    """baja a un temporal, verifica el SHA-256 y recién ahí lo deja en su lugar"""
-    os.makedirs(os.path.dirname(destino), exist_ok=True)
-    tmp = destino + ".tmp"
-    urllib.request.urlretrieve(url, tmp)
-    if sha256(tmp) != sha:
-        os.remove(tmp)
-        sys.exit(f"FALLO: {os.path.basename(destino)} no coincide con el SHA-256 esperado. No se instaló.")
-    os.replace(tmp, destino)
 
 
 def copiar_codigo(src):
@@ -119,17 +87,14 @@ if "--source" in sys.argv:
 paso("Creando el entorno propio de Studio MCE (venv)")
 if not os.path.exists(VENV_PY):
     run(sys.executable, "-m", "venv", str(SH.VENV))
-run(VENV_PY, "-m", "pip", "install", "-q", "--upgrade", "pip")
+run(VENV_PY, "-m", "pip", "install", "-q", "--require-hashes", "-r", LOCK_PIP)
 
 paso("Instalando el motor de IA " + ("(con placa NVIDIA)" if GPU else "(versión liviana, solo procesador)"))
-if platform.system() == "Darwin":
-    run(VENV_PY, "-m", "pip", "install", "-q", *TORCH)
-else:
-    idx = "https://download.pytorch.org/whl/cu128" if GPU else "https://download.pytorch.org/whl/cpu"
-    run(VENV_PY, "-m", "pip", "install", "-q", *TORCH, "--index-url", idx)
-
-paso("Instalando transcriptor, detección de cara y servidor local (versiones exactas)")
-run(VENV_PY, "-m", "pip", "install", "-q", *RESTO)
+if not os.path.exists(LOCK):
+    sys.exit(f"Falta el archivo de versiones {LOCK}. Corré el instalador con --source <carpeta editor-mce-actual>.")
+paso("Instalando torch, transcriptor, detección de cara y servidor local (versiones y hashes exactos)")
+run(VENV_PY, "-m", "pip", "install", "-q", "--require-hashes", "--only-binary=:all:", "-r", LOCK,
+    "--index-url", "https://pypi.org/simple", "--extra-index-url", PYTORCH_INDEX)
 
 paso("Modelo de la cara (detecta cuándo mirás el guion)")
 cara = str(SH.MOTOR / "modelos" / "face_landmarker.task")
@@ -164,6 +129,27 @@ for repo, rev in MODELOS_HF:
         "repo, rev = sys.argv[1], sys.argv[2]; p = snapshot_download(repo_id=repo, revision=rev); "
         "ref = pathlib.Path(p).parents[1] / 'refs' / 'main'; ref.parent.mkdir(parents=True, exist_ok=True); ref.write_text(rev); "
         "print(repo, rev[:8], 'OK')", repo, rev, env=env)
+
+paso("Tokenizador de frases (lo pide el alineador; se baja una vez, verificado, para que no baje nada al editar)")
+tok = SH.nltk_data() / "tokenizers" / "punkt_tab"
+if tok.is_dir():
+    print("ya estaba")
+else:
+    import zipfile
+    z = str(SH.nltk_data() / "punkt_tab.zip")
+    bajar_verificado(NLTK_URL, z, NLTK_SHA)
+    with zipfile.ZipFile(z) as zf:
+        for n in zf.namelist():
+            if n.startswith(("/", "\\")) or ".." in n.split("/"):
+                sys.exit("FALLO: el tokenizador trae rutas raras. No se instaló.")
+        zf.extractall(str(SH.nltk_data() / "tokenizers"))
+    os.remove(z)
+    print("tokenizador OK (verificado)")
+
+if "--musica-link" in sys.argv:
+    paso("Música desde un link: instalando yt-dlp fijado (versión y hashes del lockfile). Leé el aviso de docs/LOCAL_MODE.md")
+    run(VENV_PY, "-m", "pip", "install", "-q", "--require-hashes", "--no-deps", "-r", os.path.join(REQ, "ytdlp.lock"))
+    print("Queda apagado hasta que pongas \"allow_music_download\": true en config.json.")
 
 if "--animados" in sys.argv:
     paso("Estilos animados: instalando HyperFrames con las versiones del lockfile (npm ci, sin scripts)")

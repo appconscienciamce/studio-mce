@@ -12,6 +12,7 @@ for cand in (os.path.join(AQUI, "..", "..", "..", "studio_home.py"), os.path.joi
         break
 import studio_home as SH  # noqa: E402
 import preflight  # noqa: E402
+import pins  # noqa: E402
 
 if hasattr(sys.stdout, "reconfigure"):      # consolas de Windows: que los acentos no rompan el programa
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -48,12 +49,17 @@ for repo in ("Systran--faster-whisper-medium", "Systran--faster-whisper-small", 
     pinned = (hub / f"models--{repo}" / "refs" / "main").exists()
     ok(f"modelo de voz {repo.split('--')[1]}") if pinned else falla(f"modelo de voz {repo.split('--')[1]}", "correr: python instalar.py")
 df = SH.deepfilter_bin()
-if os.path.exists(df) and os.path.getsize(df) > 1_000_000:
-    r3 = subprocess.run([df, "--version"], capture_output=True, text=True) if os.access(df, os.X_OK) or os.name == "nt" else None
+arch = pins.DF_ARCH.get((platform.system(), platform.machine()))
+if os.path.exists(df) and arch and pins.sha256(df) != arch[1]:
+    # never run a binary that is not the pinned release
+    falla("limpiador de voz: el archivo no es el oficial (SHA-256 distinto), no se ejecuta", "borrar herramientas/deep-filter y correr: python instalar.py")
+elif os.path.exists(df) and os.path.getsize(df) > 1_000_000:
+    r3 = subprocess.run([df, "--version"], capture_output=True, text=True, timeout=30) if os.access(df, os.X_OK) or os.name == "nt" else None
     if r3 is not None and r3.returncode == 0: ok("limpiador de voz con IA")
     else: aviso("el limpiador de voz con IA no arranca en esta compu: se usa la limpieza simple (el video sale igual)")
 else:
     aviso("sin limpiador de voz con IA: se usa la limpieza simple (para sumarlo: python instalar.py)")
+ok("tokenizador de frases") if (SH.nltk_data() / "tokenizers" / "punkt_tab").is_dir() else falla("tokenizador de frases", "correr: python instalar.py")
 ok("tipografías") if SH.FUENTES.is_dir() and any(f.endswith(".ttf") for f in os.listdir(SH.FUENTES)) else falla("tipografías", "volver a copiar el código con instalar.py --source")
 
 # conexión con Business y opciones

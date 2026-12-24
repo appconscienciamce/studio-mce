@@ -56,7 +56,10 @@ def venv_python():
 
 
 def hf_home():
-    return Path(os.environ.get("HF_HOME") or HOME / "modelos" / "hf")
+    return HOME / "modelos" / "hf"
+
+
+YTDLP_VERSION = "2026.12.12"   # the only yt-dlp version the music-link feature accepts (requisitos/ytdlp.lock)
 
 
 def deepfilter_bin():
@@ -69,6 +72,10 @@ def ffpath(path):
     return str(path).replace("\\", "/").replace(":", "\\:")
 
 
+def nltk_data():
+    return HOME / "modelos" / "nltk_data"
+
+
 def export_env():
     """Make child processes (engine scripts) resolve the same home and import this module."""
     os.environ["STUDIO_HOME"] = str(HOME)
@@ -77,9 +84,13 @@ def export_env():
     old = os.environ.get("PYTHONPATH", "")
     os.environ["PYTHONPATH"] = sep.join(parts + ([old] if old else []))
     # models live inside STUDIO_HOME (pinned by the installer) and are never fetched while editing
-    os.environ.setdefault("HF_HOME", str(HOME / "modelos" / "hf"))
-    os.environ.setdefault("HF_HUB_OFFLINE", "1")
-    os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+    # forced, not setdefault: an inherited HF_HUB_OFFLINE=0 must not let an engine process reach the network
+    os.environ["HF_HOME"] = str(hf_home())
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    os.environ["TRANSFORMERS_OFFLINE"] = "1"
+    os.environ["HF_DATASETS_OFFLINE"] = "1"
+    os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
+    os.environ["NLTK_DATA"] = str(nltk_data())   # whisperx's sentence tokenizer, placed by the installer
 
 
 def ensure_dirs():

@@ -17,6 +17,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 import jobprocs
+import urlguard
 import studio_home as SH
 SH.ensure_dirs(); SH.export_env()
 BASE = SH.HOME                       # datos del usuario: datos/, trabajos/ (el código vive en SH.EDITOR)
@@ -1027,17 +1028,16 @@ async def musica_borrar(req):
 
 
 def _ytdlp():
-    """yt-dlp para traer música desde un link: el módulo del mismo Python (editor instalado en la compu)
-    o el que ya está en el servidor. Misma base que el Descargador MCE (carpeta descargador-yt del repo)."""
+    """yt-dlp for music links: ONLY the copy the installer pinned inside this venv (installar.py --musica-link).
+    Never a yt-dlp found on PATH, and never another version."""
     try:
+        from importlib import metadata
+        if metadata.version("yt-dlp") != SH.YTDLP_VERSION:
+            return None
         import yt_dlp  # noqa: F401
-        return [sys.executable, "-m", "yt_dlp"]
-    except ImportError:
-        pass
-    for c in (shutil.which("yt-dlp"),):
-        if c and os.path.exists(c):
-            return [c]
-    return None
+    except Exception:
+        return None
+    return [sys.executable, "-m", "yt_dlp", "--ignore-config"]
 
 
 AVISO_DESCARGADOR = " Bajala con el Descargador MCE y subila acá como archivo."
@@ -1058,13 +1058,16 @@ async def musica_link(req):
         url = ""
     if not re.fullmatch(r"https?://\S{4,500}", url):
         return JSONResponse({"error": "Pegá un link completo (que empiece con https://)."}, 400)
+    try:
+        urlguard.revisar(url)
+    except urlguard.LinkNoPermitido as e:
+        return JSONResponse({"error": str(e)}, 400)
     yd = _ytdlp()
     if not yd:
-        return JSONResponse({"error": "Este editor todavía no puede bajar música desde links." + AVISO_DESCARGADOR}, 501)
+        return JSONResponse({"error": "Falta instalar la pieza para bajar música desde links (instalar.py --musica-link)." + AVISO_DESCARGADOR}, 501)
     h = huella(k); mid = secrets.token_hex(6); carpeta = MUSICA / h
     tmp = carpeta / (mid + ".bajando"); tmp.mkdir(parents=True, exist_ok=True)
-    js = next((["--js-runtimes", rt] for rt in ("deno", "node") if shutil.which(rt)), [])
-    cmd = yd + [url, *js, "--no-playlist", "--no-warnings", "--encoding", "utf-8", "-x", "--audio-format", "mp3",
+    cmd = yd + [url, "--no-playlist", "--no-warnings", "--encoding", "utf-8", "-x", "--audio-format", "mp3",
                 "--audio-quality", "2", "--max-filesize", "60M", "--match-filter", "duration<=1200",
                 "-o", str(tmp / "pista.%(ext)s"), "--print", "after_move:%(title)s"]
     try:
