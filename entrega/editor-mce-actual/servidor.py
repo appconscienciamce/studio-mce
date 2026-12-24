@@ -16,6 +16,7 @@ from starlette.responses import FileResponse, JSONResponse, PlainTextResponse, R
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+import jobprocs
 import studio_home as SH
 SH.ensure_dirs(); SH.export_env()
 BASE = SH.HOME                       # datos del usuario: datos/, trabajos/ (el código vive en SH.EDITOR)
@@ -236,7 +237,13 @@ def correr(cmd, cwd, log):
     t0 = datetime.datetime.now()
     with open(log, "a", encoding="utf-8") as lf:
         lf.write("\n$ " + " ".join(cmd) + "\n"); lf.flush()
-        r = subprocess.run(cmd, cwd=cwd, stdout=lf, stderr=subprocess.STDOUT, text=True)
+        job = pathlib.Path(log).parent.name
+        p = jobprocs.start(job, cmd, cwd=cwd, stdout=lf, stderr=subprocess.STDOUT, text=True)
+        try:
+            p.wait()
+        finally:
+            jobprocs.done(job, p)
+        r = p
         lf.write(f"[tardo {(datetime.datetime.now() - t0).total_seconds():.0f} s]\n")
     if cancelado(pathlib.Path(log).parent):
         raise Cancelado()
@@ -548,7 +555,7 @@ async def cancelar(req):
     d = TRAB / t["id"]
     (d / "cancelado").write_text(datetime.datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
     if t["estado"] == "trabajando":
-        subprocess.run(["pkill", "-f", f"trabajos/{t['id']}"], capture_output=True)   # corta los procesos de ese video
+        jobprocs.kill_job(d.name)   # stops the tracked processes of this video, on any OS
     else:
         t["estado"] = "cancelado"; escribir(t)
     return JSONResponse({"ok": True})
