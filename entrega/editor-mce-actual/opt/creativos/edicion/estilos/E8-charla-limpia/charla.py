@@ -3,7 +3,7 @@ Un tramo seguido donde la persona habla, sin efectos: TÍTULO arriba (una frase 
 subtítulos de 1-2 palabras, la LLAMADA abajo ("Comentá MAPA y te lo mando") y música tranquila muy por debajo de la voz.
 Entrada: video YA CORTADO (corte en bruto aprobado). Vertical: se usa entero. Horizontal: ventana 4:3 de 1080x810 a 555 px.
 
-Uso (VPS, /opt/creativos/venv-wx/bin/python):
+Uso (con el Python del entorno de Studio MCE):
   charla.py <video> <salida.mp4> --titulo "Tu respiración sabe algo que vos TODAVÍA no" --cta "Comentá RESPIRAR y te lo mando"
             [--palabras p.json] [--musica pista.mp3] [--vol-musica -19] [--acento F0C873]
 Si no se pasa --palabras, transcribe con faster-whisper medium (español) y guarda <salida>_palabras.json.
@@ -26,7 +26,8 @@ if op("--subs-opciones"):
     import subs_opciones
     SUBOP = subs_opciones.limpiar(json.load(open(op("--subs-opciones"), encoding="utf-8")))
 W, H, SAFE = 1080, 1920, 80
-FONTS = "/usr/local/share/fonts/creativos"
+import studio_home as _home
+FONTS = _home.ffpath(_home.FUENTES)
 TMP = os.path.splitext(OUT)[0] + "_tmp"; os.makedirs(TMP, exist_ok=True)
 
 def sh(cmd):

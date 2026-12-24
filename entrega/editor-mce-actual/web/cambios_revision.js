@@ -3,7 +3,7 @@
 // destildás o corregís, y recién ahí se arma la versión nueva (la anterior queda guardada). Se carga después de extras.js.
 (function(){
 const $1=(r,s)=>r.querySelector(s);
-const escH=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const escH=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const aviso=t=>{let e=document.querySelector('.toast');if(!e){e=document.createElement('div');e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2800)};
 const QUE=['Título','Imágenes','Palabras resaltadas','Textos','Música','Otro'];
 

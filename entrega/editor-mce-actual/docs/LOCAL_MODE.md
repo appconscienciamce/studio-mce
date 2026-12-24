@@ -1,0 +1,157 @@
+# Studio MCE en la compu de cada persona (modo local)
+
+Decisión del 2026-12-23: el motor corre **solo en la computadora de cada persona** (Windows 10 o más nuevo, macOS; Linux también anda). Lo instala después un plugin de Claude Code que pide permiso en cada paso. No hay Docker ni servidor alojado. MCE Business (otra app) es el lado de identidad, proyectos y resultados; la persona maneja todo desde su propio Claude.
+
+Este documento describe lo que hace el código de esta carpeta (`entrega/editor-mce-actual/`) en ese modo.
+
+## 1. Qué corre acá y qué no
+
+| Corre en la compu | Sale de la compu |
+|---|---|
+| Servidor local (Starlette) en `127.0.0.1`, la app web que abre el navegador, ffmpeg, la transcripción (faster-whisper + WhisperX), la detección de cara (MediaPipe), el limpiador de voz (DeepFilterNet), los 4 estilos base | Solo el **texto** (transcripción, pedidos) y las **fotos achicadas** que pide la IA, hacia MCE Business (sección 5). Los videos y los archivos terminados no se suben a ningún lado. |
+
+## 2. Carpeta y estructura
+
+`STUDIO_HOME` (variable de entorno) cambia la carpeta. Por defecto:
+
+- Windows: `%LOCALAPPDATA%\StudioMCE`
+- macOS: `~/Library/Application Support/StudioMCE`
+- Linux: `~/.local/share/studio-mce`
+
+```
+STUDIO_HOME/
+  config.json        ajustes (sección 4)
+  editor/            servidor, web y fuentes          (de editor-mce-actual/, sin opt/, capcut/ ni tests/)
+  creativos/         motor de video y scripts         (de editor-mce-actual/opt/creativos/)
+  estudio-ia/        paquete: instalar.py, chequeo.py (de editor-mce-actual/opt/estudio-ia/)
+  venv/              entorno de Python que crea el instalador
+  herramientas/      deep-filter (limpiador de voz)
+  modelos/hf/        modelos de voz, fijados por commit
+  datos/             biblioteca, música, marca, carruseles y local_token
+  trabajos/          una carpeta por video
+```
+
+Toda la lógica de rutas está en `studio_home.py`. No quedan rutas absolutas de servidor en el código.
+
+## 3. Seguridad del servidor local
+
+- Escucha **solo en `127.0.0.1`** (puerto 8800, `port` en `config.json` o `STUDIO_PORT`). Nunca en `0.0.0.0`.
+- Todo lo que empieza con `/api/` pide `Authorization: Bearer <token>`, comparado en tiempo constante. **No hay token en la URL** (se sacó `?k=`): las fotos, videos y audios se piden con `fetch` y el encabezado, y la página les da una URL local `blob:`.
+- El token es **uno por instalación**: 32 bytes al azar (`secrets.token_urlsafe`), se crea la primera vez que arranca el servidor y queda en `STUDIO_HOME/datos/local_token` (modo `600` en macOS y Linux; en Windows queda dentro del perfil del usuario). No es la llave `est_` de nadie y no sirve en MCE Business.
+- Se rechaza cualquier `Host` que no sea `127.0.0.1` o `localhost` (defensa contra DNS rebinding).
+- **No hay CORS**: otro sitio web no puede llamar al editor desde el navegador. Cabeceras `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` y una política CSP estricta (`default-src 'self'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`; los scripts y estilos en línea siguen permitidos porque la página los usa). Los textos que vienen de archivos, formatos o respuestas de la IA se escapan antes de dibujarse.
+- La página guarda el token en `sessionStorage` (se olvida al cerrar la pestaña).
+- Se sacó la descarga `/descargar/windows`: el plugin instala.
+
+## 4. Ajustes (`STUDIO_HOME/config.json`)
+
+| Clave | Por defecto | Qué hace |
+|---|---|---|
+| `business_url` | `""` | Dirección de MCE Business. La escribe el paso de emparejado. |
+| `device_token` | `""` | Token de **esta compu** para Business. La escribe el paso de emparejado. Nunca viene en el código ni en variables de entorno. |
+| `team_styles` | `false` | Habilita los estilos reservados al equipo (ninguno viene en esta entrega). Reemplaza la lista de nombres que estaba escrita en el servidor. |
+| `allow_music_download` | `false` | Permite traer música desde un link (yt-dlp). Ver sección 7. |
+| `enable_hyperframes` | `false` | Habilita los estilos animados. Ver sección 7. |
+| `port` | `8800` | Puerto local. |
+
+El archivo se escribe con permisos de dueño donde el sistema lo permite. Las claves que no están en esta tabla se ignoran.
+
+## 5. Contrato del endpoint de IA (lo que MCE Business tiene que ofrecer)
+
+Todas las llamadas de IA (planificar un estilo, textos para publicar, carruseles, describir fotos) van a **un solo endpoint**. Implementación en `ai_provider.py`; no existe ninguna otra ruta de IA ni clave de terceros.
+
+```
+POST {business_url}/api/studio/local/ai
+Authorization: Bearer {device_token}
+Content-Type: application/json
+
+{
+  "kind": "text" | "vision",
+  "system": "instrucciones para el modelo",
+  "messages": [{"role": "user", "content": "..."}],
+  "max_tokens": 16000,
+  "images": ["<base64 de un jpeg>", "..."]      // solo con kind = "vision"; sin prefijo data:
+}
+
+200 → { "text": "respuesta del modelo" }
+```
+
+- `text`: hasta 16000 tokens de salida, timeout del cliente 180 s. `vision`: hasta 400 tokens, de 1 a 3 imágenes jpeg achicadas a 768 px de lado, timeout 120 s.
+- El cliente no elige modelo: lo decide Business.
+- Errores que el cliente entiende: `401/403` (token desconocido o revocado: «Business no reconoce esta compu…»), `429` (límite de uso), `413`/`422` (pedido inválido), `5xx`. Cualquier otro código se muestra como «Business no pudo responder».
+- El cliente **no sigue redirecciones**, exige `https://` (`http://` solo para `localhost`) y corta respuestas de más de 4 MB, para que el token nunca viaje a otro destino.
+- Si la compu no está emparejada (`business_url` o `device_token` vacíos) los estilos con IA fallan con el mensaje **«Conectá Studio con Business desde Claude»**; los estilos sin IA siguen andando.
+
+Recomendaciones para el lado de Business: un token por compu y por persona, revocable; límites de uso por token; no guardar el texto ni las imágenes más que lo necesario para facturar o depurar.
+
+## 6. Dónde está cada token
+
+| Token | Archivo | Para qué |
+|---|---|---|
+| Token local de la instalación | `STUDIO_HOME/datos/local_token` | Abrir `/api/` del servidor de esta compu. Lo pega la persona una vez en la página (o lo usa el plugin). |
+| Token de la compu hacia Business | `STUDIO_HOME/config.json` → `device_token` | Llamar al endpoint de IA. Lo escribe el paso de emparejado (todavía no existe en esta entrega). |
+
+Ninguno debe copiarse a mensajes, repos ni capturas.
+
+## 7. Qué está apagado y por qué
+
+| Función | Estado | Motivo |
+|---|---|---|
+| Generación de imágenes con IA (`gen_img.py`, `formatos_ia.imagenes`) | Eliminada. | Dependía de una cuenta de ApiMart de terceros (clave y gasto por imagen). |
+| Estilos *Tarjetas de luz*, *Ilustración* y *Paneles* | Fuera de la lista. | Existían para mostrar imágenes generadas. Volver a prenderlos requiere que usen fotos de la biblioteca de la persona o del negocio. |
+| *Básico con fotos* y *Cine con imágenes* | Andan, pero **solo con las fotos y videos de «Mis fotos y videos»** (los que sube la persona o el negocio). Sin biblioteca se comportan como *Básico* y *Cine*. | No se generan imágenes. |
+| Estilo *Explicador* (HyperFrames) | Apagado: `enable_hyperframes: false`. | (1) El renderizador baja un navegador propio la primera vez que corre y puede traer fuentes web y modelos al renderizar. (2) La animación usa GSAP, cuya licencia («standard no-charge», `vendor/gsap/README.md`) no es de código abierto y hay que revisarla para este uso. HyperFrames en sí figura como Apache-2.0 en su paquete de npm. Para probarlo: `python instalar.py --animados` y `enable_hyperframes: true`. **No se probó el render en esta entrega.** |
+| Música desde un link (yt-dlp) | Apagado: `allow_music_download: false`. La pantalla oculta la opción. | Bajar audio de YouTube, Instagram o TikTok puede ir contra sus condiciones de uso. Si alguien lo prende, es bajo su responsabilidad; se ofrece subir el archivo. Para prenderlo hay que instalar a propósito `instalar.py --musica-link` (yt-dlp fijado con hashes; el servidor **no** usa un yt-dlp del PATH ni otra versión) y el link tiene que ser público: se rechazan direcciones internas, usuario y contraseña en el link y puertos raros. |
+| Transcripción con CapCut (`capcut/`, `transcripcion.py`) | El código queda en el repo pero **no se instala** (`NOT_INSTALLED` en `studio_home.py`) y `servidor.CAPCUT = False`. | Maneja la app de escritorio de CapCut con el mouse y el teclado, solo en Windows. |
+| Diarización (separar hablantes) | Nunca se llama. | Los modelos de pyannote para diarizar son restringidos (acceso con condiciones) y de licencia dudosa. Hay un test que falla si aparece `DiarizationPipeline`, `use_auth_token` o `HF_TOKEN`. |
+| Llaves `est_`, `llaves.json`, licencias por compu, `/descargar/windows`, pantalla de llave de ApiMart | Eliminados. | El acceso es el token de la instalación y la identidad es MCE Business. |
+
+## 8. Modelos que se cargan
+
+Todos se descargan una sola vez al instalar, **fijados por commit**, dentro de `STUDIO_HOME/modelos/hf/`. Las herramientas del motor corren con `HF_HUB_OFFLINE=1` y sin telemetría de Hugging Face, así que no bajan nada mientras se edita (el servidor fuerza `HF_HUB_OFFLINE`, `TRANSFORMERS_OFFLINE` y `HF_DATASETS_OFFLINE` en `1` aunque el entorno diga otra cosa). Lo único más que el alineador de WhisperX bajaba solo en tiempo de uso era el tokenizador de frases `punkt_tab` de NLTK (desde GitHub): ahora lo baja el instalador, verificado por SHA-256, a `modelos/nltk_data/` (`NLTK_DATA`).
+
+| Qué | Modelo | Licencia (según su ficha) |
+|---|---|---|
+| Transcripción | `Systran/faster-whisper-medium` y `…-small` (faster-whisper + CTranslate2) | MIT |
+| Alineación palabra por palabra | `jonatasgrosman/wav2vec2-large-xlsr-53-spanish` | Apache-2.0 |
+| Detección de pausas (VAD) | Punto de control de pyannote que **viene dentro del paquete WhisperX** (`assets/pytorch_model.bin`). No se baja ni se pide token (revisado en el código de whisperx 3.8.6: el VAD de pyannote carga ese archivo local; el VAD alternativo Silero sí haría `torch.hub.load` desde GitHub y por eso no se usa). | **A verificar** antes de distribuir (es de pyannote, aparte del código de WhisperX, que es BSD-2). Alternativa: VAD de faster-whisper (Silero, MIT). |
+| Cara | MediaPipe `face_landmarker.task` v1 (en el repo, SHA-256 `64184e22…c9ff`) | Apache-2.0 |
+| Limpieza de voz | DeepFilterNet 0.5.6, binario oficial por sistema, verificado con SHA-256 | MIT o Apache-2.0 (a elección) |
+
+`pyannote-audio` se instala porque WhisperX lo exige como dependencia, pero **la diarización no se carga**.
+
+## 9. Licencias de lo que viaja con el código
+
+| Pieza | Dónde | Licencia | Nota |
+|---|---|---|---|
+| DeepFilterNet (binario Linux musl) | `opt/creativos/audio/deep-filter` | MIT o Apache-2.0 | Es el mismo binario del release 0.5.6 (mismo SHA-256 que figura en `instalar.py`). Windows y macOS se bajan verificados. |
+| MediaPipe face_landmarker | `opt/creativos/edicion/modelos/` | Apache-2.0 | |
+| Tipografías | `extras/fuentes/` y `opt/estudio-ia/paquete/fuentes/` | SIL OFL 1.1 (Anton, Bebas Neue, Cinzel, DM Serif Display, Instrument Serif, Inter, Montserrat, Nunito, Playfair Display, Poppins) | Se sacó TikTok Sans (no traía licencia). Cada familia tiene su aviso en `extras/fuentes/OFL-<Familia>.txt`. La app no pide fuentes a Google: las sirve desde `/fuentes/` y las copia junto a cada composición animada. |
+| GSAP 3.12.5 | `opt/creativos/vendor/gsap/` | GreenSock «standard no-charge» | Solo lo usan los estilos animados (apagados). Ver sección 7. |
+| ffmpeg | No viaja con el código. | LGPL o GPL según la compilación | La persona lo instala; se usa **como proceso aparte**. |
+| Efectos de sonido | `opt/creativos/anunciante-supremo/public/sfx/`, `…/e3/proy/assets/sfx/` | Propios | Sintetizados con ffmpeg. |
+| Librerías de Python (whisperx BSD-2, faster-whisper MIT, ctranslate2 MIT, torch BSD-3, mediapipe y opencv-python-headless Apache-2.0, numpy BSD, Pillow HPND, Starlette y uvicorn BSD-3) | Las instala `instalar.py` con versión exacta. | Según cada paquete | Licencias tomadas de cada proyecto, sin revisión legal. |
+
+## 10. Instalar y revisar
+
+Sin permisos de administrador. Primero se revisa, después se instala:
+
+```
+python opt/estudio-ia/paquete/instalar.py --solo-revisar      # crea STUDIO_HOME y dice qué falta; no descarga nada
+python opt/estudio-ia/paquete/instalar.py --source .          # copia el código, arma el venv, baja lo fijado
+python STUDIO_HOME/estudio-ia/paquete/chequeo.py              # revisa todo y el estado del emparejado
+python STUDIO_HOME/editor/servidor.py                         # arranca en 127.0.0.1
+```
+
+Necesita Python 3.12 exacto (numpy 2.5 y las versiones fijadas de torch y WhisperX lo exigen), ffmpeg con subtítulos y 10 GB libres. Node 22.19 o más nuevo solo para los estilos animados.
+
+Tests (no tocan la red ni la carpeta real): `STUDIO_HOME=<carpeta temporal> python -m unittest discover -s tests`.
+
+## 11. Límites conocidos
+
+- Las vistas previas del video original (revisar el corte, elegir clips) se bajan completas como `blob:` al tocar «escuchar»: con originales de varios GB conviene una cookie `HttpOnly; SameSite=Strict` solo para medios, o un proxy de vista previa liviana.
+- «Cancelar» mata el árbol de procesos del video (`taskkill /T /F` en Windows, `killpg` en macOS y Linux; ver `jobprocs.py`). Solo conoce los procesos que lanzó el servidor que sigue vivo: si se reinicia a mitad de un video, esos procesos no se pueden cancelar.
+- Pesos de fuente que no vienen incluidos (por ejemplo Montserrat 500/700, Poppins 400/700, DM Mono, JetBrains Mono, tipografías propias de una marca) caen en la fuente más cercana o en la genérica del sistema.
+- Los paquetes de Python se instalan desde `requisitos/lock-cpu.txt` o `lock-gpu.txt` con `--require-hashes` (y `pip.lock` fija pip). Se generaron para Python 3.12 con `uv pip compile --universal --generate-hashes` y **no se probó instalarlos de punta a punta** en esta entrega. Para regenerarlos: `uv pip compile requisitos/studio-local.in --universal --python-version 3.12 --generate-hashes --no-header --index-url https://pypi.org/simple --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match -o requisitos/lock-cpu.txt` (y `/cu128` para `lock-gpu.txt`). `requisitos/requirements-*.txt` son versiones anteriores sin uso.
+- Por pedido a la IA: máximo 8 imágenes y 15 MB; si no, el cliente avisa sin enviar nada.
+- El render de los estilos animados, la instalación completa y el emparejado no se probaron en esta entrega.

@@ -3,7 +3,7 @@
 - Encuentra ffmpeg, ffprobe, node y npx aunque la Terminal no los tenga en el PATH todavía (recién instalados con
   winget o Homebrew, la ventana vieja no los ve).
 - Rutas para los filtros de ffmpeg: en Windows «C:\\...» rompe el filtro (los «:» separan opciones).
-- Rutas con acentos o eñes (C:\\Users\\Agustín): OpenCV y MediaPipe no abren esos archivos en Windows. Las fotos se
+- Rutas con acentos o eñes (C:\\Users\\Nombre con tilde): OpenCV y MediaPipe no abren esos archivos en Windows. Las fotos se
   leen y escriben por memoria, y los modelos por su ruta corta de Windows (8.3), que es solo ASCII.
 """
 import os
@@ -29,7 +29,7 @@ def _carpetas_extra():
         return [os.path.join(BASE, "bin"), os.path.join(BASE, "node"),  # los que baja preparar.py, primero
                 os.path.join(la, "Microsoft", "WinGet", "Links"), os.path.join(pf, "nodejs"),
                 os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "chocolatey", "bin")]
-    return ["/opt/homebrew/bin", "/usr/local/bin", os.path.join(BASE, "bin"), os.path.join(BASE, "node", "bin")]
+    return [os.path.join(os.sep, "opt", "homebrew", "bin"), "/usr/local/bin", os.path.join(BASE, "bin"), os.path.join(BASE, "node", "bin")]
 
 
 def ruta_con_extras():

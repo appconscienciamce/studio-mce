@@ -1,4 +1,4 @@
-"""cine.py — FORMATO CINE para shorts (ref. reel DfqglNzDtuE, Alex 2026-11-19).
+"""cine.py — FORMATO CINE para shorts (ref. reel DfqglNzDtuE, 2026-11-19).
 Ventana 4:3 en el medio con franjas negras, gancho fijo blanco en 2 renglones arriba de la ventana, subtitulos de 1-2
 palabras en letra redondeada gruesa que entran con un leve desenfoque, placa final opcional.
 Uso: python cine.py <video 9:16 o 16:9> <salida.mp4> "<gancho renglon 1|renglon 2>" [--palabras p.json] [--cierre img.png] [--cierre-seg 3]
@@ -13,7 +13,8 @@ PAL, CIERRE, CSEG = op("--palabras"), op("--cierre"), float(op("--cierre-seg", 3
 FOCO = float(op("--foco", 0.64)); AIRE = float(op("--aire", 0.8)); BROLL = json.load(open(op("--broll"), encoding="utf-8")) if op("--broll") else []
 W, H, BH = 1080, 1920, 810          # ventana 4:3
 BY = (H - BH) // 2                  # 555
-FONTS = "/usr/local/share/fonts/creativos"
+import studio_home as _home
+FONTS = _home.ffpath(_home.FUENTES)
 
 def probe(f, e):
     return subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", e, "-of", "csv=p=0", f],
@@ -37,7 +38,7 @@ def cara_y():
         import mediapipe as mp
         from mediapipe.tasks.python import vision, BaseOptions
         det = vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(
-            base_options=BaseOptions(model_asset_path="/opt/creativos/edicion/modelos/face_landmarker.task")))
+            base_options=BaseOptions(model_asset_path=str(_home.MOTOR / "modelos" / "face_landmarker.task"))))
         ys = []
         for t in np.linspace(1, max(1.5, dur - 1), 9):
             r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", V, "-frames:v", "1", "-vf",
@@ -78,7 +79,7 @@ open(ass, "w", encoding="utf-8").write(
     "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\n\n[V4+ Styles]\n"
     "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, "
     "StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
-    "Style: Gancho,TikTok Sans ExtraBold,75,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,2,40,40,0,1\n"
+    "Style: Gancho,Montserrat ExtraBold,75,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,2,40,40,0,1\n"
     "Style: Sub,Nunito ExtraLight Black,68,&H00FFFFFF,&H00FFFFFF,&H64000000,&H96000000,0,0,0,0,100,100,0,0,1,1.2,3,5,60,60,0,1\n\n"
     "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" + "\n".join(ev) + "\n")
 

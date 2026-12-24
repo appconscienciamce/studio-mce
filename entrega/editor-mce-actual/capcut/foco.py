@@ -1,4 +1,4 @@
-"""Seguridad del robot (Alex 2026-12-11): el robot NUNCA toca teclado ni mouse si CapCut no esta al frente.
+"""Seguridad del robot (2026-12-11): el robot NUNCA toca teclado ni mouse si CapCut no esta al frente.
 El 12-11 un Esc a ciegas le llego a VS Code y corto la sesion de Claude: esto lo impide."""
 import ctypes, os, time
 from ctypes import wintypes

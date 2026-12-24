@@ -1,4 +1,4 @@
-"""Subtitulos estilo reel (Alex, 2026-11-16, ref. reel DfzxIB0hmSl): blancos, 2-3 palabras por vez, a la altura del pecho,
+"""Subtitulos estilo reel (2026-11-16, ref. reel DfzxIB0hmSl): blancos, 2-3 palabras por vez, a la altura del pecho,
 palabras clave en serif italica TAMBIEN blanca. Toma un video limpio (sin subtitulos) + el guion ESCRITO.
 Uso: python subtitular_isabel.py config.json   {video, guion, italica[], salida, y(opc, default 1180)}"""
 import json, os, re, subprocess, sys, difflib, unicodedata
@@ -35,13 +35,14 @@ ital = {nrm(x) for x in c.get("italica", [])}
 def ts(s): return f"{int(s // 3600)}:{int(s % 3600 // 60):02d}:{s % 60:05.2f}"
 Y = c.get("y", 1180)
 TB, TI = c.get("tam", 98), c.get("tam_italica", 128)   # antes 70 / 92: se veian chicos en el celular
-# titulo fijo arriba (Alex 16-nov): que se entienda de entrada que es el protocolo de 7 dias para mujeres +40
+# titulo fijo arriba (16-nov): que se entienda de entrada que es el protocolo de 7 dias para mujeres +40
 TIT = c.get("titulo")  # {"marca", "linea1", "linea2", "y", "hasta"}
 ev = []
 # (2026-12-20) subtítulos configurables de Tu Editor Consciente: {"subs_opciones": {...}}. Sin eso, igual que siempre.
 SUBOP = None
 if c.get("subs_opciones"):
-    sys.path.insert(0, "/opt/creativos/edicion"); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import studio_home as _home
+    sys.path.insert(0, str(_home.MOTOR)); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import subs_opciones
     SUBOP = subs_opciones.limpiar(c["subs_opciones"])
 if SUBOP:
@@ -76,7 +77,7 @@ if TD:
             pal.append(x)
     ev.append("Dialogue: 2,0:00:00.00," + fin_d + r",TitBig,,0,0,0,,{\pos(540," + str(yd + 92) + r")\fad(400,0)}" + " ".join(pal))
     ev.append("Dialogue: 2,0:00:00.00," + fin_d + r",TitLinea,,0,0,0,,{\an7\pos(370," + str(yd + 168) + r")\p1\fad(600,0)}m 0 0 l 340 0 l 340 4 l 0 4{\p0}")
-# GANCHO arriba los primeros segundos: misma letra, caja de color (Alex 2026-11-16: verde del logo o rojo)
+# GANCHO arriba los primeros segundos: misma letra, caja de color (2026-11-16: verde del logo o rojo)
 _gc = c.get("gancho_color", "00BF63"); GBGR = "&H00" + _gc[4:6] + _gc[2:4] + _gc[0:2]
 GT, GI, GS = c.get("gancho_tam", 62), c.get("gancho_tam_italica", 80), c.get("gancho_salto", 100)
 if c.get("gancho"):
@@ -101,7 +102,7 @@ open(ass, "w", encoding="utf-8").write(
     "Style: Base,Poppins SemiBold," + str(TB) + ",&H00FFFFFF,&H00FFFFFF,&H50000000,&H70000000,0,0,0,0,100,100,0,0,1,3,3,5,60,60,0,1\n"
     + (subs_opciones.estilo(SUBOP) + "\n" if SUBOP else "") + "\n"
     "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" + "\n".join(ev) + "\n")
-fil = "subtitles='" + ass + "':fontsdir='/usr/local/share/fonts/creativos'"
+fil = "subtitles='" + ass + "':fontsdir='" + _home.ffpath(_home.FUENTES) + "'"
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", V, "-vf", fil, "-c:v", "libx264", "-preset", c.get("preset", "medium"), "-crf", str(c.get("crf", 18)),
                 "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", OUT], check=True)
 print("ok", OUT, len(grupos), "grupos", round(dur, 1), "s")

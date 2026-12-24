@@ -1,11 +1,11 @@
-// TU EDITOR CONSCIENTE · Mi música (Alex 2026-12-11). La música de fondo es SOLO la que elige la persona:
+// TU EDITOR CONSCIENTE · Mi música (2026-12-11). La música de fondo es SOLO la que elige la persona:
 // la trae desde un link (YouTube, Instagram, TikTok: misma base que la app de descargas) o la sube, la escucha acá,
 // y al editar la elige de esta lista. Se carga después de recursos.js.
 (function(){
 const $$=s=>[...document.querySelectorAll(s)];
 const API=(u,o={})=>fetch(u,{...o,headers:{...H(),'Content-Type':'application/json',...(o.headers||{})}});
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const audio=id=>`/api/musica/${id}/archivo?k=${encodeURIComponent(LL)}`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const audio=id=>`/api/musica/${id}/archivo`;
 let M=[];
 
 const css=document.createElement('style');css.textContent=`
@@ -57,7 +57,7 @@ function pintar(){
   if(!M.length){L.innerHTML='<div class="musVacia">Todavía no guardaste música. Traela desde un link o subila desde tu compu.</div>';return}
   L.innerHTML=M.map(m=>`<div class="musItem" data-id="${m.id}"><div class="nota">♪</div>
     <div class="nom"><b title="${esc(m.nombre)}">${esc(m.nombre.replace(/\.(mp3|m4a|wav|aac|ogg|flac)$/i,''))}</b><small>${m.mb} MB</small></div>
-    <audio controls preload="none" src="${audio(m.id)}"></audio>
+    <audio controls preload="none" data-asrc="${audio(m.id)}"></audio>
     <div class="acc"><button class="btn chico" data-usar="${m.id}">Usar en un video</button><button class="btn chico" data-borrar="${m.id}" title="Borrar">✕</button></div></div>`).join('');
 }
 function llenarSelect(){

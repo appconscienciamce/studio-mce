@@ -1,4 +1,4 @@
-"""amarillo.py — FORMATO AMARILLO CON ICONOS (ref. reel Ddewmw8PGtf, Alex 2026-11-20).
+"""amarillo.py — FORMATO AMARILLO CON ICONOS (ref. reel Ddewmw8PGtf, 2026-11-20).
 Subtitulos blancos de 2-3 palabras; la palabra CLAVE en amarillo, mayuscula, italica y gruesa (si va con otras palabras:
 renglon chico blanco arriba + clave grande amarilla abajo). Zoom de golpe en las claves. Iconos 3D amarillos en cajitas
 de borde punteado que se suman arriba a la izquierda. Numeros grandes amarillos para listas. Tarjeta "Seguir" al cierre.
@@ -12,7 +12,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 c = json.load(open(sys.argv[1], encoding="utf-8"))
 V, OUT = c["video"], c["salida"]
 W, H = 1080, 1920
-FD = "/usr/local/share/fonts/creativos"
+import studio_home as _home
+FD = str(_home.FUENTES)
 TMP = os.path.splitext(OUT)[0] + "_tmp"; os.makedirs(TMP, exist_ok=True)
 nrm = lambda s: unicodedata.normalize("NFD", s.lower()).encode("ascii", "ignore").decode().strip(".,:;!?¡¿…\"'")
 dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", V], capture_output=True, text=True).stdout)

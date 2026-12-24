@@ -1,13 +1,11 @@
 """STUDIO MCE (Consciencia MCE; base: Tu Editor Consciente de la base) - servidor de la app de edición. Código propio, 2026-11-23.
 
-La persona entra con SU llave est_, sube su video crudo, elige el formato, y el servidor hace TODO:
+Corre SOLO en la computadora de la persona: escucha en 127.0.0.1 y todo /api pide el token propio de esta
+instalación (Authorization: Bearer). La persona sube su video crudo, elige el formato, y el servidor hace TODO:
 escucha (saca retomas y silencios) -> LA PERSONA REVISA EL CORTE (tilda/destilda frases) -> corte en bruto -> formato.
 Un trabajo a la vez. Al terminar, mira y descarga el mp4.
 
-Dos modos:
-- la base (VPS de Alex): llaves de /opt/estudio-ia/datos/llaves.json, motor en /opt/creativos/edicion (código fuente).
-- CLIENTE (servidor propio del cliente, lo arma instalar.sh): existe /opt/editor-consciente/config.json con "modo":"cliente";
-  llaves locales, motor compilado y LICENCIA (sin licencia activa no edita).
+Todas las rutas salen de studio_home.py (carpeta STUDIO_HOME). La IA sale por MCE Business (ai_provider.py).
 """
 import asyncio, datetime, hashlib, json, os, pathlib, queue, re, secrets, shutil, subprocess, sys, threading, time
 
@@ -18,20 +16,22 @@ from starlette.responses import FileResponse, JSONResponse, PlainTextResponse, R
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-BASE = pathlib.Path(os.environ.get("EDITOR_BASE", "/opt/editor-consciente"))
-CONF = json.loads((BASE / "config.json").read_text(encoding="utf-8")) if (BASE / "config.json").exists() else {}
-CLIENTE = CONF.get("modo") == "cliente"
+import jobprocs
+import urlguard
+import studio_home as SH
+SH.ensure_dirs(); SH.export_env()
+BASE = SH.HOME                       # datos del usuario: datos/, trabajos/ (el código vive en SH.EDITOR)
+CONF = json.loads(SH.CONFIG.read_text(encoding="utf-8")) if SH.CONFIG.exists() else {}
+TOKEN = SH.local_token()          # token propio de esta instalación (se crea en la primera corrida)
+CFG = SH.load_config()
 TRAB = BASE / "trabajos"; TRAB.mkdir(parents=True, exist_ok=True)
-WEB = BASE / "web"
-LLAVES = BASE / "datos" / "llaves.json" if CLIENTE else pathlib.Path("/opt/estudio-ia/datos/llaves.json")
-PY = CONF.get("python", "/opt/creativos/venv-wx/bin/python")
-MOTOR = CONF.get("motor", "/opt/creativos/edicion")
-HOST = CONF.get("host") or os.environ.get("EDITOR_HOST", "editor.TU-DOMINIO.com")
+WEB = SH.EDITOR / "web" if (SH.EDITOR / "web").is_dir() else pathlib.Path(__file__).resolve().parent / "web"
+FUENTES_DIR = SH.FUENTES if SH.FUENTES.is_dir() else pathlib.Path(__file__).resolve().parent / "extras" / "fuentes"
+PY = SH.venv_python()
+MOTOR = str(SH.MOTOR)
+BIND = "127.0.0.1"                # nunca 0.0.0.0: el editor es solo de esta compu
+PUERTO = int(os.environ.get("STUDIO_PORT") or CFG.get("port") or 8800)
 MAX_BYTES = 4 * 1024 ** 3
-LIC = None
-if CLIENTE:
-    from licencia import Licencia
-    LIC = Licencia(BASE, CONF["codigo"])
 
 try:
     import formatos_ia
@@ -67,40 +67,17 @@ SCRIPTS = {"recepcion": "recepcion.py", "corte_bruto": "corte_bruto.py",
 
 
 def script(nombre):
-    """en el cliente el motor va compilado: se corre por el lanzador; en la base, el .py directo"""
-    return [PY, f"{MOTOR}/correr.py", nombre] if CLIENTE else [PY, f"{MOTOR}/{SCRIPTS[nombre]}"]
+    """el comando para correr un script del motor con el Python del entorno de Studio MCE"""
+    return [PY, f"{MOTOR}/{SCRIPTS[nombre]}"]
 
 
-def licencia_ok():
-    if LOCAL:                                  # en la compu: constancia de activación de ESTA compu (sin red)
-        import licencia_compu
-        ok, d = licencia_compu.leer(RAIZ_LOCAL)
-        return (True, "") if ok else (False, d)
-    return (True, "") if not CLIENTE else LIC.ok()
-
-
-# ---------- llaves ----------
-def alumno_de(llave):
-    if not llave or not re.fullmatch(r"est_[A-Za-z0-9_-]{20,64}", llave):
-        return None
-    try:
-        d = json.loads(LLAVES.read_text(encoding="utf-8"))
-    except Exception:
-        return None
-    v = d.get(llave)
-    if not v or not v.get("activa", True):
-        return None
-    vence = v.get("vence")
-    if vence and vence != "nunca" and vence < datetime.date.today().isoformat():
-        return None
-    return v
-
-
+# ---------- acceso: un solo token por instalación ----------
 ESTILOS_EQUIPO = ()     # (2026-12-22) estilos de clientas: solo el equipo los ve y los usa
+YO = {"alumno": "local"}
 
 
 def es_equipo(v):
-    return str((v or {}).get("alumno", "")).startswith(("Alex", "Romina"))
+    return bool(CFG.get("team_styles"))
 
 
 def formatos_de(v):
@@ -108,18 +85,19 @@ def formatos_de(v):
 
 
 def huella(llave):
-    return hashlib.sha256(llave.encode()).hexdigest()[:16]
+    """el dueño de los datos: una sola persona por instalación, así cambiar el token no pierde nada"""
+    return "local"
 
 
 def llave_de(req):
+    """el token, SOLO del encabezado Authorization: Bearer (nunca de la URL)"""
     a = req.headers.get("authorization", "")
-    return a[7:].strip() if a.lower().startswith("bearer ") else req.query_params.get("k", "")
+    return a[7:].strip() if a.lower().startswith("bearer ") else ""
 
 
 def exigir(req):
     k = llave_de(req)
-    v = alumno_de(k)
-    return (k, v) if v else (None, None)
+    return (k, YO) if SH.token_ok(k, TOKEN) else (None, None)
 
 
 # ---------- trabajos ----------
@@ -147,7 +125,7 @@ def publico(t):
                                   "tipo", "origen_clips", "hijos", "n_momentos")}
 
 
-DEEPFILTER = CONF.get("deepfilter", "/opt/creativos/audio/deep-filter")
+DEEPFILTER = SH.deepfilter_bin()
 
 
 def limpiar_audio(d, log):
@@ -187,7 +165,7 @@ def pista_musica(dueno, mid):
 
 
 def mezclar_musica(final, pista, vol, log):
-    """(Alex 2026-12-11) Música de fondo elegida por la persona, en cualquier estilo: baja sola cuando se habla
+    """(2026-12-11) Música de fondo elegida por la persona, en cualquier estilo: baja sola cuando se habla
     (sidechain), entra y sale con fundido y se repite si es más corta que el video. Si falla, queda el video sin música."""
     dur = duracion(final) or 0
     if dur <= 0:
@@ -261,7 +239,13 @@ def correr(cmd, cwd, log):
     t0 = datetime.datetime.now()
     with open(log, "a", encoding="utf-8") as lf:
         lf.write("\n$ " + " ".join(cmd) + "\n"); lf.flush()
-        r = subprocess.run(cmd, cwd=cwd, stdout=lf, stderr=subprocess.STDOUT, text=True)
+        job = pathlib.Path(log).parent.name
+        p = jobprocs.start(job, cmd, cwd=cwd, stdout=lf, stderr=subprocess.STDOUT, text=True)
+        try:
+            p.wait()
+        finally:
+            jobprocs.done(job, p)
+        r = p
         lf.write(f"[tardo {(datetime.datetime.now() - t0).total_seconds():.0f} s]\n")
     if cancelado(pathlib.Path(log).parent):
         raise Cancelado()
@@ -270,11 +254,11 @@ def correr(cmd, cwd, log):
 
 
 def transcribir_con_capcut(t, d, log, escribir):
-    """(Alex 2026-12-11) Modos de transcripcion. rapida = CapCut solo; calidad = WhisperX + CapCut + Claude en los
+    """(2026-12-11) Modos de transcripcion. rapida = CapCut solo; calidad = WhisperX + CapCut + Claude en los
     desacuerdos. Solo en la compu de la persona y con CapCut instalado; si algo falla sigue con WhisperX (el video sale igual).
     Devuelve los argumentos extra para recepcion.py."""
     modo = t.get("transcripcion", "whisperx")
-    if modo not in ("rapida", "calidad") or not LOCAL or (d / "recepcion" / "palabras.json").exists():
+    if modo not in ("rapida", "calidad") or not CAPCUT or (d / "recepcion" / "palabras.json").exists():
         return []
     import transcripcion
     if not transcripcion.capcut_disponible():
@@ -336,10 +320,7 @@ def procesar(tid):
     try:
         if cancelado(d):
             raise Cancelado()
-        ok, motivo = licencia_ok()
-        if not ok:
-            raise PermissionError(motivo)
-        # "Mi video ya viene editado" (sin_corte): la recepción corre con --respetar (Romina 2026-12-11): no corta nada,
+        # "Mi video ya viene editado" (sin_corte): la recepción corre con --respetar (2026-12-11): no corta nada,
         # el bruto es el crudo entero, pero se escucha igual para los subtítulos y los estilos. Sin pantalla de revisar.
         respetar = ["--respetar"] if t.get("sin_corte") else []
         if t.get("fase", "recepcion") == "recepcion":
@@ -441,25 +422,18 @@ async def inicio(req):
 
 
 async def entrar(req):
-    try:
-        k = (await req.json()).get("llave", "").strip()
-    except Exception:
-        k = ""
-    v = alumno_de(k)
+    """el navegador comprueba el token (ya viene en el encabezado) y trae lo que necesita para pintar la app"""
+    k, v = exigir(req)
     if not v:
-        return JSONResponse({"ok": False, "error": "Esa llave no funciona o está vencida."}, 401)
-    ok, motivo = licencia_ok()
-    return JSONResponse({"ok": True, "nombre": v["alumno"], "plan": v.get("plan"), "formatos": formatos_de(v),
-                         "licencia": ok, "licencia_motivo": motivo})
+        return JSONResponse({"ok": False, "error": "Ese token no es el de este Studio."}, 401)
+    return JSONResponse({"ok": True, "nombre": "tu estudio", "formatos": formatos_de(v),
+                         "musica_link": bool(SH.load_config().get("allow_music_download"))})
 
 
 async def subir(req):
     k, v = exigir(req)
     if not v:
         return JSONResponse({"error": "llave"}, 401)
-    ok, motivo = licencia_ok()
-    if not ok:
-        return JSONResponse({"error": motivo}, 402)
     q = req.query_params
     formato = q.get("formato", "basica")
     if formato not in formatos_de(v):
@@ -583,7 +557,7 @@ async def cancelar(req):
     d = TRAB / t["id"]
     (d / "cancelado").write_text(datetime.datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
     if t["estado"] == "trabajando":
-        subprocess.run(["pkill", "-f", f"trabajos/{t['id']}"], capture_output=True)   # corta los procesos de ese video
+        jobprocs.kill_job(d.name)   # stops the tracked processes of this video, on any OS
     else:
         t["estado"] = "cancelado"; escribir(t)
     return JSONResponse({"ok": True})
@@ -594,9 +568,6 @@ async def otro_estilo(req):
     t = propio(req)
     if not t or not (TRAB / t["id"] / "recepcion" / "bruto.mp4").exists():
         return JSONResponse({"error": "Este video todavia no tiene el corte hecho."}, 400)
-    ok, motivo = licencia_ok()
-    if not ok:
-        return JSONResponse({"error": motivo}, 402)
     try:
         q = await req.json()
     except Exception:
@@ -613,9 +584,6 @@ async def cambios(req):
     t = propio(req)
     if not t or t.get("estado") != "listo" or not (TRAB / t["id"] / "recepcion" / "bruto.mp4").exists():
         return JSONResponse({"error": "Este video todavía no está listo."}, 400)
-    ok, motivo = licencia_ok()
-    if not ok:
-        return JSONResponse({"error": motivo}, 402)
     try:
         pedido = ((await req.json()).get("pedido") or "").strip()[:1200]
     except Exception:
@@ -653,7 +621,7 @@ SIN_CORTE_RE = re.compile(
 
 
 def pide_sin_corte(texto):
-    """True si en las indicaciones la persona pide que no se corte (Alex 12-10: lo escribio y el editor corto igual)"""
+    """True si en las indicaciones la persona pide que no se corte (12-10: lo escribio y el editor corto igual)"""
     return bool(SIN_CORTE_RE.search(texto or ""))
 
 
@@ -698,58 +666,23 @@ async def portada(req):
     return FileResponse(jpg, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
 
 
-# ---------- ajustes (solo en la compu de la persona: su propia llave de ApiMart) ----------
-LOCAL = os.environ.get("EDITOR_HOST", "").startswith("127.0.0.1") or CONF.get("modo") == "local"
-RAIZ_LOCAL = pathlib.Path(os.environ.get("EDITOR_RAIZ") or os.getcwd())
-APIMART_TXT = RAIZ_LOCAL / "datos" / "apimart.txt"
-
-
-def apimart_actual():
-    try:
-        return APIMART_TXT.read_text(encoding="utf-8").strip()
-    except Exception:
-        return os.environ.get("APIMART_KEY", "").strip()
-
-
-async def ajustes(req):
-    k, v = exigir(req)
-    if not LOCAL:
-        return JSONResponse({"local": False})
-    if not v:
-        return JSONResponse({"error": "llave", "local": True}, 401)
-    if req.method == "POST":
-        try:
-            q = await req.json()
-        except Exception:
-            return JSONResponse({"error": "datos"}, 400)
-        if "codigo" in q:                      # activar esta compu con el código de licencia
-            import licencia_compu
-            ok, msg = await asyncio.to_thread(licencia_compu.activar, RAIZ_LOCAL, str(q.get("codigo") or ""))
-            if not ok:
-                return JSONResponse({"ok": False, "error": msg}, 400)
-            return JSONResponse({**estado_ajustes(), "mensaje": msg})
-        nueva = str(q.get("apimart") or "").strip()
-        if nueva and (len(nueva) < 20 or re.search(r"\s", nueva)):
-            return JSONResponse({"ok": False, "error": "Esa llave no parece completa. Copiala entera desde ApiMart."}, 400)
-        APIMART_TXT.parent.mkdir(parents=True, exist_ok=True)
-        APIMART_TXT.write_text(nueva, encoding="utf-8")
-        os.environ["APIMART_KEY"] = nueva            # sin reiniciar: los estilos con IA la usan desde el próximo video
-        if "apimart" in sys.modules:
-            sys.modules["apimart"].KEY = nueva
-    return JSONResponse(estado_ajustes())
+# ---------- ajustes ----------
+CAPCUT = False   # CapCut es automatización de escritorio de Windows: no entra en la instalación local (docs/LOCAL_MODE.md)
 
 
 def estado_ajustes():
-    import licencia_compu
-    c = apimart_actual()
-    ok, d = licencia_compu.leer(RAIZ_LOCAL)
-    try:
-        import transcripcion
-        capcut = transcripcion.capcut_disponible()
-    except Exception:
-        capcut = False
-    return {"ok": True, "local": True, "capcut": capcut, "apimart": bool(c), "apimart_fin": c[-4:] if c else "",
-            "licencia": ok, "licencia_cliente": d.get("cliente") if ok else "", "licencia_motivo": "" if ok else d}
+    cfg = SH.load_config()          # se relee: el paso de emparejado escribe el archivo con el servidor andando
+    return {"ok": True, "local": True, "capcut": CAPCUT, "emparejado": bool(cfg["business_url"] and cfg["device_token"]),
+            "business_url": cfg["business_url"], "equipo": bool(cfg["team_styles"]),
+            "musica_link": bool(cfg["allow_music_download"]), "home": str(SH.HOME)}
+
+
+async def ajustes(req):
+    """solo lectura: el emparejado con Business lo escribe el plugin, no esta pantalla"""
+    k, v = exigir(req)
+    if not v:
+        return JSONResponse({"error": "llave", "local": True}, 401)
+    return JSONResponse(estado_ajustes())
 
 
 async def marca(req):
@@ -1032,7 +965,7 @@ async def recursos_lista(req):
 
 
 async def musica_subir(req):
-    """(Alex 2026-12-11) la persona sube su música de fondo (mp3, m4a, wav...). Queda guardada para sus videos.
+    """(2026-12-11) la persona sube su música de fondo (mp3, m4a, wav...). Queda guardada para sus videos.
     La música desde un link (YouTube, Instagram, TikTok) entra por musica_link."""
     k, v = exigir(req)
     if not v:
@@ -1061,7 +994,7 @@ TIPO_MUSICA = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", "
 
 
 async def musica_lista(req):
-    """(Alex 2026-12-11) sección «Mi música»: las canciones que la persona subió o trajo desde un link."""
+    """(2026-12-11) sección «Mi música»: las canciones que la persona subió o trajo desde un link."""
     k, v = exigir(req)
     if not v:
         return JSONResponse({"error": "llave"}, 401)
@@ -1076,7 +1009,7 @@ async def musica_lista(req):
 
 
 async def musica_archivo(req):
-    """la canción para escucharla en el reproductor; con ?k= porque la pide un <audio>"""
+    """la canción para escucharla en el reproductor"""
     k, v = exigir(req)
     p = pista_musica(huella(k), req.path_params["mid"]) if v else None
     if not p:
@@ -1096,42 +1029,46 @@ async def musica_borrar(req):
 
 
 def _ytdlp():
-    """yt-dlp para traer música desde un link: el módulo del mismo Python (editor instalado en la compu)
-    o el que ya está en el servidor. Misma base que el Descargador MCE (carpeta descargador-yt del repo)."""
+    """yt-dlp for music links: ONLY the copy the installer pinned inside this venv (installar.py --musica-link).
+    Never a yt-dlp found on PATH, and never another version."""
     try:
+        from importlib import metadata
+        if metadata.version("yt-dlp") != SH.YTDLP_VERSION:
+            return None
         import yt_dlp  # noqa: F401
-        return [sys.executable, "-m", "yt_dlp"]
-    except ImportError:
-        pass
-    for c in (shutil.which("yt-dlp"), "/opt/yt-venv/bin/yt-dlp", "/opt/creativos/venv/bin/yt-dlp"):
-        if c and os.path.exists(c):
-            return [c]
-    return None
+    except Exception:
+        return None
+    return [sys.executable, "-m", "yt_dlp", "--ignore-config"]
 
 
 AVISO_DESCARGADOR = " Bajala con el Descargador MCE y subila acá como archivo."
 
 
 async def musica_link(req):
-    """(Alex 2026-12-11) música de fondo desde un link (YouTube, Instagram, TikTok...): baja solo el audio en mp3
+    """(2026-12-11) música de fondo desde un link (YouTube, Instagram, TikTok...): baja solo el audio en mp3
     y queda guardada igual que una subida. YouTube suele frenar las descargas que salen de un servidor:
     en el editor online avisamos que use el Descargador MCE; en el editor instalado en la compu anda directo."""
     k, v = exigir(req)
     if not v:
         return JSONResponse({"error": "llave"}, 401)
+    if not SH.load_config().get("allow_music_download"):      # apagado por defecto: puede ir contra las condiciones de las plataformas
+        return JSONResponse({"error": "Traer música desde un link está desactivado en esta instalación. Subí la canción como archivo."}, 403)
     try:
         url = str((await req.json()).get("url", "")).strip()
     except Exception:
         url = ""
     if not re.fullmatch(r"https?://\S{4,500}", url):
         return JSONResponse({"error": "Pegá un link completo (que empiece con https://)."}, 400)
+    try:
+        urlguard.revisar(url)
+    except urlguard.LinkNoPermitido as e:
+        return JSONResponse({"error": str(e)}, 400)
     yd = _ytdlp()
     if not yd:
-        return JSONResponse({"error": "Este editor todavía no puede bajar música desde links." + AVISO_DESCARGADOR}, 501)
+        return JSONResponse({"error": "Falta instalar la pieza para bajar música desde links (instalar.py --musica-link)." + AVISO_DESCARGADOR}, 501)
     h = huella(k); mid = secrets.token_hex(6); carpeta = MUSICA / h
     tmp = carpeta / (mid + ".bajando"); tmp.mkdir(parents=True, exist_ok=True)
-    js = next((["--js-runtimes", rt] for rt in ("deno", "node") if shutil.which(rt)), [])
-    cmd = yd + [url, *js, "--no-playlist", "--no-warnings", "--encoding", "utf-8", "-x", "--audio-format", "mp3",
+    cmd = yd + [url, "--no-playlist", "--no-warnings", "--encoding", "utf-8", "-x", "--audio-format", "mp3",
                 "--audio-quality", "2", "--max-filesize", "60M", "--match-filter", "duration<=1200",
                 "-o", str(tmp / "pista.%(ext)s"), "--print", "after_move:%(title)s"]
     try:
@@ -1210,7 +1147,7 @@ async def recurso_uno(req):
 
 
 async def recurso_archivo(req):
-    """la miniatura (?mini=1) o el archivo para verlo; con ?k= porque lo pide un <img>/<video>"""
+    """la miniatura (?mini=1) o el archivo para verlo"""
     k, v = exigir(req)
     rid = req.path_params["rid"]
     if not v or not re.fullmatch(r"r[0-9a-f]{8}", rid):
@@ -1229,28 +1166,6 @@ async def borrar(req):
         return JSONResponse({"error": "no"}, 400)
     shutil.rmtree(TRAB / t["id"], ignore_errors=True)
     return JSONResponse({"ok": True})
-
-
-async def instalador(req):
-    """el .cmd que deja el ícono en el escritorio de Windows"""
-    url = f"https://{HOST}/"; ico = f"https://{HOST}/icono.ico"
-    ps = (
-        "$ErrorActionPreference='Stop';"
-        "$d=Join-Path $env:LOCALAPPDATA 'StudioMCE';New-Item -ItemType Directory -Force $d|Out-Null;"
-        f"Invoke-WebRequest -UseBasicParsing '{ico}' -OutFile (Join-Path $d 'icono.ico');"
-        "$nav=@(\"$env:ProgramFiles\\Google\\Chrome\\Application\\chrome.exe\",\"${env:ProgramFiles(x86)}\\Google\\Chrome\\Application\\chrome.exe\",\"$env:LOCALAPPDATA\\Google\\Chrome\\Application\\chrome.exe\",\"${env:ProgramFiles(x86)}\\Microsoft\\Edge\\Application\\msedge.exe\",\"$env:ProgramFiles\\Microsoft\\Edge\\Application\\msedge.exe\")|?{Test-Path $_}|select -First 1;"
-        "if(-not $nav){Write-Host 'No encontre Chrome ni Edge';exit 1};"
-        "$esc=[Environment]::GetFolderPath('Desktop');$w=New-Object -ComObject WScript.Shell;"
-        "foreach($lugar in @($esc,(Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs'))){"
-        "$s=$w.CreateShortcut((Join-Path $lugar 'Studio MCE.lnk'));$s.TargetPath=$nav;"
-        f"$s.Arguments='--app={url} --user-data-dir=\"'+(Join-Path $d 'perfil')+'\" --window-size=1280,820';"
-        "$s.IconLocation=(Join-Path $d 'icono.ico');$s.Description='Studio MCE by Consciencia MCE';$s.Save()};"
-        "Write-Host 'Listo: Studio MCE quedo en tu escritorio.'"
-    )
-    cmd = ("@echo off\r\necho Instalando Studio MCE...\r\n"
-           f"powershell -NoProfile -ExecutionPolicy Bypass -Command \"{ps}\"\r\necho.\r\npause\r\n")
-    return Response(cmd, media_type="application/octet-stream",
-                    headers={"Content-Disposition": 'attachment; filename="instalar-studio-mce.cmd"'})
 
 
 # (2026-12-20) módulos nuevos: reciben este módulo para usar exigir/huella/propio sin importarlo dos veces
@@ -1307,17 +1222,62 @@ app = Starlette(routes=[
     Route("/api/recursos/{rid}/archivo", R(recurso_archivo)),
     Route("/api/trabajos/{tid}/video", R(video)),
     Route("/api/trabajos/{tid}/crudo", R(crudo)),
-    Route("/descargar/windows", R(instalador)),
+    Mount("/fuentes", StaticFiles(directory=FUENTES_DIR), name="fuentes"),   # bundled OFL fonts; the UI loads no font CDN
     Mount("/", StaticFiles(directory=WEB), name="web"),
 ])
 
 
+# ---------- guardia: solo esta compu, solo con token ----------
+HOSTS_OK = {f"127.0.0.1:{PUERTO}", f"localhost:{PUERTO}", "127.0.0.1", "localhost"}
+CABECERAS_SEG = [(b"x-content-type-options", b"nosniff"), (b"referrer-policy", b"no-referrer"),
+                 (b"x-frame-options", b"DENY"), (b"cache-control", b"no-store"),
+                 (b"content-security-policy", b"default-src 'self'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; "
+                  b"style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; frame-ancestors 'none'; "
+                  b"base-uri 'none'; form-action 'self'")]
+
+
+class Guardia:
+    """ASGI puro (el upload es streaming). Dos cosas: (1) rechaza un Host que no sea de esta compu (defiende de DNS rebinding);
+    (2) todo /api pide Authorization: Bearer con el token de esta instalación. No hay CORS: ningún otro sitio puede llamar al editor."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            if scope["type"] == "lifespan":
+                return await self.app(scope, receive, send)
+            return
+        h = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
+        if h.get("host", "").lower() not in HOSTS_OK:
+            return await self._corto(send, 421, b"host")
+        if scope["path"].startswith("/api/") or scope["path"] == "/api":
+            a = h.get("authorization", "")
+            tok = a[7:].strip() if a[:7].lower() == "bearer " else ""
+            if not SH.token_ok(tok, TOKEN):
+                return await self._corto(send, 401, b'{"error":"llave"}', b"application/json")
+
+        async def con_cabeceras(m):
+            if m["type"] == "http.response.start":
+                ya = {k.lower() for k, _ in m.get("headers", [])}
+                m = {**m, "headers": list(m.get("headers", [])) + [x for x in CABECERAS_SEG if x[0] not in ya]}
+            await send(m)
+        await self.app(scope, receive, con_cabeceras)
+
+    @staticmethod
+    async def _corto(send, status, body, tipo=b"text/plain"):
+        await send({"type": "http.response.start", "status": status,
+                    "headers": [(b"content-type", tipo), (b"content-length", str(len(body)).encode())] + CABECERAS_SEG})
+        await send({"type": "http.response.body", "body": body})
+
+
+app = Guardia(app)
+
+
 def main():
-    if LIC:
-        LIC.vigilar()
     reencolar()
     threading.Thread(target=obrero, daemon=True).start()
-    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("EDITOR_PORT", CONF.get("puerto", 8800))), log_level="warning")
+    print(f"Studio MCE escuchando en http://{BIND}:{PUERTO}  (solo esta compu). Token en: {SH.TOKEN_FILE}", flush=True)
+    uvicorn.run(app, host=BIND, port=PUERTO, log_level="warning")
 
 
 if __name__ == "__main__":

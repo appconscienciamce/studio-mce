@@ -27,7 +27,7 @@ Lo instalás igual que el editor base (ver `docs/` y `editor-app/licencias/insta
 
 ## Demo (`demo/`)
 
-Studio MCE completo funcionando solo en el navegador, sin servidor y con datos de ejemplo (el video de Santiago en los 8 estilos). En Windows: doble clic en `Abrir Studio MCE.cmd`; en Mac: abrir `app/index.html` con Chrome. Para entrar, cualquier llave.
+Studio MCE completo funcionando solo en el navegador, sin servidor y con datos de ejemplo (un video de ejemplo en los 8 estilos). En Windows: doble clic en `Abrir Studio MCE.cmd`; en Mac: abrir `app/index.html` con Chrome. Para entrar, cualquier llave.
 
 Además de la edición, suma las secciones que vienen después:
 

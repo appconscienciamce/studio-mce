@@ -5,8 +5,8 @@
 const $$=s=>[...document.querySelectorAll(s)];
 const API=(u,o={})=>fetch(u,{...o,headers:{...H(),'Content-Type':'application/json',...(o.headers||{})}});
 const toast=t=>{let e=document.querySelector('.toast');if(!e){e=document.createElement('div');e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2800)};
-const mini=id=>window.URL_FOTO?window.URL_FOTO(id,1):`/api/recursos/${id}/archivo?mini=1&k=${encodeURIComponent(LL)}`;
-const archivo=id=>window.URL_FOTO?window.URL_FOTO(id):`/api/recursos/${id}/archivo?k=${encodeURIComponent(LL)}`;
+const mini=id=>`/api/recursos/${id}/archivo?mini=1`;
+const archivo=id=>`/api/recursos/${id}/archivo`;
 const FOTO=/\.(jpe?g|png|webp|heic|heif)$/i, VIDEO=/\.(mp4|mov|m4v|webm)$/i;
 let R={items:[],albumes:[],estilos:['basico','basico-fotos','cine','cine-fotos'],ocupado:0,tope:1};
 let filtroAlbum='*', filtroTipo='todo', subiendo=false, sondeo=null;
@@ -125,7 +125,7 @@ function pintarRec(){
 }
 function tarjeta(x){
   const proc=x.estado==='procesando'?'Preparando…':x.estado==='etiquetando'?'La IA la está mirando…':x.estado==='error'?'No se pudo procesar':'';
-  return `<div class="rc" data-id="${x.id}"><div class="im">${x.estado==='procesando'?'':`<img src="${mini(x.id)}" alt="" loading="lazy">`}
+  return `<div class="rc" data-id="${x.id}"><div class="im">${x.estado==='procesando'?'':`<img data-asrc="${mini(x.id)}" alt="" loading="lazy">`}
     <span class="tp">${x.tipo==='video'?'🎞 '+(x.dur?Math.round(x.dur)+' s':'video'):'📷 foto'}</span><button class="x" title="Borrar">✕</button>
     ${proc?`<div class="proc">${x.estado!=='error'?'<span class="ps va" style="display:inline-flex"><i></i></span>':''}${proc}</div>`:''}</div>
    <div class="et ${x.estado==='listo'&&!x.etiqueta?'vacia':''}">${x.estado==='listo'?(x.etiqueta?esc(x.etiqueta):'Sin descripción: escribila para que la IA la pueda usar'):esc(x.nombre)}
@@ -149,7 +149,7 @@ function ver(x){
   let m=$('#modalRec');
   if(!m){m=document.createElement('div');m.id='modalRec';m.className='modal';document.body.appendChild(m);m.onclick=e=>{if(e.target===m){m.classList.remove('on');m.innerHTML=''}}}
   m.innerHTML=`<div class="caja verRec" style="display:block;max-width:none;width:auto;padding:16px"><button class="x" onclick="this.closest('.modal').classList.remove('on')">✕</button>
-   ${x.tipo==='video'?`<video src="${archivo(x.id)}" autoplay loop muted playsinline controls></video>`:`<img src="${archivo(x.id)}" alt="">`}
+   ${x.tipo==='video'?`<video data-asrc="${archivo(x.id)}" autoplay loop muted playsinline controls></video>`:`<img data-asrc="${archivo(x.id)}" alt="">`}
    <p style="max-width:600px;margin-top:10px;color:var(--hueso2);font-size:13px">${esc(x.etiqueta||'')}</p></div>`;
   m.classList.add('on');
 }
@@ -193,7 +193,7 @@ window.abrir=abrir=async function(id){await abOrig(id);
   const datos=document.querySelector('#tCuerpo .datos');
   if(datos&&t.usados&&t.usados.length){
     datos.insertAdjacentHTML('beforeend',`<div id="recUsados"><small>Tus fotos y videos que usó</small><div class="usados">${t.usados.map(u=>
-      `<div><img src="${mini(u.id)}" alt="" onerror="this.style.opacity=.2">${typeof u.de==='number'?u.de.toFixed(1)+' s':esc(String(u.de||''))}</div>`).join('')}</div></div>`)}
+      `<div><img data-asrc="${mini(u.id)}" alt="" onerror="this.style.opacity=.2">${typeof u.de==='number'?u.de.toFixed(1)+' s':esc(String(u.de||''))}</div>`).join('')}</div></div>`)}
   else if(datos&&t.recursos)datos.insertAdjacentHTML('beforeend',`<div id="recUsados"><small>Tus fotos y videos</small><span style="font-size:12.5px;color:var(--tenue)">Ninguno encajaba con lo que dijiste en este video.</span></div>`);
   // selector en "Probar otro estilo"
   const ox=$('#otroExtra');

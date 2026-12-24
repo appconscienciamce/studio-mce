@@ -2,7 +2,7 @@
 terminal, tildes, comparaciones, grilla de variantes y subtitulo grande de 1-3 palabras). Pensado para reels VERTICALES.
 Corre sobre el corte APROBADO (recepcion/bruto.mp4) y arma un proyecto HyperFrames desde <carpeta>/plan_e4.json.
 Uso: python armar_e4.py <carpeta> [--solo-armar] [--workers 2] [--borrador]
-Requiere Node.js 22+ (npx). La voz es la del video; la cara aparece adentro del celular cuando no hay una escena encima.
+Requiere Node.js 22+ y HyperFrames instalado con npm ci (desactivado por defecto). La voz es la del video; la cara aparece adentro del celular cuando no hay una escena encima.
 
 plan_e4.json  (TODOS los tiempos en segundos del CORTE, igual que recepcion/palabras_bruto.json)
 {
@@ -42,13 +42,17 @@ import shutil
 import subprocess
 import sys
 
-HF = "hyperframes@0.9.61"
+import studio_home as _home
+if not _home.hyperframes_enabled():
+    sys.exit("Los estilos animados (HyperFrames) están desactivados. Ver docs/LOCAL_MODE.md.")
+HFBIN = _home.hyperframes_bin()
+if not os.path.exists(HFBIN):
+    sys.exit("Falta HyperFrames: correr «npm ci» en la carpeta estudio-ia/paquete (ver docs/LOCAL_MODE.md).")
 D = os.path.abspath(sys.argv[1])
 P = os.path.join(D, "e4")
 R = os.path.join(D, "recepcion")
 BR, PAL = os.path.join(R, "bruto.mp4"), os.path.join(R, "palabras_bruto.json")
 plan = json.load(open(os.path.join(D, "plan_e4.json"), encoding="utf-8"))
-NPX = shutil.which("npx") or shutil.which("npx.cmd")
 WORKERS = sys.argv[sys.argv.index("--workers") + 1] if "--workers" in sys.argv else "auto"
 
 
@@ -393,10 +397,12 @@ host = lambda cid, a, b, z: (f'<div id="{cid}" data-composition-id="{cid}" data-
                              f'data-duration="{b - a:.2f}" data-track-index="{z}" data-track-kind="{"captions" if cid == "subs" else "graphics"}" '
                              f'data-width="{W}" data-height="{H}" style="z-index:{z}"></div>')
 tx, ty, tw, th = TEL
+_home.copy_gsap(P)
+_home.copy_fonts(P)
 open(os.path.join(P, "index.html"), "w", encoding="utf-8").write(f"""<!doctype html>
 <html><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&family=Playfair+Display:ital,wght@1,500;1,600;1,700&display=block">
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script></head>
+<link rel="stylesheet" href="fuentes.css">
+<script src="gsap.min.js"></script></head>
 <body style="margin:0;background:{FONDO}">
 <div id="root" data-composition-id="main" data-start="0" data-duration="{DUR}" data-width="{W}" data-height="{H}">
  <div id="bg" style="position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse at 50% 38%,#FFF8F1 0%,{FONDO} 55%,#E9D7C6 100%)"></div>
@@ -422,7 +428,7 @@ if "--solo-armar" in sys.argv:
 # ---------- render + musica ----------
 SIN = os.path.join(D, "_e4_sin_musica.mp4")
 print("renderizando con HyperFrames...", flush=True)
-sh(NPX, "-y", HF, "render", P, "-o", SIN, "--quality", "draft" if "--borrador" in sys.argv else "looks", "--workers", WORKERS)
+sh(HFBIN, "render", P, "-o", SIN, "--quality", "draft" if "--borrador" in sys.argv else "looks", "--workers", WORKERS)
 SAL = os.path.join(D, "final_e4.mp4")
 mus = plan.get("musica")
 if mus:

@@ -4,19 +4,18 @@ resalta la palabra que se está diciendo (color de letra, subrayado o fondo detr
 Charla limpia) y subtitular_reel.py (Básico / Básico con fotos). Sin opciones esos scripts quedan EXACTAMENTE como antes.
 
 opciones = {"fuente": "poppins", "palabras": 3, "tam": "media", "color": "#F2C94C", "resalte": "color"}
-  fuente:   poppins | montserrat | anton | bebas | tiktok | playfair
+  fuente:   poppins | montserrat | anton | bebas | playfair   (todas con licencia OFL)
   palabras: 1 a 5 por renglón (3 recomendado)
   tam:      chica | media | grande
   resalte:  color | subrayado | fondo | ninguno
 """
 import re
 
-FUENTES = {   # nombre en la app -> (familia ASS, negrita, mayúsculas, tamaño base). Todas en /usr/local/share/fonts/creativos
+FUENTES = {   # nombre en la app -> (familia ASS, negrita, mayúsculas, tamaño base). Todas en extras/fuentes (OFL)
     "poppins": ("Poppins SemiBold", 0, False, 84),
     "montserrat": ("Montserrat ExtraBold", 0, True, 78),
     "anton": ("Anton", 0, True, 104),
     "bebas": ("Bebas Neue", 0, True, 118),
-    "tiktok": ("TikTok Sans ExtraBold", 0, False, 84),
     "playfair": ("Playfair Display", 1, False, 88),
 }
 TAMS = {"chica": 0.8, "media": 1.0, "grande": 1.22}
@@ -75,8 +74,9 @@ def grupos(words, n):
 
 
 ARCHIVOS = {"poppins": "Poppins-SemiBold.ttf", "montserrat": "Montserrat-ExtraBold.ttf", "anton": "Anton-Regular.ttf",
-            "bebas": "BebasNeue-Regular.ttf", "tiktok": "TikTokSans-ExtraBold.ttf", "playfair": "PlayfairDisplay-Bold.ttf"}
-DIR_FUENTES = "/usr/local/share/fonts/creativos"
+            "bebas": "BebasNeue-Regular.ttf", "playfair": "PlayfairDisplay-Bold.ttf"}
+import studio_home as _home
+DIR_FUENTES = str(_home.FUENTES)
 ANCHO_UTIL = 960            # 1080 menos los márgenes: un renglón más ancho se achica para que no se salga
 
 

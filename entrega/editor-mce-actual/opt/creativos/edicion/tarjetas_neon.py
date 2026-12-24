@@ -7,7 +7,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 FPS = 30
-ANTON = "/usr/local/share/fonts/creativos/Anton-Regular.ttf"
+import studio_home as _home
+ANTON = str(_home.FUENTES / "Anton-Regular.ttf")
 
 def _ease_back(x, s=1.9):
     x -= 1; return x * x * ((s + 1) * x + s) + 1

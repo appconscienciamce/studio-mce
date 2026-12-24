@@ -1,4 +1,4 @@
-"""TRANSCRIPCION RAPIDA CON CAPCUT (Tu Editor Consciente, Alex 2026-12-11).
+"""TRANSCRIPCION RAPIDA CON CAPCUT (2026-12-11).
 
 Arma un borrador de CapCut con el video, abre CapCut, toca Subtitulos > Generar solo, guarda,
 cierra y deja las palabras con tiempo en el mismo formato que recepcion/palabras.json (WhisperX).

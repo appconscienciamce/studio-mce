@@ -1,5 +1,5 @@
-"""Genera el proyecto HyperFrames del estilo E3 (Motion UI con presentador) con la marca de Alex.
-Uso (en el VPS): python armar_e3.py <dir_proyecto> <palabras_out.json>
+"""Genera el proyecto HyperFrames del estilo E3 (Motion UI con presentador) con una marca de ejemplo.
+Uso: python armar_e3.py <dir_proyecto> <palabras_out.json>
 Assets esperados en <dir>/assets: cam.mp4 (presentador ya cortado y con color), cut_egipto.webm, cut_inic.webm,
 img/*.png, musica.mp3, sfx/*.mp3"""
 import json, os, sys, html
@@ -199,7 +199,7 @@ tl.to("#g{i}-w",{{opacity:0,scale:.7,y:-40,duration:.28,ease:"power2.in"}},{b-a-
 scene("final", f"""
 <div id="f-bg" style="position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(42,31,20,.92),rgba(11,11,13,.98) 70%)"></div>
 <div id="f-box" style="position:absolute;top:720px;left:0;right:0;text-align:center">
-  <div id="f-name" style="font-family:Montserrat;font-weight:800;font-size:64px;letter-spacing:.3em;color:{HUESO}">ALEX MORALES</div>
+  <div id="f-name" style="font-family:Montserrat;font-weight:800;font-size:64px;letter-spacing:.3em;color:{HUESO}">TU NOMBRE</div>
   <div id="f-sub" style="font-family:'Playfair Display';font-style:italic;font-size:76px;color:{ORO2};margin-top:12px">luz y sombra</div>
   <div id="f-btn" style="display:inline-block;margin-top:70px;padding:24px 54px;border-radius:60px;background:{ORO};color:{NEGRO};
     font-family:Inter;font-weight:900;font-size:36px;box-shadow:0 0 40px rgba(217,164,65,.5)">Seguime para ver más</div>
@@ -252,8 +252,10 @@ for a, b in MARCOS:
     cam_js.append(f'tl.to("#cam-frame",{{opacity:1,duration:.4}},{a+0.15:.2f});')
     cam_js.append(f'tl.to("#cam",{{scale:1,y:0,borderRadius:"0px",duration:.5,ease:"power3.inOut"}},{b-0.25:.2f});')
     cam_js.append(f'tl.to("#cam-frame",{{opacity:0,duration:.25}},{b-0.3:.2f});')
+import studio_home as _home
+_home.copy_gsap(D)
 open(f"{D}/index.html", "w", encoding="utf-8").write(f"""<!doctype html>
-<html><head><meta charset="utf-8"><script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script></head>
+<html><head><meta charset="utf-8"><script src="gsap.min.js"></script></head>
 <body style="margin:0;background:{NEGRO}">
 <div id="root" data-composition-id="main" data-start="0" data-duration="{DUR}" data-width="{W}" data-height="{H}">
   <div id="bg" style="position:absolute;inset:0;background:radial-gradient(circle at 50% 30%,#2a1f14 0%,{NEGRO} 65%);z-index:0"></div>

@@ -1,7 +1,7 @@
 """EDICION COMPLETA · estilo E3 "Motion UI con presentador". Corre sobre el corte APROBADO (recepcion/bruto.mp4).
 Arma un proyecto HyperFrames (HTML -> video) desde <carpeta>/plan_e3.json, lo renderiza y le mezcla la musica.
 Uso: python armar_e3.py <carpeta> [--solo-armar] [--workers 2] [--borrador]
-Requiere Node.js 22+ (npx) ademas de lo del Estudio. La primera vez baja HyperFrames y un Chrome propio (unos minutos).
+Requiere Node.js 22+ y HyperFrames instalado con npm ci (ver docs/LOCAL_MODE.md); desactivado por defecto.
 
 plan_e3.json  (TODOS los tiempos en segundos del CORTE, igual que recepcion/palabras_bruto.json)
 {
@@ -42,13 +42,17 @@ import shutil
 import subprocess
 import sys
 
-HF = "hyperframes@0.9.61"
+import studio_home as _home
+if not _home.hyperframes_enabled():
+    sys.exit("Los estilos animados (HyperFrames) están desactivados. Ver docs/LOCAL_MODE.md.")
+HFBIN = _home.hyperframes_bin()
+if not os.path.exists(HFBIN):
+    sys.exit("Falta HyperFrames: correr «npm ci» en la carpeta estudio-ia/paquete (ver docs/LOCAL_MODE.md).")
 D = os.path.abspath(sys.argv[1])
 P = os.path.join(D, "e3")
 R = os.path.join(D, "recepcion")
 BR, PAL = os.path.join(R, "bruto.mp4"), os.path.join(R, "palabras_bruto.json")
 plan = json.load(open(os.path.join(D, "plan_e3.json"), encoding="utf-8"))
-NPX = shutil.which("npx") or shutil.which("npx.cmd")
 WORKERS = sys.argv[sys.argv.index("--workers") + 1] if "--workers" in sys.argv else "auto"
 
 
@@ -75,7 +79,7 @@ F_TXT = m.get("tipografia_texto") or "Inter"
 def fuentes(t):
     return t.replace("'Playfair Display'", f"'{F_TIT}'").replace("font-family:Inter", f"font-family:'{F_TXT}'")
 _extra = [f for f in {F_TIT, F_TXT} if f not in ("Playfair Display", "Inter")]
-FUENTES_EXTRA = "".join(f'\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={f.replace(" ", "+")}&display=block">' for f in _extra)   # (Blanca 2026-12-01) pared clara: los titulos dorados no se leen
+FUENTES_EXTRA = ""   # brand fonts that are not bundled fall back to the bundled ones; nothing is fetched from a font CDN  # (Blanca 2026-12-01) pared clara: los titulos dorados no se leen
 MARRON = m.get("texto_oscuro", "#4a3420")
 _l = [int(FONDO.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)]
 FONDO_LUZ = 0.2126 * _l[0] + 0.7152 * _l[1] + 0.0722 * _l[2] > 0.55   # fondo de la marca claro: el subtitulo del marco va oscuro
@@ -282,7 +286,7 @@ if letras_cortes and "--solo-armar" not in sys.argv:
         if not os.path.exists(cut):
             sh("ffmpeg", "-y", "-v", "error", "-ss", f"{a:.3f}", "-i", BR, "-t", f"{b - a:.3f}", "-an", "-c:v", "libx264", "-crf", "14", seg)
             print(f"recortando a la persona ({b - a:.1f} s, tarda ~20x la duracion)...", flush=True)
-            sh(NPX, "-y", HF, "remove-background", seg, "-o", cut, "--quality", "best")
+            sh(HFBIN, "remove-background", seg, "-o", cut, "--quality", "best")
 for n, a, b in letras_cortes:
     cortes_html += (f'<video id="cut{n}" class="clip" src="assets/cut{n}.webm" data-start="{a:.2f}" data-duration="{b - a:.2f}" data-media-start="0" muted '
                     f'data-layout-allow-occlusion style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:4"></video>')
@@ -339,11 +343,12 @@ for i, (a, b) in enumerate(MARCOS):
         cam += [f'tl.to("#cam",{{{MARCO},borderRadius:"44px",duration:.55,ease:"power3.inOut"}},{a:.2f});', f'tl.to("#cam-frame",{{opacity:1,duration:.4}},{a + .15:.2f});']
     if not sig:
         cam += [f'tl.to("#cam",{{scale:1,x:0,y:0,borderRadius:"0px",duration:.55,ease:"power3.inOut"}},{b - .3:.2f});', f'tl.to("#cam-frame",{{opacity:0,duration:.25}},{b - .35:.2f});']
+_home.copy_gsap(P)
+_home.copy_fonts(P)
 open(os.path.join(P, "index.html"), "w", encoding="utf-8").write(f"""<!doctype html>
 <html><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&family=Montserrat:wght@700;800&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=block">
-{FUENTES_EXTRA}
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script></head>
+<link rel="stylesheet" href="fuentes.css">
+<script src="gsap.min.js"></script></head>
 <body style="margin:0;background:{NEGRO}">
 <div id="root" data-composition-id="main" data-start="0" data-duration="{DUR}" data-width="{W}" data-height="{H}">
  <div id="bg" style="position:absolute;inset:0;background:radial-gradient(circle at 30% 40%,{FONDO} 0%,{NEGRO} 65%);z-index:0"></div>
@@ -393,7 +398,7 @@ if "--solo-armar" in sys.argv:
 # ---------- render + musica ----------
 SIN = os.path.join(D, "_e3_sin_musica.mp4")
 print("renderizando con HyperFrames...", flush=True)
-sh(NPX, "-y", HF, "render", P, "-o", SIN, "--quality", "draft" if "--borrador" in sys.argv else "looks", "--workers", WORKERS)
+sh(HFBIN, "render", P, "-o", SIN, "--quality", "draft" if "--borrador" in sys.argv else "looks", "--workers", WORKERS)
 SAL = os.path.join(D, "final_e3.mp4")
 placa = [float(e["de"]) for e in plan.get("escenas", []) if e["tipo"] == "placa_final"]
 ult = max([t for _, t, _ in words if t < DUR] or [0]) + 0.6   # la ultima palabra dura ~0,6 s

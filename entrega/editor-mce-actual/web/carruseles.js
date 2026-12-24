@@ -2,8 +2,6 @@
 // La IA escribe las placas con la marca de la persona (POST /api/carrusel); el diseño se dibuja acá, en el navegador:
 // sin costo de imágenes, se edita al instante y baja en PNG listo para subir. Se carga después de extras.js.
 (function(){
-if(!document.getElementById('carFuentes')){const l=document.createElement('link');l.id='carFuentes';l.rel='stylesheet';
-  l.href='https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=DM+Mono:wght@500&display=swap';document.head.appendChild(l)}
 const $$=s=>[...document.querySelectorAll(s)];
 const API=(u,o={})=>fetch(u,{...o,headers:{...H(),'Content-Type':'application/json',...(o.headers||{})}});
 const toast=t=>{let e=document.querySelector('.toast');if(!e){e=document.createElement('div');e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)};
@@ -19,7 +17,7 @@ const PLANTILLAS=[
  {id:'suave',nom:'Suave · tu foto',foto:true},
 ];
 const esFoto=()=>!!(PLANTILLAS.find(p=>p.id===dis.plantilla)||{}).foto;
-// (2026-12-12, Alex) COMBINACIONES DE COLOR para historias, como las de las cuentas de referencia (REFERENCIAS.md):
+// (2026-12-12) COMBINACIONES DE COLOR para historias, como las de las cuentas de referencia (REFERENCIAS.md):
 // caja = fondo del rótulo, fg = su letra, hl/hlFg = la palabra resaltada (*así*), fondo/tit/txt = versión sin foto.
 // Se elige una para toda la secuencia, se puede alternar claro/oscuro entre historias y cambiar el color de una sola.
 const COMBOS=[
@@ -48,7 +46,7 @@ const TIPOS={carrusel:{eyeb:'Carruseles',h2:'Tus ideas, <em>en carrusel.</em>',s
  historias:{eyeb:'Historias',h2:'Tus historias, <em>en 3 pasos.</em>',sub:'Contá de qué querés hablar, elegí qué querés lograr y la IA te arma las historias listas para subir: imágenes verticales con tu marca y un sticker sugerido para cada una.',cant:[3,5,7],def:5,lbl:'Cantidad de historias',btn:'Crear mis historias',una:'historia',varias:'historias',ph:'Ej.: que la última invite a responder «QUIERO» por mensaje'}};
 // (2026-12-12, pedido de Santi) ESTUDIO DE HISTORIAS: se elige el objetivo y sale la secuencia (etapas en orden).
 // La cantidad de historias = la cantidad de etapas. Cada etapa se puede renombrar, sacar, sumar o mover antes de crear.
-// (2026-12-12 v2, Alex: "no termino de entenderlo") 3 pasos guiados: 4 objetivos grandes (principal:1) y el resto en «Más objetivos».
+// (2026-12-12 v2: "no termino de entenderlo") 3 pasos guiados: 4 objetivos grandes (principal:1) y el resto en «Más objetivos».
 const OBJETIVOS=[
  {id:'conectar',principal:1,nom:'Conectar',sub:'Que te conozcan y confíen en vos',et:[['Gancho','un momento real que despierte curiosidad'],['Tu momento','qué estás viviendo o haciendo, como si lo vieran en vivo'],['Detrás de escena','algo que nadie ve de tu trabajo o tu vida'],['Lo que pensás','tu mirada sobre eso, en una idea'],['Pregunta','cerrá con una pregunta para que te respondan']]},
  {id:'vender',principal:1,nom:'Vender',sub:'Llevar a la acción con una oferta clara',et:[['Gancho','nombrá el dolor de quien mira en una pregunta'],['Problema','por qué le pasa, sin culparlo'],['Lo que cambia','cómo se ve la vida resuelta'],['Prueba','un caso, un resultado real o tu experiencia'],['Oferta','qué ofrecés, en simple'],['Acción','qué tiene que hacer ahora (link o palabra clave)']]},
@@ -448,7 +446,7 @@ const fuentes=async()=>{await fuentesBase();if(esFoto())await prepararFotos()};
 async function dibujar(i){await fuentes();const cv=$$('#carRes .placa canvas')[i];if(cv&&actual)pintar(cv,i)}
 async function dibujarTodas(){await fuentes();$$('#carRes .placa canvas').forEach((cv,i)=>actual&&actual.slides[i]&&pintar(cv,i))}
 
-/* ---------- estilos con foto (Alex 2026-12-11) ----------
+/* ---------- estilos con foto (2026-12-11) ----------
    Referencias: carruseles e historias de Consciencia MCE. IMPACTO = foto oscura, título gigante con la palabra clave
    en un recuadro de color, esquinas de visor y contador 02 / 08. SUAVE = foto luminosa, letra redonda centrada y
    resaltado crema. En historias, el texto va en rótulos (cajas blancas, como el texto con fondo de Instagram). */
@@ -457,15 +455,15 @@ const sinAst=o=>({...o,titulo:limpio(o.titulo),texto:limpio(o.texto)});
 let FOTOS=[];const IMGS={};
 async function cargarFotos(){try{const r=await API('/api/recursos');if(!r.ok)return;const j=await r.json();
   FOTOS=(j.items||[]).filter(x=>x.tipo!=='video'&&x.estado!=='error'&&x.estado!=='procesando').map(x=>x.id)}catch(e){}}
-const urlFoto=(id,mini)=>window.URL_FOTO?window.URL_FOTO(id,mini):`/api/recursos/${id}/archivo?${mini?'mini=1&':''}k=${encodeURIComponent(typeof LL!=='undefined'?LL:'')}`;
+const urlFoto=(id,mini)=>`/api/recursos/${id}/archivo${mini?'?mini=1':''}`;
 const fotoDe=i=>{const s=actual&&actual.slides[i];if(s&&s.foto==='-')return null;return (s&&s.foto)||(FOTOS.length?FOTOS[i%FOTOS.length]:null)};
-function cargarImg(id){if(!IMGS[id])IMGS[id]=new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=urlFoto(id)});return IMGS[id]}
+function cargarImg(id){if(!IMGS[id])IMGS[id]=new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);mediaURL(urlFoto(id)).then(u=>{im.src=u},()=>ok(null))});return IMGS[id]}
 const LISTAS={};
 async function prepararFotos(){if(!actual)return;for(let i=0;i<actual.slides.length;i++){const id=fotoDe(i);if(id&&!LISTAS[id])LISTAS[id]=await cargarImg(id)}}
 function elegirFoto(i){
   const d=document.createElement('div');d.className='lupa';d.style.cursor='default';const act=fotoDe(i);
   d.innerHTML=`<div class="cajax" style="max-width:760px;width:100%;max-height:82vh;overflow:auto"><div class="cabx"><b>Foto de fondo</b><small>Elegí una de tus fotos para esta ${TIPOS[tipo].una}.</small></div>
-   <div class="fotx">${FOTOS.map(id=>`<button data-id="${id}" class="${id===act?'on':''}"><img src="${urlFoto(id,1)}" loading="lazy" alt=""></button>`).join('')}<button data-id="-" style="aspect-ratio:4/5;color:var(--tenue);font-size:12px">Sin foto</button></div>
+   <div class="fotx">${FOTOS.map(id=>`<button data-id="${id}" class="${id===act?'on':''}"><img data-asrc="${urlFoto(id,1)}" loading="lazy" alt=""></button>`).join('')}<button data-id="-" style="aspect-ratio:4/5;color:var(--tenue);font-size:12px">Sin foto</button></div>
    ${FOTOS.length?'':'<p style="color:var(--tenue);font-size:13px;margin-top:10px">Todavía no subiste fotos. Subilas en «Recursos».</p>'}</div>`;
   d.onclick=e=>{if(e.target===d)d.remove()};document.body.appendChild(d);
   d.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{actual.slides[i].foto=b.dataset.id;d.remove();await fuentes();dibujar(i);guardarLuego()})}

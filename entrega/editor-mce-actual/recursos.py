@@ -1,4 +1,4 @@
-"""MIS FOTOS Y VIDEOS (Tu Editor Consciente, 2026-12-10). Alex: "tengo fotos y videos del viaje y el editor no los puede usar".
+"""MIS FOTOS Y VIDEOS (Tu Editor Consciente, 2026-12-10). Pedido: "tengo fotos y videos del viaje y el editor no los puede usar".
 
 Biblioteca propia de cada persona para el B-roll: sube fotos y videos (separados en álbumes, ej. "Egipto"), el servidor los
 achica a un tamaño de trabajo, la IA mira cada uno UNA vez y escribe qué se ve (etiqueta editable), y al editar el planificador
