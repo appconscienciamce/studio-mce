@@ -93,11 +93,11 @@ for i, (a, b) in enumerate(keep):
     lista.append(f"file '{os.path.basename(f)}'"); acc += d; uniones.append(round(acc, 2))
 open(os.path.join(R, "_t", "lista.txt"), "w").write("\n".join(lista) + "\n")
 json.dump(ZOOMS, open(os.path.join(R, "zooms.json"), "w"))
-# limpieza de voz SUAVE (Alex 2026-11-25: la fuerte "se escucha medio feo"; reduce ruido sin sonar a robot)
+# limpieza de voz SUAVE (2026-11-25: la fuerte "se escucha medio feo"; reduce ruido sin sonar a robot)
 LIMPIEZA_SUAVE = ("highpass=f=80,afftdn=nf=-32:nr=10:tn=1,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=3500:t=q:w=1.2:g=2,"
                   "acompressor=threshold=-20dB:ratio=2.5:attack=15:release=200:makeup=2,loudnorm=I=-14:TP=-1.5:LRA=11")
 BR = os.path.join(R, "bruto.mp4")
-# limpieza con IA (Alex 2026-11-28 eligio "IA maxima" en la comparativa): DeepFilterNet sin tope + EQ suave
+# limpieza con IA (2026-11-28 eligio "IA maxima" en la comparativa): DeepFilterNet sin tope + EQ suave
 import shutil as _sh
 _aqui = os.path.dirname(os.path.abspath(__file__))
 DF = next((p for p in (os.environ.get("DEEP_FILTER", ""),

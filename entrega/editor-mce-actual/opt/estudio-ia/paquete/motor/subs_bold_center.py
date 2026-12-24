@@ -1,15 +1,14 @@
-"""Subtitulos formato 'Santiago' (ref instagram.com/reel/DfF2bkfqnak, elegido por Alex 2026-11-13).
+"""Subtitulos formato 'bold_center' (estilo tomado de un reel de referencia, 2026-11-13).
 Tres niveles:
   chica   - Inter Regular, blanca, palabras bien separadas y con alturas apenas desparejas, entran de a una.
   mediana - Nunito Black (redondeada gruesa) con sombra, cada palabra un poco torcida/desplazada (frases de enfasis).
   clave   - Nunito Black enorme al centro, entra desde gris a blanco; las palabras chicas de antes quedan encima.
 Respeta mayusculas/minusculas tal como se habla (sin mayusculas forzadas). Sobre tarjeta blanca: texto negro sin sombra.
 build(ws, claves, medianas, ventanas_cambio, blancas, W, H, Y0) -> lista Dialogue ASS (estilo base 'K')."""
-import random, re
+import os, random, re
 from PIL import ImageFont
 
-import studio_home as _home
-FD = str(_home.FUENTES).replace("\\", "/") + "/"
+FD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fuentes") + os.sep
 CHICA = ("Inter Regular", FD + "Inter-Regular.ttf", 58)
 GORDA = ("Nunito ExtraLight Black", FD + "Nunito-Black.ttf", 88)
 CLAVE_SIZE = 190

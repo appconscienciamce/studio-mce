@@ -1,5 +1,5 @@
-"""Genera el proyecto HyperFrames del estilo E3 (Motion UI con presentador) con la marca de Alex.
-Uso (en el VPS): python armar_e3.py <dir_proyecto> <palabras_out.json>
+"""Genera el proyecto HyperFrames del estilo E3 (Motion UI con presentador) con una marca de ejemplo.
+Uso: python armar_e3.py <dir_proyecto> <palabras_out.json>
 Assets esperados en <dir>/assets: cam.mp4 (presentador ya cortado y con color), cut_egipto.webm, cut_inic.webm,
 img/*.png, musica.mp3, sfx/*.mp3"""
 import json, os, sys, html

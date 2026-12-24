@@ -19,7 +19,7 @@ const PLANTILLAS=[
  {id:'suave',nom:'Suave · tu foto',foto:true},
 ];
 const esFoto=()=>!!(PLANTILLAS.find(p=>p.id===dis.plantilla)||{}).foto;
-// (2026-12-12, Alex) COMBINACIONES DE COLOR para historias, como las de las cuentas de referencia (REFERENCIAS.md):
+// (2026-12-12) COMBINACIONES DE COLOR para historias, como las de las cuentas de referencia (REFERENCIAS.md):
 // caja = fondo del rótulo, fg = su letra, hl/hlFg = la palabra resaltada (*así*), fondo/tit/txt = versión sin foto.
 // Se elige una para toda la secuencia, se puede alternar claro/oscuro entre historias y cambiar el color de una sola.
 const COMBOS=[
@@ -48,7 +48,7 @@ const TIPOS={carrusel:{eyeb:'Carruseles',h2:'Tus ideas, <em>en carrusel.</em>',s
  historias:{eyeb:'Historias',h2:'Tus historias, <em>en 3 pasos.</em>',sub:'Contá de qué querés hablar, elegí qué querés lograr y la IA te arma las historias listas para subir: imágenes verticales con tu marca y un sticker sugerido para cada una.',cant:[3,5,7],def:5,lbl:'Cantidad de historias',btn:'Crear mis historias',una:'historia',varias:'historias',ph:'Ej.: que la última invite a responder «QUIERO» por mensaje'}};
 // (2026-12-12, pedido de Santi) ESTUDIO DE HISTORIAS: se elige el objetivo y sale la secuencia (etapas en orden).
 // La cantidad de historias = la cantidad de etapas. Cada etapa se puede renombrar, sacar, sumar o mover antes de crear.
-// (2026-12-12 v2, Alex: "no termino de entenderlo") 3 pasos guiados: 4 objetivos grandes (principal:1) y el resto en «Más objetivos».
+// (2026-12-12 v2: "no termino de entenderlo") 3 pasos guiados: 4 objetivos grandes (principal:1) y el resto en «Más objetivos».
 const OBJETIVOS=[
  {id:'conectar',principal:1,nom:'Conectar',sub:'Que te conozcan y confíen en vos',et:[['Gancho','un momento real que despierte curiosidad'],['Tu momento','qué estás viviendo o haciendo, como si lo vieran en vivo'],['Detrás de escena','algo que nadie ve de tu trabajo o tu vida'],['Lo que pensás','tu mirada sobre eso, en una idea'],['Pregunta','cerrá con una pregunta para que te respondan']]},
  {id:'vender',principal:1,nom:'Vender',sub:'Llevar a la acción con una oferta clara',et:[['Gancho','nombrá el dolor de quien mira en una pregunta'],['Problema','por qué le pasa, sin culparlo'],['Lo que cambia','cómo se ve la vida resuelta'],['Prueba','un caso, un resultado real o tu experiencia'],['Oferta','qué ofrecés, en simple'],['Acción','qué tiene que hacer ahora (link o palabra clave)']]},
@@ -448,7 +448,7 @@ const fuentes=async()=>{await fuentesBase();if(esFoto())await prepararFotos()};
 async function dibujar(i){await fuentes();const cv=$$('#carRes .placa canvas')[i];if(cv&&actual)pintar(cv,i)}
 async function dibujarTodas(){await fuentes();$$('#carRes .placa canvas').forEach((cv,i)=>actual&&actual.slides[i]&&pintar(cv,i))}
 
-/* ---------- estilos con foto (Alex 2026-12-11) ----------
+/* ---------- estilos con foto (2026-12-11) ----------
    Referencias: carruseles e historias de Consciencia MCE. IMPACTO = foto oscura, título gigante con la palabra clave
    en un recuadro de color, esquinas de visor y contador 02 / 08. SUAVE = foto luminosa, letra redonda centrada y
    resaltado crema. En historias, el texto va en rótulos (cajas blancas, como el texto con fondo de Instagram). */

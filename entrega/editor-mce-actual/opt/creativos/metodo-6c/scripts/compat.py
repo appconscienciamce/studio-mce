@@ -3,7 +3,7 @@
 - Encuentra ffmpeg, ffprobe, node y npx aunque la Terminal no los tenga en el PATH todavía (recién instalados con
   winget o Homebrew, la ventana vieja no los ve).
 - Rutas para los filtros de ffmpeg: en Windows «C:\\...» rompe el filtro (los «:» separan opciones).
-- Rutas con acentos o eñes (C:\\Users\\Agustín): OpenCV y MediaPipe no abren esos archivos en Windows. Las fotos se
+- Rutas con acentos o eñes (C:\\Users\\Nombre con tilde): OpenCV y MediaPipe no abren esos archivos en Windows. Las fotos se
   leen y escriben por memoria, y los modelos por su ruta corta de Windows (8.3), que es solo ASCII.
 """
 import os

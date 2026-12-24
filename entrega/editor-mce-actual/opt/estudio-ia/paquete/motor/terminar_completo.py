@@ -24,7 +24,7 @@ import time
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
-import subs_santiago  # noqa: E402
+import subs_bold_center  # noqa: E402
 from tarjetas_neon import render_tarjeta  # noqa: E402
 
 T0 = time.time()
@@ -61,7 +61,7 @@ for f in os.listdir(FUENTES):
     if f.lower().endswith((".ttf", ".otf")):
         shutil.copy(os.path.join(FUENTES, f), os.path.join(TMP, "fuentes", f))
 
-# ---------- subtitulos estilo Santiago ----------
+# ---------- subtitulos estilo bold_center ----------
 blancas = [tuple(b[:2]) for b in plan.get("blancas", [])]
 tarj_t = [(t["de"], t["a"]) for t in plan.get("tarjetas", [])]
 ass = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "WrapStyle: 2", "",
@@ -73,7 +73,7 @@ ass = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}"
        "Style: TitB,Anton,150,&H00FFFFFF,&H00FFFFFF,&H00000000,&H8C000000,0,0,0,0,100,100,4,0,1,8,5,8,60,60,320,1",
        "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
 claves = [c.lower() for c in plan.get("claves", [])]
-ass += subs_santiago.build(ws, claves, [tuple(m) for m in plan.get("medianas", [])], [], blancas, W, H,
+ass += subs_bold_center.build(ws, claves, [tuple(m) for m in plan.get("medianas", [])], [], blancas, W, H,
                            Y0=plan.get("y_subs", int(H * 0.656)))
 if plan.get("titulo"):
     t1, _, t2 = plan["titulo"].partition("|")
