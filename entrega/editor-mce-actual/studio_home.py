@@ -55,6 +55,10 @@ def venv_python():
     return str(p) if p.exists() else sys.executable
 
 
+def hf_home():
+    return Path(os.environ.get("HF_HOME") or HOME / "modelos" / "hf")
+
+
 def deepfilter_bin():
     """DeepFilterNet binary placed by the installer (path may not exist: callers must check)."""
     return str(HOME / "herramientas" / ("deep-filter.exe" if IS_WIN else "deep-filter"))
@@ -72,6 +76,10 @@ def export_env():
     parts = [str(EDITOR), str(CREATIVOS / "metodo-6c" / "scripts"), str(CREATIVOS)]
     old = os.environ.get("PYTHONPATH", "")
     os.environ["PYTHONPATH"] = sep.join(parts + ([old] if old else []))
+    # models live inside STUDIO_HOME (pinned by the installer) and are never fetched while editing
+    os.environ.setdefault("HF_HOME", str(HOME / "modelos" / "hf"))
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 
 def ensure_dirs():
