@@ -1228,7 +1228,10 @@ app = Starlette(routes=[
 # ---------- guardia: solo esta compu, solo con token ----------
 HOSTS_OK = {f"127.0.0.1:{PUERTO}", f"localhost:{PUERTO}", "127.0.0.1", "localhost"}
 CABECERAS_SEG = [(b"x-content-type-options", b"nosniff"), (b"referrer-policy", b"no-referrer"),
-                 (b"x-frame-options", b"DENY"), (b"cache-control", b"no-store")]
+                 (b"x-frame-options", b"DENY"), (b"cache-control", b"no-store"),
+                 (b"content-security-policy", b"default-src 'self'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; "
+                  b"style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; frame-ancestors 'none'; "
+                  b"base-uri 'none'; form-action 'self'")]
 
 
 class Guardia:

@@ -60,6 +60,9 @@ class LocalServer(unittest.TestCase):
         self.assertNotIn("access-control-allow-origin", {k.lower() for k in r.headers})
         r = self.c.get("/api/trabajos", headers=self.auth)
         self.assertEqual(r.headers.get("x-content-type-options"), "nosniff")
+        csp = r.headers.get("content-security-policy", "")
+        for part in ("default-src 'self'", "connect-src 'self'", "font-src 'self'", "frame-ancestors 'none'", "base-uri 'none'"):
+            self.assertIn(part, csp)
 
     def test_login_check(self):
         self.assertEqual(self.c.post("/api/entrar").status_code, 401)

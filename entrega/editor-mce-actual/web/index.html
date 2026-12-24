@@ -488,7 +488,7 @@ $('#salir').onclick=e=>{e.preventDefault();sessionStorage.removeItem('studio_tok
 function tarjeta(f,sel){
   return `<div role="button" tabindex="0" class="fmt ${sel===f.cod?'on':''}" data-c="${f.cod}">
    <div class="mini" data-v="${f.cod}" title="Ver ejemplo"><img src="/muestras/${f.cod}.jpg" alt=""><i>▶ Ver ejemplo</i></div>
-   <span class="cod">${f.tag}</span><b>${f.nom}</b><small>${f.txt}</small><em class="ideal">Ideal para: ${f.ideal}</em><span class="tpo">${tiempo(f)} <s>por cada 30 s de video</s></span></div>`;
+   <span class="cod">${esc(f.tag)}</span><b>${esc(f.nom)}</b><small>${esc(f.txt)}</small><em class="ideal">Ideal para: ${esc(f.ideal)}</em><span class="tpo">${tiempo(f)} <s>por cada 30 s de video</s></span></div>`;
 }
 function camposExtra(cod){
   const f=FORMATOS.find(x=>x.cod===cod);
@@ -512,7 +512,7 @@ function verEjemplo(cod){
     m.onclick=e=>{if(e.target===m)cerrarEj()};document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarEj()})}
   m.innerHTML=`<div class="caja"><button class="x" onclick="cerrarEj()">✕</button>
    <video src="/muestras/${cod}.mp4" poster="/muestras/${cod}.jpg" autoplay loop playsinline controls></video>
-   <div class="info"><span class="cod">${f.tag}</span><b>${f.nom}</b><p>${f.txt}</p><em class="ideal">Ideal para: ${f.ideal}</em>
+   <div class="info"><span class="cod">${esc(f.tag)}</span><b>${esc(f.nom)}</b><p>${esc(f.txt)}</p><em class="ideal">Ideal para: ${esc(f.ideal)}</em>
    <span class="tpo">${tiempo(f)} <s>por cada 30 s de video</s></span><button class="btn" onclick="st.formato='${cod}';pintarFormatos();cerrarEj()">Usar este estilo</button></div></div>`;
   m.classList.add('on');
 }
@@ -529,7 +529,7 @@ $('#archivo').onchange=e=>e.target.files[0]&&elegir(e.target.files[0]);
 function elegir(f){
   if(!/\.(mp4|mov|m4v|webm)$/i.test(f.name)){alert('Elegí un video .mp4 o .mov');return}
   st.file=f; const url=URL.createObjectURL(f);
-  drop.className='drop lleno'; drop.innerHTML=`<video src="${url}" muted></video><div><b>${f.name}</b><small>${(f.size/1048576).toFixed(0)} MB · clic para cambiarlo</small></div>`;
+  drop.className='drop lleno'; drop.innerHTML=`<video src="${url}" muted></video><div><b>${esc(f.name)}</b><small>${(f.size/1048576).toFixed(0)} MB · clic para cambiarlo</small></div>`;
   $('#btnEditar').disabled=false; $('#nota').textContent='Tarda unos minutos por cada minuto de video. Podés cerrar la app: sigue trabajando.';
 }
 
@@ -598,7 +598,7 @@ function pintarLista(){
   document.querySelectorAll('.item').forEach(i=>i.onclick=()=>abrir(i.dataset.id));
 }
 const etiqueta=t=>t.estado==='revisar'?'te espera: revisá el corte':t.estado==='listo'?'listo':t.estado==='error'?'con problema':t.estado==='en cola'?'en espera':t.estado==='cancelado'?'cancelado':'editando…';
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function mostrar(v){document.querySelectorAll('.vista').forEach(x=>x.classList.toggle('on',x.id===v))}
 
 // trabajo
