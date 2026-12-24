@@ -54,6 +54,7 @@ Toda la lógica de rutas está en `studio_home.py`. No quedan rutas absolutas de
 | `team_styles` | `false` | Habilita los estilos reservados al equipo (ninguno viene en esta entrega). Reemplaza la lista de nombres que estaba escrita en el servidor. |
 | `allow_music_download` | `false` | Permite traer música desde un link (yt-dlp). Ver sección 7. |
 | `enable_hyperframes` | `false` | Habilita los estilos animados. Ver sección 7. |
+| `business_public_keys` | `[]` | Llaves públicas de firma de Business: `[{"kid":"…","ed25519_public":"<base64url, 32 bytes>"}]`. Las escribe el emparejado. **Vacía = ningún token del navegador entra** (falla cerrado). Para rotar, se listan las dos llaves con `kid` distinto y después se saca la vieja. |
 | `device_id` | `""` | Id de **esta compu** en Business. Lo escribe el paso de emparejado. Si está vacío, `/api/version` dice `paired: false`. |
 | `allowed_origins` | `["https://business.conscienciamce.com"]` | Orígenes web que pueden llamar al motor desde el navegador (sección 3). Reemplaza la lista por defecto. |
 | `allow_dev_origin` | `false` | Acepta también `http://localhost:3000`. Solo para desarrollar Business; nunca en una compu de uso real. |
@@ -101,6 +102,7 @@ Recomendaciones para el lado de Business: un token por compu y por persona, revo
 | Token | Archivo | Para qué |
 |---|---|---|
 | Token local de la instalación | `STUDIO_HOME/datos/local_token` | Abrir `/api/` del servidor de esta compu. Lo pega la persona una vez en la página (o lo usa el plugin). |
+| Token firmado de Business (navegador) | No se guarda: llega en cada pedido, dura 5 minutos | Abrir `/api/` desde `https://business.conscienciamce.com`. Lo emite Business para UNA compu (sección 12). |
 | Token de la compu hacia Business | `STUDIO_HOME/config.json` → `device_token` | Llamar al endpoint de IA. Lo escribe el paso de emparejado (todavía no existe en esta entrega). |
 
 Ninguno debe copiarse a mensajes, repos ni capturas.
@@ -142,7 +144,8 @@ Todos se descargan una sola vez al instalar, **fijados por commit**, dentro de `
 | GSAP 3.12.5 | `opt/creativos/vendor/gsap/` | GreenSock «standard no-charge» | Solo lo usan los estilos animados (apagados). Ver sección 7. |
 | ffmpeg | No viaja con el código. | LGPL o GPL según la compilación | La persona lo instala; se usa **como proceso aparte**. |
 | Efectos de sonido | `opt/creativos/anunciante-supremo/public/sfx/`, `…/e3/proy/assets/sfx/` | Propios | Sintetizados con ffmpeg. |
-| Librerías de Python (whisperx BSD-2, faster-whisper MIT, ctranslate2 MIT, torch BSD-3, mediapipe y opencv-python-headless Apache-2.0, numpy BSD, Pillow HPND, Starlette y uvicorn BSD-3) | Las instala `instalar.py` con versión exacta. | Según cada paquete | Licencias tomadas de cada proyecto, sin revisión legal. |
+| `cryptography` 51.0.1 (verificación Ed25519) | `requisitos/studio-local.in`, `lock-cpu.txt`, `lock-gpu.txt` (con hashes) | Apache-2.0 o BSD-3-Clause (a elección) | Solo se usa `Ed25519PublicKey.verify`. Sin esta librería el motor no puede verificar nada y **rechaza** todo token de Business. Licencia tomada del proyecto, sin revisión legal. |
+| Librerías de Python (whisperx BSD-2, faster-whisper MIT, ctranslate2 MIT, torch BSD-3, mediapipe y opencv-python-headless Apache-2.0, numpy BSD, Pillow HPND, Starlette y uvicorn BSD-3, cryptography Apache-2.0 o BSD-3) | Las instala `instalar.py` con versión exacta. | Según cada paquete | Licencias tomadas de cada proyecto, sin revisión legal. |
 
 ## 10. Instalar y revisar
 
@@ -167,3 +170,31 @@ Tests (no tocan la red ni la carpeta real): `STUDIO_HOME=<carpeta temporal> pyth
 - Los paquetes de Python se instalan desde `requisitos/lock-cpu.txt` o `lock-gpu.txt` con `--require-hashes` (y `pip.lock` fija pip). Se generaron para Python 3.12 con `uv pip compile --universal --generate-hashes` y **no se probó instalarlos de punta a punta** en esta entrega. Para regenerarlos: `uv pip compile requisitos/studio-local.in --universal --python-version 3.12 --generate-hashes --no-header --index-url https://pypi.org/simple --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match -o requisitos/lock-cpu.txt` (y `/cu128` para `lock-gpu.txt`). `requisitos/requirements-*.txt` son versiones anteriores sin uso.
 - Por pedido a la IA: máximo 8 imágenes y 15 MB; si no, el cliente avisa sin enviar nada.
 - El render de los estilos animados, la instalación completa y el emparejado no se probaron en esta entrega.
+
+## 12. Token firmado de Business (navegador → motor)
+
+El navegador no guarda ningún secreto largo: Business le da, por pedido de la persona, un token que dura 5 minutos y sirve para **una sola compu**. El motor lo verifica con la llave pública que guardó al emparejarse (`business_public_keys`). Implementación: `business_token.py` y `Guardia._autenticar_negocio` en `servidor.py`.
+
+**Formato:** JWS compacto, `alg: EdDSA` (Ed25519), cabecera con `kid`. Se acepta solo `EdDSA` (nada de `none`, `HS256` ni otro; `crit` y `b64:false` se rechazan). Máximo 4 KB.
+
+| Claim | Qué exige el motor |
+|---|---|
+| `iss` | Uno de los orígenes permitidos (`allowed_origins`). |
+| `aud` | Exactamente `studio-engine:<device_id>` (texto, no lista): un token vale para UNA compu. Sin `device_id` guardado no entra nada. |
+| `sub`, `org` | Texto de 1 a 64 caracteres `[A-Za-z0-9_-]` (persona, organización). |
+| `wsp` | Negocio; define el dueño de los datos y el nombre de su carpeta. **Solo minúsculas, números y guion `[a-z0-9-]{1,64}`** (los ids de Business tienen que ser UUID en minúsculas): en un disco que no distingue mayúsculas dos negocios no pueden caer en la misma carpeta. |
+| `scp` | Texto de permisos separados por espacio. **Tiene que incluir `studio`** (Business lo emite en cada token; si falta, 401). El resto (`jobs:rw media:r library:rw`) se guarda y todavía no recorta. |
+| `iat`, `exp` | Enteros, `0 < exp − iat ≤ 300`. Se acepta un reloj corrido de ±60 s. |
+| `jti` | 16 a 64 caracteres `[A-Za-z0-9_-]`. |
+
+**Orden de verificación:** tamaño → formato → `alg` → `kid` conocido → firma → recién ahí los claims. Cualquier falla es **401** igual para todas (la página no se entera del motivo).
+
+**Reenvío (replay):** `GET`/`HEAD` reusan el token (la página consulta el avance cada 2 s). Para `POST`/`PUT`/`DELETE` el motor guarda `(jti, huella del pedido)` hasta el vencimiento y rechaza (401) el **mismo pedido repetido con el mismo token**; la huella es método + ruta + query + `X-Upload-Offset` + `Content-Length` (el cuerpo no entra porque las subidas van en streaming de varios GB). Otro pedido con el mismo token pasa. **Decisión: Business emite un token por cada pedido que modifica algo** (`POST`/`PUT`/`DELETE`), y para reintentar un pedido idéntico también pide uno nuevo. La memoria es solo del proceso y está acotada (5 000 entradas por negocio, 50 000 en total; se limpia cada 15 s, no en cada pedido); como solo se anotan tokens con firma válida, no se llena con basura.
+
+**Datos por negocio:** el dueño es `w-<wsp>`; el CLI/plugin y la página propia del motor son `local`. Trabajos (`dueno`), música, fotos y videos, marcas, formatos y carruseles se filtran por dueño, así que un negocio no ve ni toca lo de otro ni lo local (un trabajo ajeno responde como inexistente). Una persona con dos negocios tiene dos espacios separados. No hace falta mover los datos viejos: ya son de `local`.
+
+**Pedidos raros:** un `Origin`, `Authorization` o `Host` repetido es 400. Un trabajo de otro negocio responde 404 (igual que uno que no existe). `GET /api/ajustes` no muestra rutas locales (`home`) a una sesión de negocio. Los ids de música y de fotos se validan con una expresión estricta y el archivo resuelto tiene que quedar dentro de la carpeta del dueño.
+
+**Rotación y revocación de llaves:** el motor acepta cualquier `kid` de la lista, y cada `kid` solo vale con su propia llave. Sacar un `kid` de la lista lo deja sin efecto al instante (la configuración se relee al cambiar `config.json`).
+
+**Lo que todavía no existe:** el emparejado que escribe `device_id` y `business_public_keys` (S3). Hasta entonces, para probar a mano se escriben en `config.json`.

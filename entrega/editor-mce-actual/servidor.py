@@ -16,6 +16,7 @@ from starlette.responses import FileResponse, JSONResponse, PlainTextResponse, R
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+import business_token
 import jobprocs
 import origenes
 import urlguard
@@ -85,9 +86,11 @@ def formatos_de(v):
     return {k: n for k, n in FORMATOS.items() if k not in ESTILOS_EQUIPO or es_equipo(v)}
 
 
-def huella(llave):
-    """el dueño de los datos: una sola persona por instalación, así cambiar el token no pierde nada"""
-    return "local"
+def huella(dueno):
+    """el dueño de los datos (trabajos, musica, fotos, marcas, formatos): `local` para el CLI/plugin y la pagina propia del
+    motor, `w-<negocio>` para cada negocio que entra con el token firmado de Business. Una persona con dos negocios tiene
+    dos carpetas separadas; ningun negocio ve los datos de otro ni los locales."""
+    return dueno
 
 
 def llave_de(req):
@@ -97,8 +100,15 @@ def llave_de(req):
 
 
 def exigir(req):
-    k = llave_de(req)
-    return (k, YO) if SH.token_ok(k, TOKEN) else (None, None)
+    """-> (dueno, v) o (None, None). Con el token firmado de Business (ya verificado por la Guardia) el dueño es el negocio;
+    con el token local, `local` -- pero nunca si el pedido viene de un origen de Business."""
+    c = req.scope.get("studio_negocio")
+    if c:
+        return c.owner, {"alumno": c["sub"], "user": c["sub"], "wsp": c["wsp"], "org": c["org"]}
+    o = req.headers.get("origin")
+    if o is not None and o not in ORIGENES_PROPIOS:
+        return None, None
+    return ("local", YO) if SH.token_ok(llave_de(req), TOKEN) else (None, None)
 
 
 # ---------- trabajos ----------
@@ -162,7 +172,11 @@ def pista_musica(dueno, mid):
     """Ruta de una música subida por la persona (solo las suyas)."""
     if not mid or not re.fullmatch(r"[a-f0-9]{12}", mid):
         return None
-    return next((p for p in (MUSICA / dueno).glob(mid + ".*") if p.suffix.lower() in EXT_MUSICA), None)
+    base = (MUSICA / dueno).resolve()
+    for p in base.glob(mid + ".*"):
+        if p.suffix.lower() in EXT_MUSICA and p.resolve().is_relative_to(base):
+            return p
+    return None
 
 
 def mezclar_musica(final, pista, vol, log):
@@ -433,10 +447,10 @@ async def entrar(req):
 
 async def version(req):
     """public (no token): lets a page find out whether this is Studio MCE, which API it speaks and whose computer it is"""
-    cfg = SH.load_config()
-    device_id = str(cfg.get("device_id") or "") or None
+    cfg = config_viva()
+    device_id = cfg["device_id"] or None
     return JSONResponse({"app": "studio-mce", "api": SH.API_VERSION, "version": SH.ENGINE_VERSION,
-                         "device_id": device_id, "paired": bool(device_id)})
+                         "device_id": device_id, "paired": bool(device_id and cfg["llaves"])})
 
 
 async def sesion(req):
@@ -540,7 +554,9 @@ async def frases(req):
 async def aprobar(req):
     """la persona aprobó el corte: guarda lo que tildó/destildó y sigue"""
     t = propio(req)
-    if not t or t.get("estado") != "revisar":
+    if not t:
+        return JSONResponse({"error": "no"}, 404)
+    if t.get("estado") != "revisar":
         return JSONResponse({"error": "no"}, 400)
     try:
         quedan = set(int(i) for i in (await req.json()).get("quedan", []))
@@ -580,7 +596,9 @@ async def crudo(req):
 async def cancelar(req):
     """frena un video en espera, editando o esperando la revision"""
     t = propio(req)
-    if not t or t.get("estado") not in ("en cola", "trabajando", "revisar"):
+    if not t:
+        return JSONResponse({"error": "no"}, 404)
+    if t.get("estado") not in ("en cola", "trabajando", "revisar"):
         return JSONResponse({"error": "no"}, 400)
     d = TRAB / t["id"]
     (d / "cancelado").write_text(datetime.datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
@@ -594,7 +612,9 @@ async def cancelar(req):
 async def otro_estilo(req):
     """mismo video, otro estilo: reusa el video subido y el corte ya aprobado (no hay que subirlo de nuevo)"""
     t = propio(req)
-    if not t or not (TRAB / t["id"] / "recepcion" / "bruto.mp4").exists():
+    if not t:
+        return JSONResponse({"error": "no"}, 404)
+    if not (TRAB / t["id"] / "recepcion" / "bruto.mp4").exists():
         return JSONResponse({"error": "Este video todavia no tiene el corte hecho."}, 400)
     try:
         q = await req.json()
@@ -610,7 +630,9 @@ async def otro_estilo(req):
 async def cambios(req):
     """Pedí cambios: misma edición, mismo estilo, con lo que la persona escribió o dictó -> versión nueva (la anterior queda)"""
     t = propio(req)
-    if not t or t.get("estado") != "listo" or not (TRAB / t["id"] / "recepcion" / "bruto.mp4").exists():
+    if not t:
+        return JSONResponse({"error": "no"}, 404)
+    if t.get("estado") != "listo" or not (TRAB / t["id"] / "recepcion" / "bruto.mp4").exists():
         return JSONResponse({"error": "Este video todavía no está listo."}, 400)
     try:
         pedido = ((await req.json()).get("pedido") or "").strip()[:1200]
@@ -698,11 +720,14 @@ async def portada(req):
 CAPCUT = False   # CapCut es automatización de escritorio de Windows: no entra en la instalación local (docs/LOCAL_MODE.md)
 
 
-def estado_ajustes():
+def estado_ajustes(local=True):
     cfg = SH.load_config()          # se relee: el paso de emparejado escribe el archivo con el servidor andando
-    return {"ok": True, "local": True, "capcut": CAPCUT, "emparejado": bool(cfg["business_url"] and cfg["device_token"]),
-            "business_url": cfg["business_url"], "equipo": bool(cfg["team_styles"]),
-            "musica_link": bool(cfg["allow_music_download"]), "home": str(SH.HOME)}
+    out = {"ok": True, "local": True, "capcut": CAPCUT, "emparejado": bool(cfg["business_url"] and cfg["device_token"]),
+           "business_url": cfg["business_url"], "equipo": bool(cfg["team_styles"]),
+           "musica_link": bool(cfg["allow_music_download"])}
+    if local:       # local paths only for the CLI/plugin and the engine's own page, never for a browser session of a business
+        out["home"] = str(SH.HOME)
+    return out
 
 
 async def ajustes(req):
@@ -710,7 +735,7 @@ async def ajustes(req):
     k, v = exigir(req)
     if not v:
         return JSONResponse({"error": "llave", "local": True}, 401)
-    return JSONResponse(estado_ajustes())
+    return JSONResponse(estado_ajustes(local=k == "local"))
 
 
 async def marca(req):
@@ -1190,7 +1215,9 @@ async def recurso_archivo(req):
 
 async def borrar(req):
     t = propio(req)
-    if not t or t.get("estado") == "trabajando":
+    if not t:
+        return JSONResponse({"error": "no"}, 404)
+    if t.get("estado") == "trabajando":
         return JSONResponse({"error": "no"}, 400)
     shutil.rmtree(TRAB / t["id"], ignore_errors=True)
     return JSONResponse({"ok": True})
@@ -1266,18 +1293,26 @@ CABECERAS_SEG = [(b"x-content-type-options", b"nosniff"), (b"referrer-policy", b
                   b"style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; frame-ancestors 'none'; "
                   b"base-uri 'none'; form-action 'self'")]
 RUTAS_PUBLICAS = {"/api/version"}      # sin token (pero igual pasan por Host y Origin)
-_ORIG_CACHE = {"clave": None, "valor": frozenset()}
+_CFG_CACHE = {"clave": False, "origenes": frozenset(), "llaves": {}, "device_id": ""}
+_REPLAY = business_token.ReplayCache()
+
+
+def config_viva():
+    """allowed origins, trusted Business keys and device id; parsed again only when the bytes of config.json change
+    (the content is the cache key, not the mtime: a rewrite in the same clock tick must not leave a revoked key trusted)"""
+    try:
+        clave = SH.CONFIG.read_bytes()
+    except OSError:
+        clave = None
+    if clave is None or _CFG_CACHE["clave"] != clave:
+        cfg = SH.load_config()
+        _CFG_CACHE.update(clave=clave, origenes=origenes.allowed(cfg), llaves=business_token.load_keys(cfg),
+                          device_id=str(cfg.get("device_id") or ""))
+    return _CFG_CACHE
 
 
 def origenes_negocio():
-    """the allowed Business origins; re-read only when config.json changes"""
-    try:
-        st = SH.CONFIG.stat(); clave = (st.st_mtime_ns, st.st_size)
-    except OSError:
-        clave = None
-    if _ORIG_CACHE["clave"] != clave or _ORIG_CACHE["valor"] is None or clave is None:
-        _ORIG_CACHE["clave"], _ORIG_CACHE["valor"] = clave, origenes.allowed(SH.load_config())
-    return _ORIG_CACHE["valor"]
+    return config_viva()["origenes"]
 
 
 class Guardia:
@@ -1296,6 +1331,9 @@ class Guardia:
                 return await self.app(scope, receive, send)
             return
         h = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
+        nombres = [k for k, _ in scope["headers"]]
+        if any(nombres.count(n) > 1 for n in (b"origin", b"authorization", b"host")):
+            return await self._corto(send, 400, b'{"error":"cabecera repetida"}', b"application/json")
         if h.get("host", "").lower() not in HOSTS_OK:
             return await self._corto(send, 421, b"host")
         origen = h.get("origin")
@@ -1316,7 +1354,7 @@ class Guardia:
                 claims = self._autenticar_negocio(scope, h, negocio)
                 if not claims:
                     return await self._corto(send, 401, b'{"error":"llave"}', b"application/json", extra)
-                scope.setdefault("state", {})["negocio"] = claims
+                scope["studio_negocio"] = claims
             else:
                 a = h.get("authorization", "")
                 tok = a[7:].strip() if a[:7].lower() == "bearer " else ""
@@ -1333,8 +1371,18 @@ class Guardia:
         await self.app(scope, receive, con_cabeceras)
 
     def _autenticar_negocio(self, scope, h, origen):
-        """token firmado de Business -> claims, o None. (S2 lo implementa; hasta entonces nada de Business entra a /api)"""
-        return None
+        """token firmado de Business -> claims, o None. Falla cerrado: sin llaves, sin device_id o con cualquier duda, None."""
+        a = h.get("authorization", "")
+        tok = a[7:].strip() if a[:7].lower() == "bearer " else ""
+        cfg = config_viva()
+        try:
+            c = business_token.verify(tok, keys=cfg["llaves"], device_id=cfg["device_id"], issuers=cfg["origenes"])
+            huella_pedido = "|".join((scope["method"], scope["path"], scope.get("query_string", b"").decode("latin-1"),
+                                      h.get("x-upload-offset", ""), h.get("content-length", "")))
+            business_token.check_replay(_REPLAY, c, scope["method"], huella_pedido)
+        except business_token.TokenError:
+            return None
+        return c
 
     @staticmethod
     def _cors(origen):
