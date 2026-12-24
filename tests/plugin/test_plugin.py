@@ -313,6 +313,18 @@ class StopAndPid(unittest.TestCase):
         self.assertIn("stopped", out)
         self.assertEqual(len(self.killed), 1)
 
+    def test_unreadable_identity_not_killed(self):
+        from unittest import mock
+
+        def denied(pid):
+            raise setup.IdentityUnreadable(pid)
+        self.write({"pid": 4242, "start": "A", "cmd": "python servidor.py"})
+        with mock.patch.object(setup, "process_identity", denied):
+            code, _ = self.stop()
+        self.assertEqual(code, 1)
+        self.assertEqual(self.killed, [])
+        self.assertTrue((self.home / "servidor.pid").exists())
+
     def test_real_identity_of_this_process(self):
         import os
         ident = setup.process_identity(os.getpid())
@@ -391,9 +403,10 @@ class ProbeAndStatus(unittest.TestCase):
 
     def test_engine_env_is_allowlisted(self):
         env = {"PATH": "/bin", "GH_TOKEN": "x", "ANTHROPIC_API_KEY": "x", "AWS_SECRET_ACCESS_KEY": "x", "STUDIO_PORT": "8801",
-               "LC_ALL": "C", "HOME": "/h", "OPENAI_API_KEY": "x", "LOCALAPPDATA": "C:/L"}
+               "LC_ALL": "C", "HOME": "/h", "OPENAI_API_KEY": "x", "LOCALAPPDATA": "C:/L",
+               "https_proxy": "http://proxy:3128", "SSL_CERT_FILE": "/c.pem"}
         got = setup.engine_env(env)
-        self.assertEqual(set(got), {"PATH", "STUDIO_PORT", "LC_ALL", "HOME", "LOCALAPPDATA"})
+        self.assertEqual(set(got), {"PATH", "STUDIO_PORT", "LC_ALL", "HOME", "LOCALAPPDATA", "https_proxy", "SSL_CERT_FILE"})
 
     def test_script_never_reads_token_files(self):
         """Behavioral: run status/stop with a config.json holding a token; nothing from it reaches the output."""

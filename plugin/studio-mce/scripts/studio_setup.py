@@ -222,17 +222,33 @@ def describe(info):
 
 # ---------- process identity (so stop only ever kills the engine this plugin started) ----------
 
+class IdentityUnreadable(Exception):
+    """The process exists but its identity cannot be read (for example, access denied)."""
+
+
 def process_identity(pid):
-    """{"start": ..., "cmd": ...} for a live pid, or None if it does not exist or cannot be read."""
+    """{"start": ..., "cmd": ...} for a live pid, or None if it does not exist.
+
+    Raises IdentityUnreadable when the process exists but cannot be inspected."""
     if not isinstance(pid, int) or pid <= 1:
         return None
     if sys.platform == "win32":
         import ctypes
         from ctypes import wintypes
         k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
         k.OpenProcess.restype = wintypes.HANDLE
+        k.GetProcessTimes.argtypes = (wintypes.HANDLE,) + (ctypes.POINTER(wintypes.FILETIME),) * 4
+        k.GetProcessTimes.restype = wintypes.BOOL
+        k.QueryFullProcessImageNameW.argtypes = (wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR,
+                                                 ctypes.POINTER(wintypes.DWORD))
+        k.QueryFullProcessImageNameW.restype = wintypes.BOOL
+        k.CloseHandle.argtypes = (wintypes.HANDLE,)
+        k.CloseHandle.restype = wintypes.BOOL
         h = k.OpenProcess(0x1000, False, pid)       # PROCESS_QUERY_LIMITED_INFORMATION
         if not h:
+            if ctypes.get_last_error() == 5:        # ERROR_ACCESS_DENIED: it exists, we just cannot look
+                raise IdentityUnreadable(pid)
             return None
         try:
             c, e, kt, ut = (wintypes.FILETIME() for _ in range(4))
@@ -282,7 +298,11 @@ def cmd_status(_args):
 
 ENV_KEEP = ("PATH", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA", "TEMP", "TMP", "TMPDIR",
             "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "HOMEDRIVE", "HOMEPATH", "USERNAME", "USER", "LANG",
-            "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "CUDA_VISIBLE_DEVICES", "MODELO_ESCUCHA", "CORTES")
+            "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "CUDA_VISIBLE_DEVICES", "MODELO_ESCUCHA", "CORTES",
+            # Network and system paths the engine and its tools need behind corporate proxies or on Windows.
+            "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY", "SSL_CERT_FILE", "SSL_CERT_DIR",
+            "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "SYSTEMDRIVE", "PROGRAMFILES", "PROGRAMFILES(X86)",
+            "PROGRAMW6432", "COMMONPROGRAMFILES")
 
 
 def engine_env(environ=None):
@@ -304,14 +324,16 @@ def cmd_start(_args):
         return
     log = home / "servidor.log"
     kw = {"cwd": str(server.parent), "stdin": subprocess.DEVNULL, "env": engine_env()}
-    logf = open(log, "ab")
-    kw.update(stdout=logf, stderr=subprocess.STDOUT)
     if sys.platform == "win32":
         kw["creationflags"] = 0x00000008 | 0x00000200      # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
     else:
         kw["start_new_session"] = True
-    proc = subprocess.Popen([str(py), str(server)], **kw)
-    ident = process_identity(proc.pid)
+    with open(log, "ab") as logf:                           # the child keeps its own handle
+        proc = subprocess.Popen([str(py), str(server)], stdout=logf, stderr=subprocess.STDOUT, **kw)
+    try:
+        ident = process_identity(proc.pid)
+    except IdentityUnreadable:
+        ident = None
     if ident is None:
         proc.terminate()
         die("could not record the engine process identity, so it was not left running")
@@ -336,9 +358,14 @@ def cmd_stop(_args):
         return
     rec = read_pid_record(home)
     if rec is None:
-        die("the pid file is malformed (or has an invalid pid). Nothing was stopped; it was left in place.")
+        die(f"the pid file is malformed (or has an invalid pid). Nothing was stopped; it was left in place. "
+            f"Close the engine by hand (Task Manager on Windows, Activity Monitor on Mac) and then delete {pf}.")
     pid = rec["pid"]
-    live = process_identity(pid)
+    try:
+        live = process_identity(pid)
+    except IdentityUnreadable:
+        die(f"process {pid} exists but its identity cannot be verified. Nothing was stopped. "
+            f"Close the engine by hand and then delete {pf}.")
     if live is None:
         if sys.platform != "win32" and _alive(pid):
             die("that process exists but its identity cannot be verified. Nothing was stopped.")
