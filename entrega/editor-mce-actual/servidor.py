@@ -1000,7 +1000,7 @@ async def musica_lista(req):
 
 
 async def musica_archivo(req):
-    """la canción para escucharla en el reproductor; con ?k= porque la pide un <audio>"""
+    """la canción para escucharla en el reproductor"""
     k, v = exigir(req)
     p = pista_musica(huella(k), req.path_params["mid"]) if v else None
     if not p:
@@ -1136,7 +1136,7 @@ async def recurso_uno(req):
 
 
 async def recurso_archivo(req):
-    """la miniatura (?mini=1) o el archivo para verlo; con ?k= porque lo pide un <img>/<video>"""
+    """la miniatura (?mini=1) o el archivo para verlo"""
     k, v = exigir(req)
     rid = req.path_params["rid"]
     if not v or not re.fullmatch(r"r[0-9a-f]{8}", rid):
