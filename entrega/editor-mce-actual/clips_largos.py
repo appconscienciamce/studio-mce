@@ -1,6 +1,6 @@
 """CLIPS DE UN VIDEO LARGO (Tu Editor Consciente, 2026-12-20; pedido de MCE el 19/12, al estilo de Opus).
 
-La persona sube una masterclass o un vivo (horizontal o vertical). El servidor lo escucha, la IA (Claude vía ApiMart) elige
+La persona sube una masterclass o un vivo (horizontal o vertical). El servidor lo escucha, la IA (Claude, a través de MCE Business) elige
 los mejores momentos con gancho (título, primera frase, puntaje), la persona elige cuáles quiere y cada uno se corta, se pasa
 a 9:16 con la cara centrada (o entero sobre su fondo desenfocado si no hay cara) y entra al flujo NORMAL de edición con el
 estilo elegido: cada clip es un trabajo más de la lista, con la misma cola.

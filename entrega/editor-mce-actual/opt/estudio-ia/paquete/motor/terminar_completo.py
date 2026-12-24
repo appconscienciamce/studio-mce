@@ -91,7 +91,7 @@ for j, tj in enumerate(plan.get("tarjetas", [])):
         continue
     img = os.path.join(D, "imagenes", tj["img"])
     if not os.path.exists(img):
-        sys.exit(f"Falta la imagen {img} (generala con generar.py imagenes)")
+        sys.exit(f"Falta la imagen {img} (la generación de imágenes con IA no está en la instalación local)")
     f = os.path.join(TMP, f"c{j:02d}.mov")
     CW, CH, M, hh = render_tarjeta(img, b - a, f, w=tj.get("w", 340), color=c1, color2=c2, semilla=j + 1)
     sprites.append((f, a, b, int(tj["cx"] - CW / 2), int(tj["abajo"] - hh - M)))

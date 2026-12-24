@@ -477,7 +477,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[data-adl]'); i
 async function entrar(k){
   const r=await fetch('/api/entrar',{method:'POST',headers:{Authorization:'Bearer '+k}});
   const j=await r.json().catch(()=>({})); if(!j.ok) throw new Error(j.error||'No pude entrar');
-  LL=k; FMT_SERV=j.formatos||{}; sessionStorage.setItem('studio_token',k); $('#quien').textContent='Tu estudio';
+  LL=k; FMT_SERV=j.formatos||{}; sessionStorage.setItem('studio_token',k); $('#quien').textContent='Tu estudio'; pintarFormatos();
   $('#entrar').style.display='none'; $('#app').style.display='grid'; cargar();
 }
 $('#btnEntrar').onclick=()=>entrar($('#llave').value.trim()).catch(e=>$('#errEntrar').textContent=e.message);
@@ -498,7 +498,7 @@ function camposExtra(cod){
   return`<p style="margin-top:18px;color:var(--tenue);font-size:13px">La IA lee lo que decís, elige las imágenes y arma las escenas. El título también lo escribe ella.</p>`;
 }
 let FMT_SERV={};   // (2026-12-22) estilos que el servidor habilita a esta llave (los de clientas solo para el equipo)
-const visibles=()=>[...FORMATOS_VISIBLES].map(c=>FORMATOS.find(f=>f.cod===c)).filter(Boolean);
+const visibles=()=>[...FORMATOS_VISIBLES].filter(c=>c in FMT_SERV).map(c=>FORMATOS.find(f=>f.cod===c)).filter(Boolean);   // solo los estilos que esta instalación tiene prendidos
 function pintarFormatos(){
   $('#formatos').innerHTML=`<div class="formatos seis">${visibles().map(f=>tarjeta(f,st.formato)).join('')}</div>`;
   document.querySelectorAll('#formatos .fmt').forEach(b=>b.onclick=()=>{st.formato=b.dataset.c;pintarFormatos()});
