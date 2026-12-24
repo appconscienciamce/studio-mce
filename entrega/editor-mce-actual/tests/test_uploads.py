@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 
@@ -46,6 +47,10 @@ def _blob(n, seed=7):
     return bytes((i * seed) % 251 for i in range(n))
 
 
+_REAL_SONDEAR = subidas.sondear            # the tests that are not about the container check run with it switched off
+_HAY_FFMPEG = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
+
+
 class Uploads(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -63,11 +68,13 @@ class Uploads(unittest.TestCase):
         SH.CONFIG.unlink(missing_ok=True)
 
     def setUp(self):
-        self._keep = (subidas.PARTE_MAX, servidor.MAX_BYTES, subidas._libre, subidas.MARGEN)
+        self._keep = (subidas.PARTE_MAX, servidor.MAX_BYTES, subidas._libre, subidas.MARGEN, servidor.crear_reel, subidas._sha256)
         shutil.rmtree(subidas._raiz(), ignore_errors=True)
+        subidas.sondear = lambda *a: None
 
     def tearDown(self):
-        subidas.PARTE_MAX, servidor.MAX_BYTES, subidas._libre, subidas.MARGEN = self._keep
+        subidas.PARTE_MAX, servidor.MAX_BYTES, subidas._libre, subidas.MARGEN, servidor.crear_reel, subidas._sha256 = self._keep
+        subidas.sondear = _REAL_SONDEAR
 
     # a Business request needs a fresh token every time (replay protection): never reuse these headers
     def biz(self, wsp="wsp-a"):
@@ -76,6 +83,8 @@ class Uploads(unittest.TestCase):
     def crear(self, h=None, **over):
         body = {"kind": "video", "filename": "mi video.mp4", "size": 25000}
         body.update(over)
+        if "sha256" not in over and isinstance(body["size"], int) and not isinstance(body["size"], bool):
+            body["sha256"] = hashlib.sha256(_blob(body["size"])).hexdigest()
         return self.c.post("/api/subidas", json=body, headers=h or self.local)
 
     def poner(self, uid, off, data, h=None):
@@ -156,7 +165,7 @@ class Uploads(unittest.TestCase):
         servidor.MAX_BYTES = 30000
         cases = [({"filename": "malo.exe"}, 400), ({"filename": "x.mp4", "size": 5}, 400), ({"size": "25000"}, 400),
                  ({"size": True}, 400), ({"size": 30001}, 413), ({"kind": "otro"}, 400), ({"filename": ""}, 400),
-                 ({"sha256": "zz"}, 400), ({"params": {"hack": "1"}}, 400), ({"params": {"formato": "no-existe"}}, 400),
+                 ({"sha256": "zz"}, 400), ({"sha256": None}, 400), ({"sha256": "a" * 63}, 400), ({"params": {"hack": "1"}}, 400), ({"params": {"formato": "no-existe"}}, 400),
                  ({"params": []}, 400), ({"kind": "music", "filename": "a.mp4", "size": 5000}, 400),
                  ({"kind": "clips", "filename": "a.mkv", "size": 20000}, 201), ({"filename": "../../etc/passwd.mp4"}, 201)]
         for over, code in cases:
@@ -189,19 +198,105 @@ class Uploads(unittest.TestCase):
         self.assertEqual(self.c.get(f"/api/subidas/{u['id']}", headers=self.local).status_code, 200)   # still resumable
 
     def test_sha256_mismatch_drops_the_session(self):
-        data = _blob(20000)
-        u = self.crear(size=20000).json()
-        self.poner(u["id"], 0, data)
-        r = self.c.post(f"/api/subidas/{u['id']}/terminar", json={"sha256": "0" * 64}, headers=self.local)
+        u = self.crear(size=20000, sha256="0" * 64).json()
+        self.poner(u["id"], 0, _blob(20000))
+        r = self.c.post(f"/api/subidas/{u['id']}/terminar", headers=self.local)
         self.assertEqual(r.status_code, 422)
         self.assertEqual(self.c.get(f"/api/subidas/{u['id']}", headers=self.local).status_code, 404)
 
-    def test_sha256_sent_at_finish_is_accepted(self):
-        data = _blob(20000)
+    def test_sha256_at_finish_must_match_the_one_from_create(self):
         u = self.crear(size=20000).json()
+        self.poner(u["id"], 0, _blob(20000))
+        r = self.c.post(f"/api/subidas/{u['id']}/terminar", json={"sha256": "1" * 64}, headers=self.local)
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(self.c.get(f"/api/subidas/{u['id']}", headers=self.local).status_code, 200)    # still there
+        ok = hashlib.sha256(_blob(20000)).hexdigest().upper()
+        self.assertEqual(self.c.post(f"/api/subidas/{u['id']}/terminar", json={"sha256": ok}, headers=self.local).status_code, 200)
+
+    @unittest.skipUnless(_HAY_FFMPEG, "needs ffmpeg")
+    def test_a_playlist_renamed_to_mp4_is_refused(self):
+        subidas.sondear = _REAL_SONDEAR
+        lista = (b"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\nfile:///etc/passwd\n#EXTINF:1,\nhttp://127.0.0.1:9/x.ts\n"
+                 b"#EXT-X-ENDLIST\n").ljust(12000, b"#")
+        for kind, nombre in (("video", "a.mp4"), ("clips", "b.mp4"), ("resource", "c.mp4")):
+            antes = set(os.listdir(servidor.TRAB))
+            u = self.crear(kind=kind, filename=nombre, size=len(lista), sha256=hashlib.sha256(lista).hexdigest()).json()
+            self.poner(u["id"], 0, lista)
+            r = self.c.post(f"/api/subidas/{u['id']}/terminar", headers=self.local)
+            self.assertEqual((r.status_code, r.json()["error"]), (422, "formato"), kind)
+            self.assertEqual(self.c.get(f"/api/subidas/{u['id']}", headers=self.local).status_code, 404)
+            self.assertEqual(set(os.listdir(servidor.TRAB)), antes)                       # no job, no file left in a served folder
+
+    @unittest.skipUnless(_HAY_FFMPEG, "needs ffmpeg")
+    def test_a_real_mp4_passes_the_container_check(self):
+        subidas.sondear = _REAL_SONDEAR
+        f = os.path.join(HOME, "real.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=640x480:rate=25:duration=5",
+                        "-c:v", "libx264", f], check=True)
+        data = open(f, "rb").read()
+        u = self.crear(size=len(data), sha256=hashlib.sha256(data).hexdigest()).json()
         self.poner(u["id"], 0, data)
-        r = self.c.post(f"/api/subidas/{u['id']}/terminar", json={"sha256": hashlib.sha256(data).hexdigest().upper()}, headers=self.local)
-        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(self.c.post(f"/api/subidas/{u['id']}/terminar", headers=self.local).status_code, 200)
+
+    def test_two_finishes_at_once_make_one_job(self):
+        u = self.crear(size=20000).json()["id"]
+        self.poner(u, 0, _blob(20000))
+        real = subidas._sha256
+        subidas._sha256 = lambda ruta: (time.sleep(0.6), real(ruta))[1]          # opens the window between the first await and the end
+        out = []
+        t = threading.Thread(target=lambda: out.append(self.c.post(f"/api/subidas/{u}/terminar", headers=self.local)))
+        before = set(os.listdir(servidor.TRAB))
+        t.start(); time.sleep(0.2)
+        second = self.c.post(f"/api/subidas/{u}/terminar", headers=self.local)
+        t.join()
+        codes = sorted([out[0].status_code, second.status_code])
+        self.assertEqual(codes, [200, 409])
+        self.assertEqual(len(set(os.listdir(servidor.TRAB)) - before), 1)         # one job
+        self.assertEqual(self.c.post(f"/api/subidas/{u}/terminar", headers=self.local).status_code, 200)   # afterwards: same result
+
+    def test_a_busy_session_cannot_be_finished_or_aborted(self):
+        u = self.crear().json()["id"]
+        subidas._ocupadas.add(u)
+        try:
+            self.assertEqual(self.c.post(f"/api/subidas/{u}/terminar", headers=self.local).status_code, 409)
+            self.assertEqual(self.c.delete(f"/api/subidas/{u}", headers=self.local).status_code, 409)
+            self.assertEqual(self.poner(u, 0, b"x").status_code, 409)
+        finally:
+            subidas._ocupadas.discard(u)
+
+    def test_a_failure_when_creating_the_job_leaves_the_session_finishable(self):
+        data = _blob(20000)
+        u = self.crear(size=20000).json()["id"]
+        self.poner(u, 0, data)
+        before = set(os.listdir(servidor.TRAB))
+
+        def boom(*a, **k):
+            raise RuntimeError("disk exploded")
+        servidor.crear_reel = boom
+        r = self.c.post(f"/api/subidas/{u}/terminar", headers=self.local)
+        self.assertEqual(r.status_code, 500)
+        self.assertEqual(set(os.listdir(servidor.TRAB)), before)                  # no half-made job folder
+        g = self.c.get(f"/api/subidas/{u}", headers=self.local).json()
+        self.assertEqual((g["offset"], g["terminada"]), (20000, False))           # the file is back, still complete
+        self.assertNotIn(u, subidas._ocupadas)
+        servidor.crear_reel = self._keep[4]
+        ok = self.c.post(f"/api/subidas/{u}/terminar", headers=self.local)
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual((servidor.TRAB / ok.json()["resultado"]["id"] / "crudo.mp4").read_bytes(), data)
+
+    def test_a_part_for_a_missing_partial_file_does_not_crash(self):
+        u = self.crear().json()["id"]
+        subidas._parte("local", u).unlink()
+        r = self.poner(u, 0, _blob(100))
+        self.assertEqual(r.status_code, 200)
+
+    def test_multi_range_is_refused(self):
+        self.assertEqual(self.c.get("/api/trabajos/zzzzzzzz/previa", headers={**self.local, "Range": "bytes=0-1,5-9"}).status_code, 416)
+        self.assertEqual(self.c.get("/api/trabajos/zzzzzzzz/previa", headers={**self.local, "Range": "bytes=0-1"}).status_code, 404)
+
+    def test_the_api_version_was_bumped(self):
+        self.assertGreaterEqual(SH.API_VERSION, 2)
+        self.assertEqual(self.c.get("/api/version").json()["api"], SH.API_VERSION)
 
     def test_music_and_resource_kinds_reach_their_libraries(self):
         data = _blob(6000)
@@ -549,6 +644,49 @@ class WorkspaceThreading(unittest.TestCase):
         finally:
             ai_provider._pairing, ai_provider._OPENER = orig
         self.assertEqual(seen["h"].get("X-studio-workspace"), "wsp-a")
+
+
+class Timeouts(unittest.TestCase):
+    def test_a_step_past_its_time_limit_is_killed(self):
+        d = servidor.TRAB / "timeout01"; d.mkdir(exist_ok=True)
+        t0 = time.time()
+        with self.assertRaises(servidor.TiempoAgotado):
+            servidor.correr([sys.executable, "-c", "import time; time.sleep(60)"], str(d), str(d / "registro.txt"), timeout=1)
+        self.assertLess(time.time() - t0, 15)
+        import jobprocs
+        self.assertNotIn("timeout01", jobprocs._PROCS)
+
+    def test_the_preview_gets_a_wall_clock_limit_that_scales_with_the_duration(self):
+        d = servidor.TRAB / "timeout02"; d.mkdir(exist_ok=True)
+        (d / "crudo.mp4").write_bytes(b"x")
+        seen = {}
+        orig = (servidor.correr, servidor.duracion)
+        servidor.correr = lambda cmd, cwd, log, timeout=None: seen.update(t=timeout, cmd=cmd) or (_ for _ in ()).throw(RuntimeError("stop"))
+        try:
+            servidor.duracion = lambda f: 100
+            servidor.hacer_previa(d, str(d / "registro.txt"))
+            self.assertEqual(seen["t"], 600)
+            servidor.duracion = lambda f: 7200
+            servidor.hacer_previa(d, str(d / "registro.txt"))
+            self.assertEqual(seen["t"], 14400)
+        finally:
+            servidor.correr, servidor.duracion = orig
+        i = seen["cmd"].index("-i")
+        self.assertEqual(seen["cmd"][i - 2:i], ["-protocol_whitelist", "file"])
+
+
+class Whitelist(unittest.TestCase):
+    def test_every_ffmpeg_input_of_the_engine_allows_only_the_file_protocol(self):
+        import re
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        bad = []
+        for rel in ("servidor.py", "recursos.py", "clips_largos.py", "formatos_ia.py", "cambios_audio.py", "subidas.py",
+                    os.path.join("motor", "recepcion.py"), os.path.join("opt", "creativos", "edicion", "recepcion.py")):
+            for n, ln in enumerate(open(os.path.join(root, rel), encoding="utf-8"), 1):
+                if re.search(r'"ff(mpeg|probe)",', ln) and ('"-i"' in ln or '"ffprobe"' in ln) and "lavfi" not in ln and "concat" not in ln:
+                    if "protocol_whitelist" not in ln:
+                        bad.append(f"{rel}:{n}")
+        self.assertEqual(bad, [])
 
 
 class Chequeo(unittest.TestCase):

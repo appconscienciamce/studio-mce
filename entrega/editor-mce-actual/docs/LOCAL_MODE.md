@@ -68,7 +68,7 @@ El archivo se escribe con permisos de dueño donde el sistema lo permite. Las cl
 
 | Ruta | Token | Respuesta |
 |---|---|---|
-| `GET /api/version` | no (pasa por Host y Origin) | `{"app":"studio-mce","api":1,"version":"1.0.0","device_id":null\|"…","paired":bool}`. Con esto la página encuentra «su» compu y negocia versión (`api` sube cuando una ruta cambia de forma). |
+| `GET /api/version` | no (pasa por Host y Origin) | `{"app":"studio-mce","api":2,"version":"1.0.0","device_id":null\|"…","paired":bool}`. Con esto la página encuentra «su» compu y negocia versión (`api` sube cuando una ruta cambia de forma). |
 | `GET /api/sesion` | sí | `{ok, api, version, formatos, subtitulos:{estilos,disponible}, capacidades:{clips,ia,subidas,previa,musica_link,animados}, limites:{reel_bytes,clips_bytes,clips_segundos,parte_bytes}, espacio_libre_bytes}`. Reemplaza a `/api/entrar` para Business. |
 
 ## 5. Contrato del endpoint de IA (lo que MCE Business tiene que ofrecer)
@@ -233,10 +233,10 @@ Una página de Business no manda un video de varios GB en un solo pedido ni pued
 
 | Ruta | Qué hace | Respuestas |
 |---|---|---|
-| `POST /api/subidas` | Crea la sesión. Cuerpo JSON: `{"kind":"video"\|"clips"\|"music"\|"resource","filename":"mi video.mp4","size":123456,"sha256":"<64 hex, opcional>","params":{...}}` | `201 {id, kind, nombre, size, offset:0, parte_max, terminada:false, vence}`. `400` (tipo, extensión, tamaño, opción desconocida, estilo inexistente), `413 tope` (más que el máximo del tipo), `429 demasiadas` (8 sesiones abiertas por negocio), `507 disco` |
+| `POST /api/subidas` | Crea la sesión. Cuerpo JSON: `{"kind":"video"\|"clips"\|"music"\|"resource","filename":"mi video.mp4","size":123456,"sha256":"<64 hex, obligatorio>","params":{...}}` | `201 {id, kind, nombre, size, offset:0, parte_max, terminada:false, vence}`. `400` (tipo, extensión, tamaño, opción desconocida, estilo inexistente), `413 tope` (más que el máximo del tipo), `429 demasiadas` (8 sesiones abiertas por negocio), `507 disco` |
 | `PUT /api/subidas/{id}` | Escribe **una parte**. Encabezados: `X-Upload-Offset: <bytes que el motor ya tiene>` y `Content-Length` (obligatorio, ≤ 16 MB). Cuerpo: los bytes tal cual | `200 {offset, size, completa}`. `409 {error:"offset", offset}` si no empieza donde quedó el archivo (no se escribe nada). `400` parte vacía o cortada, `411` sin `Content-Length`, `413` parte de más de 16 MB o que se pasa del tamaño declarado, `507` sin espacio, `404` |
 | `GET /api/subidas/{id}` | Dónde retomar: `{offset, size, terminada, vence, resultado?}` | `200`, `404` |
-| `POST /api/subidas/{id}/terminar` | Cuerpo opcional `{"sha256": "..."}`. Comprueba que `offset == size` y, si hay `sha256` (al crear o acá), que coincida; después entrega el archivo a la **misma creación de trabajo** que la subida de un pedido | `200 {terminada:true, resultado}` (`resultado` = el trabajo, igual que antes). `409 tamano` si faltan partes (la sesión sigue), `422 sha256` (el archivo llegó dañado: se borra la sesión). Repetirlo después de terminar devuelve el mismo `resultado` sin crear otro trabajo |
+| `POST /api/subidas/{id}/terminar` | Cuerpo opcional `{"sha256": "..."}` (si viene tiene que ser el mismo de crear). Comprueba que `offset == size`, que el sha256 del archivo coincida y que sea de verdad un contenedor del tipo (ver abajo); después entrega el archivo a la **misma creación de trabajo** que la subida de un pedido | `200 {terminada:true, resultado}` (`resultado` = el trabajo, igual que antes). `409 tamano` si faltan partes (la sesión sigue), `422 sha256` (el archivo llegó dañado: se borra la sesión), `422 formato` (no es un video/audio válido del tipo: se borra la sesión), `500 entrega` (falló crear el trabajo: el archivo vuelve a su lugar y se puede pedir terminar de nuevo), `409 ocupada` (otro «terminar» o una parte está en curso). Repetirlo después de terminar devuelve el mismo `resultado` sin crear otro trabajo |
 | `DELETE /api/subidas/{id}` | Cancela y borra lo subido | `200`, `404`, `409` si hay una parte en camino |
 
 **Tipos y tope** (el mismo que la subida de un pedido): `video` → reel (.mp4 .mov .m4v .webm, 4 GB); `clips` → video largo (además .mkv, 8 GB); `music` → canción (60 MB); `resource` → foto (60 MB) o video (2 GB) de Mis fotos y videos. `params` acepta solo las opciones de ese tipo (las mismas que antes iban en la query): `video` = `formato titulo cta revisar audio indicaciones sin_corte recursos transcripcion musica vol_musica subs`; `clips` = `cuantos largo tema`; `resource` = `album`; `music` = ninguna. Los valores se mandan como texto (`"1"`/`"0"`); `subs` puede ser un objeto.
@@ -248,6 +248,11 @@ El motor guarda `(jti, huella)` de cada pedido que modifica algo y la huella es 
 1. `POST /api/subidas` → guardar `id`. 2. Partes de 16 MB con `fetch` (cuerpo `Blob.slice`), `X-Upload-Offset` = lo que devolvió la parte anterior (`offset`). 3. Si se corta la red o hay `409`: `GET /api/subidas/{id}` y seguir desde su `offset`. 4. `POST …/terminar`. Mientras se sube, el avance sale de `offset / size`.
 
 ### Seguridad de las subidas
+- **El `sha256` es obligatorio al crear** (64 hexadecimales) y se verifica al terminar.
+- **El archivo tiene que ser lo que dice ser.** Al terminar, `ffprobe` (solo protocolo `file`) mira el contenedor: `video`/`clips` y videos de `resource` solo aceptan mov/mp4/matroska/webm; `music`, mp3/wav/m4a/ogg/flac/aac. Una lista HLS o un guion renombrado a `.mp4` se rechaza (`422 formato`) antes de que ninguna otra herramienta lo abra. Las fotos las decodifica Pillow, nunca ffmpeg. Además, **toda llamada a ffmpeg/ffprobe del motor sobre un archivo de la persona lleva `-protocol_whitelist file`** (no sigue `http:`, `concat:` ni listas que apunten a otros archivos).
+- Un solo «terminar» a la vez por sesión (se marca ocupada antes de cualquier espera). Las partes se escriben fuera del bucle de eventos.
+- Los pasos de ffmpeg sobre archivos de la persona tienen un tope de tiempo (vista previa: `max(10 min, 2 × duración)`; limpieza de audio: `max(15 min, 3 × duración)`) y, si lo pasan, se mata el proceso y sus hijos.
+- Un pedido con más de un rango en `Range` (una coma) se rechaza con `416`.
 - Cada sesión es del dueño de los datos (`local` o `w-<negocio>`): el id de otro negocio responde `404` en todas las rutas. El id es `[a-f0-9]{16}` y se valida estricto.
 - Las partes se guardan en `STUDIO_HOME/subidas/<dueño>/<id>.parte`, una carpeta que ninguna ruta sirve. El nombre del archivo que manda la página nunca arma una ruta: se queda solo con el nombre sin carpetas y la extensión se revisa contra la lista del tipo.
 - Antes de aceptar una sesión se comprueba el disco libre: `libre − lo que ya prometieron las otras sesiones abiertas ≥ tamaño + 2 GB`; si no, `507` con `libre_bytes` y `necesario_bytes`. Cada parte vuelve a comprobar que sobren 256 MB.
@@ -258,6 +263,7 @@ El motor guarda `(jti, huella)` de cada pedido que modifica algo y la huella es 
 Al terminar de escuchar el video el motor genera `previa.mp4` junto al crudo: H.264 + AAC mono, lado corto de 480 px (nunca agranda), `-crf 32` con tope de 700 kbps, `+faststart` (ffmpeg con lista de argumentos, sin shell). Si falla no frena el trabajo (la página sigue sin vista previa). También se genera para el video largo de «Clips».
 - `GET /api/trabajos/{id}/previa` → `video/mp4`, con **`Range`** (`206` y `Content-Range`), dueño estricto (`404` para otro negocio). Mientras no exista responde `404 {"error":"previa_pendiente"}`: la página reintenta cada 2 s mientras el trabajo está en «Escuchando el video». La página la baja con `fetch` y la reproduce como `blob:`; nunca descarga el original de varios GB.
 - CORS: se aceptan `Range` en el preflight y se exponen `Content-Range` y `Accept-Ranges`.
+- **Cómo pedirla:** con `fetch`, un token firmado nuevo y `Range` (`bytes=0-` o por partes), y reproducirla desde una URL `blob:`. No se usa un `<video src="…/previa">` pelado: un elemento de video no puede mandar el token.
 - La portada (`GET /api/trabajos/{id}/portada`, JPEG de 360 px) se saca del final, de la vista previa o del crudo, en ese orden.
 
 ### Avance
@@ -265,3 +271,6 @@ Al terminar de escuchar el video el motor genera `previa.mp4` junto al crudo: H.
 
 ### El negocio en las llamadas de IA
 El trabajo guarda el `wsp` del token verificado con el que se creó (y sus derivados lo heredan). Cuando el trabajo corre, cada llamada a `/api/studio/local/ai` lleva `X-Studio-Workspace: <wsp>`; también las de una ruta como `textos` o `carrusel` (salen con el negocio del token de ese pedido) y la descripción de las fotos de Mis fotos y videos (sale con el negocio dueño de la biblioteca). Un trabajo local (CLI/plugin) no manda el encabezado. Es una variable de contexto (`formatos_ia.WORKSPACE`), no una global: el trabajo y los pedidos corren a la vez sin pisarse.
+
+### Versión del contrato
+`api` pasó de **1 a 2** (`GET /api/version` y `GET /api/sesion`): la subida de un solo pedido de un video o un video largo (`POST /api/subir`, `POST /api/clips/subir`) ahora responde `400 usar_subidas` a una página de Business. Las demás rutas no cambian de forma; las nuevas (`/api/subidas`, `/previa`, `progreso`) se suman. Una página que necesite subidas en partes tiene que pedir `api >= 2`.

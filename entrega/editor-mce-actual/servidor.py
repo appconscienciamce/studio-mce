@@ -175,14 +175,15 @@ def limpiar_audio(d, log):
     """Reductor de ruido con IA (DeepFilterNet, nivel 'natural' -a 24) sobre el audio del crudo, antes de escuchar el video.
     Guarda el original como original_crudo.*. Si algo falla, sigue con el audio original: nunca frena la edición."""
     crudo = next(d.glob("crudo.*")); a = d / "_audio"; a.mkdir(exist_ok=True)
+    limite = max(900, 3 * (duracion(crudo) or 0))
     try:
-        correr(["ffmpeg", "-v", "error", "-y", "-i", str(crudo), "-vn", "-ac", "1", "-ar", "48000", "-c:a", "pcm_s16le",
-                str(a / "voz.wav")], str(d), log)
+        correr(["ffmpeg", "-v", "error", "-y", "-protocol_whitelist", "file", "-i", str(crudo), "-vn", "-ac", "1", "-ar", "48000", "-c:a", "pcm_s16le",
+                str(a / "voz.wav")], str(d), log, limite)
         correr([DEEPFILTER, "-D", "-a", "24", "-o", str(a / "df"), str(a / "voz.wav")], str(d), log)
         limpio = d / "crudo_limpio.mp4"
-        correr(["ffmpeg", "-v", "error", "-y", "-i", str(crudo), "-i", str(a / "df" / "voz.wav"), "-map", "0:v:0", "-map", "1:a:0",
+        correr(["ffmpeg", "-v", "error", "-y", "-protocol_whitelist", "file", "-i", str(crudo), "-protocol_whitelist", "file", "-i", str(a / "df" / "voz.wav"), "-map", "0:v:0", "-map", "1:a:0",
                 "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-shortest",
-                "-movflags", "+faststart", str(limpio)], str(d), log)
+                "-movflags", "+faststart", str(limpio)], str(d), log, limite)
         crudo.rename(d / ("original_" + crudo.name)); limpio.rename(d / "crudo.mp4")
         return True
     except Cancelado:
@@ -224,7 +225,7 @@ def mezclar_musica(final, pista, vol, log):
               "[mus][vk]sidechaincompress=threshold=0.03:ratio=8:attack=25:release=420:makeup=1[musd];"
               "[voz][musd]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11[a]")
     try:
-        correr(["ffmpeg", "-v", "error", "-y", "-i", str(final), "-stream_loop", "-1", "-i", str(pista),
+        correr(["ffmpeg", "-v", "error", "-y", "-protocol_whitelist", "file", "-i", str(final), "-stream_loop", "-1", "-protocol_whitelist", "file", "-i", str(pista),
                 "-filter_complex", filtro, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
                 "-movflags", "+faststart", str(salida)], str(final.parent), log)
         final.with_name("final_sin_musica.mp4").unlink(missing_ok=True)
@@ -280,7 +281,12 @@ def cancelado(d):
     return (pathlib.Path(d) / "cancelado").exists()
 
 
-def correr(cmd, cwd, log):
+class TiempoAgotado(RuntimeError):
+    pass
+
+
+def correr(cmd, cwd, log, timeout=None):
+    """runs one command of a job; `timeout` (seconds, wall clock) stops it and its children if it runs longer (used on user-provided media)"""
     if cancelado(pathlib.Path(log).parent):
         raise Cancelado()
     t0 = datetime.datetime.now()
@@ -289,7 +295,12 @@ def correr(cmd, cwd, log):
         job = pathlib.Path(log).parent.name
         p = jobprocs.start(job, cmd, cwd=cwd, stdout=lf, stderr=subprocess.STDOUT, text=True)
         try:
-            p.wait()
+            try:
+                p.wait(timeout)
+            except subprocess.TimeoutExpired:
+                jobprocs.kill(p); p.wait()
+                lf.write(f"[tiempo agotado: {timeout:.0f} s]\n")
+                raise TiempoAgotado("El paso tardó más de lo razonable y se frenó.")
         finally:
             jobprocs.done(job, p)
         r = p
@@ -335,8 +346,8 @@ def transcribir_con_capcut(t, d, log, escribir):
 
 
 def dimensiones(f):
-    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-                          "stream=width,height:stream_side_data=rotation", "-of", "json", str(f)], capture_output=True, text=True).stdout
+    out = subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-select_streams", "v:0", "-show_entries",
+                          "stream=width,height:stream_side_data=rotation", "-of", "json", str(f)], capture_output=True, text=True, timeout=60).stdout
     s = json.loads(out)["streams"][0]
     rot = 0
     for sd in s.get("side_data_list", []) or []:
@@ -346,8 +357,8 @@ def dimensiones(f):
 
 def duracion(f):
     try:
-        return round(float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(f)],
-                                          capture_output=True, text=True).stdout), 1)
+        return round(float(subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-show_entries", "format=duration", "-of", "csv=p=0", str(f)],
+                                          capture_output=True, text=True, timeout=60).stdout), 1)
     except Exception:
         return None
 
@@ -677,9 +688,10 @@ def hacer_previa(d, log):
     tmp = d / "previa.parcial.mp4"
     vf = "scale=w='if(gt(iw,ih),-2,trunc(min(480,iw)/2)*2)':h='if(gt(iw,ih),trunc(min(480,ih)/2)*2,-2)'"
     try:
-        correr(["ffmpeg", "-v", "error", "-y", "-i", str(crudo), "-map", "0:v:0", "-map", "0:a:0?", "-vf", vf,
+        correr(["ffmpeg", "-v", "error", "-y", "-protocol_whitelist", "file", "-i", str(crudo), "-map", "0:v:0", "-map", "0:a:0?", "-vf", vf,
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "32", "-maxrate", "700k", "-bufsize", "1400k", "-pix_fmt", "yuv420p",
-                "-c:a", "aac", "-b:a", "64k", "-ac", "1", "-movflags", "+faststart", str(tmp)], str(d), log)
+                "-c:a", "aac", "-b:a", "64k", "-ac", "1", "-movflags", "+faststart", str(tmp)], str(d), log,
+                max(600, 2 * (duracion(crudo) or 0)))
         tmp.replace(destino)
         return True
     except Cancelado:
@@ -809,7 +821,7 @@ async def portada(req):
         if not src:
             return PlainTextResponse("no", 404)
         dur = duracion(src) or 4
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{min(dur * 0.35, 8):.2f}", "-i", str(src), "-frames:v", "1",
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{min(dur * 0.35, 8):.2f}", "-protocol_whitelist", "file", "-i", str(src), "-frames:v", "1",
                         "-vf", "scale=360:-2", "-q:v", "4", str(jpg)], capture_output=True)
         if not jpg.exists():
             return PlainTextResponse("no", 404)
@@ -1455,6 +1467,8 @@ class Guardia:
         extra = self._cors(negocio) if negocio else []
         if es_api and negocio and scope["method"] == "OPTIONS":
             return await self._preflight(send, h, negocio)
+        if es_api and "," in h.get("range", ""):        # one range per request: a multi-range answer is a cheap way to make the engine re-read a huge file
+            return await self._corto(send, 416, b'{"error":"range"}', b"application/json", extra)
         if es_api and scope["path"] not in RUTAS_PUBLICAS:
             if negocio:
                 claims = self._autenticar_negocio(scope, h, negocio)
