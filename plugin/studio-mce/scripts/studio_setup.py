@@ -12,6 +12,7 @@ Subcommands:
 It never reads, prints or sends the device token that emparejar.py stores in config.json.
 """
 import hashlib
+import io
 import json
 import os
 import re
@@ -32,7 +33,7 @@ SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 REPO_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*$")
 ASSET_RE = re.compile(r"^studio-engine-v\d+\.\d+\.\d+\.tar\.gz$")
 ALLOWED_DOWNLOAD_HOSTS = ("github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com")
-MAX_BYTES = 400 * 1024 * 1024
+MAX_BYTES = 300 * 1024 * 1024
 MAX_MEMBERS = 20000
 DEFAULT_PORT = 8800
 
@@ -87,15 +88,28 @@ class _HttpsOnly(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.URLError("redirects are not accepted from the local engine")
+
+
+WIN_RESERVED = re.compile(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])$", re.I)
+
+
 def _safe_member(m, dest_root):
     name = m.name
-    if name.startswith(("/", "\\")) or re.match(r"^[A-Za-z]:", name):
+    if not name or name.startswith(("/", "\\")) or ":" in name or "\\" in name:     # absolute, drive letter, ADS, backslashes
         return False
-    parts = name.replace("\\", "/").split("/")
-    if ".." in parts:
-        return False
+    parts = name.split("/")
+    for part in parts:
+        if part == "..":
+            return False
+        if part and (part.endswith((".", " ")) or WIN_RESERVED.match(part.split(".")[0].rstrip())):
+            if part != ".":
+                return False
     if not (m.isfile() or m.isdir()):       # no symlinks, hardlinks, devices
         return False
+    m.mode &= 0o755                          # no setuid/setgid/sticky, nothing world-writable
     target = (dest_root / name).resolve()
     try:
         target.relative_to(dest_root.resolve())
@@ -106,56 +120,58 @@ def _safe_member(m, dest_root):
 
 def cmd_fetch(args):
     pin = load_pin()
+    if not hasattr(tarfile, "data_filter"):
+        die("this Python cannot extract archives safely (needs Python 3.12). Use Python 3.12 and run again. Nothing was downloaded.")
     home = studio_home()
     dest = home / "descargas" / pin["tag"]
     if dest.exists():
         shutil.rmtree(dest)
     dest.mkdir(parents=True)
-    url = f"https://github.com/{pin['repo']}/releases/download/{pin['tag']}/{pin['asset']}"
-    part = dest / (pin["asset"] + ".part")
-    opener = urllib.request.build_opener(_HttpsOnly())
-    print(f"Downloading {url}")
-    h = hashlib.sha256()
-    total = 0
+    ok = False
     try:
-        with opener.open(urllib.request.Request(url, headers={"User-Agent": "studio-mce-plugin"}), timeout=60) as r, open(part, "wb") as f:
-            while True:
-                chunk = r.read(1 << 20)
-                if not chunk:
-                    break
-                total += len(chunk)
-                if total > MAX_BYTES:
-                    die("download is larger than expected; stopped. Nothing was extracted.")
-                h.update(chunk)
-                f.write(chunk)
-    except (urllib.error.URLError, OSError) as e:
-        shutil.rmtree(dest, ignore_errors=True)
-        die(f"download failed: {e}")
-    got = h.hexdigest()
-    if got != pin["sha256"]:
-        shutil.rmtree(dest, ignore_errors=True)
-        die(f"HASH MISMATCH. Expected {pin['sha256']} but got {got}. The file was deleted and NOTHING was extracted. Do not continue; ask the Studio MCE team.", 3)
-    print(f"sha256 verified: {got}")
-    out = dest / "engine"
-    out.mkdir()
-    with tarfile.open(part, "r:gz") as tf:
-        members = tf.getmembers()
-        if len(members) > MAX_MEMBERS:
-            shutil.rmtree(dest, ignore_errors=True)
-            die("archive has too many entries; refusing to extract")
-        for m in members:
-            if not _safe_member(m, out):
-                shutil.rmtree(dest, ignore_errors=True)
-                die(f"archive has an unsafe entry ({m.name!r}); nothing was installed")
+        url = f"https://github.com/{pin['repo']}/releases/download/{pin['tag']}/{pin['asset']}"
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _HttpsOnly())   # no env proxy: direct to GitHub
+        print(f"Downloading {url}")
+        h = hashlib.sha256()
+        buf = io.BytesIO()          # the archive lives in memory: the bytes that are hashed are the bytes that are extracted
         try:
-            tf.extractall(out, members=members, filter="data")
-        except TypeError:       # Python < 3.12 without the filter argument: members were already checked above
-            tf.extractall(out, members=members)
-    part.unlink()
-    src = out / "editor-mce-actual"
-    if not (src / "servidor.py").is_file():
-        die("the archive does not contain editor-mce-actual/servidor.py")
-    print(f"SOURCE={src}")
+            with opener.open(urllib.request.Request(url, headers={"User-Agent": "studio-mce-plugin"}), timeout=60) as r:
+                while True:
+                    chunk = r.read(1 << 20)
+                    if not chunk:
+                        break
+                    if buf.tell() + len(chunk) > MAX_BYTES:
+                        die("download is larger than expected; stopped. Nothing was extracted.")
+                    h.update(chunk)
+                    buf.write(chunk)
+        except (urllib.error.URLError, OSError) as e:
+            die(f"download failed: {e}")
+        got = h.hexdigest()
+        if got != pin["sha256"]:
+            die(f"HASH MISMATCH. Expected {pin['sha256']} but got {got}. NOTHING was extracted. Do not continue; ask the Studio MCE team.", 3)
+        print(f"sha256 verified: {got}")
+        buf.seek(0)
+        out = dest / "engine"
+        out.mkdir()
+        try:
+            with tarfile.open(fileobj=buf, mode="r:gz") as tf:
+                members = tf.getmembers()
+                if len(members) > MAX_MEMBERS:
+                    die("archive has too many entries; refusing to extract")
+                for m in members:
+                    if not _safe_member(m, out):
+                        die(f"archive has an unsafe entry ({m.name!r}); nothing was installed")
+                tf.extractall(out, members=members, filter="data")
+        except (tarfile.TarError, OSError) as e:
+            die(f"the archive could not be read safely: {e}")
+        src = out / "editor-mce-actual"
+        if not (src / "servidor.py").is_file():
+            die("the archive does not contain editor-mce-actual/servidor.py")
+        ok = True
+        print(f"SOURCE={src}")
+    finally:
+        if not ok:
+            shutil.rmtree(dest, ignore_errors=True)     # die() raises SystemExit: clean up on any failure
 
 
 def venv_python(home):
@@ -177,16 +193,80 @@ def engine_port(home):
     return port if 1024 <= port <= 65535 else DEFAULT_PORT
 
 
+VERSION_RE = re.compile(r"^[0-9A-Za-z.\-+]{1,32}$")
+
+
 def probe(port):
+    """Ask 127.0.0.1:<port>/api/version. Returns {"version", "api"} only if the answer looks like the real engine;
+    nothing else from the answer is kept (whatever listens there is not trusted). No proxies, no redirects."""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/version", timeout=3) as r:
-            return json.loads(r.read(4096).decode("utf-8", "replace"))
+        with opener.open(f"http://127.0.0.1:{port}/api/version", timeout=3) as r:
+            data = json.loads(r.read(4096).decode("utf-8", "replace"))
     except (urllib.error.URLError, OSError, ValueError):
         return None
+    if not isinstance(data, dict) or data.get("app") != "studio-mce":
+        return None
+    ver, api = data.get("version"), data.get("api")
+    if not (isinstance(ver, str) and VERSION_RE.match(ver)):
+        return None
+    out = {"version": ver}
+    if isinstance(api, int) and not isinstance(api, bool) and 0 <= api <= 10**6:
+        out["api"] = api
+    return out
+
+
+def describe(info):
+    return f"version {info['version']}" + (f", api {info['api']}" if "api" in info else "")
+
+
+# ---------- process identity (so stop only ever kills the engine this plugin started) ----------
+
+def process_identity(pid):
+    """{"start": ..., "cmd": ...} for a live pid, or None if it does not exist or cannot be read."""
+    if not isinstance(pid, int) or pid <= 1:
+        return None
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.OpenProcess.restype = wintypes.HANDLE
+        h = k.OpenProcess(0x1000, False, pid)       # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return None
+        try:
+            c, e, kt, ut = (wintypes.FILETIME() for _ in range(4))
+            if not k.GetProcessTimes(h, ctypes.byref(c), ctypes.byref(e), ctypes.byref(kt), ctypes.byref(ut)):
+                return None
+            buf = ctypes.create_unicode_buffer(32768)
+            n = wintypes.DWORD(len(buf))
+            if not k.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(n)):
+                return None
+            return {"start": str((c.dwHighDateTime << 32) | c.dwLowDateTime), "cmd": buf.value.lower()}
+        finally:
+            k.CloseHandle(h)
+    env = dict(os.environ, LC_ALL="C")
+    try:
+        start = subprocess.run(["ps", "-p", str(pid), "-o", "lstart="], capture_output=True, text=True, env=env, timeout=5).stdout.strip()
+        cmd = subprocess.run(["ps", "-p", str(pid), "-o", "command="], capture_output=True, text=True, env=env, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return {"start": start, "cmd": cmd} if start and cmd else None
 
 
 def _pid_file(home):
     return home / "servidor.pid"
+
+
+def read_pid_record(home):
+    try:
+        rec = json.loads(_pid_file(home).read_text(encoding="utf-8"))
+        pid, start, cmd = rec["pid"], rec["start"], rec["cmd"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if not (isinstance(pid, int) and not isinstance(pid, bool) and pid > 1 and isinstance(start, str) and isinstance(cmd, str)):
+        return None
+    return {"pid": pid, "start": start, "cmd": cmd}
 
 
 def cmd_status(_args):
@@ -194,10 +274,22 @@ def cmd_status(_args):
     port = engine_port(home)
     info = probe(port)
     if info is not None:
-        print(f"RUNNING on http://127.0.0.1:{port} version info: {json.dumps(info, ensure_ascii=False)}")
+        print(f"RUNNING on http://127.0.0.1:{port}, {describe(info)}")
     else:
-        print(f"NOT RUNNING (nothing answers on 127.0.0.1:{port})")
+        print(f"NOT RUNNING (no Studio MCE engine answers on 127.0.0.1:{port})")
         sys.exit(2)
+
+
+ENV_KEEP = ("PATH", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA", "TEMP", "TMP", "TMPDIR",
+            "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "HOMEDRIVE", "HOMEPATH", "USERNAME", "USER", "LANG",
+            "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "CUDA_VISIBLE_DEVICES", "MODELO_ESCUCHA", "CORTES")
+
+
+def engine_env(environ=None):
+    """Minimal environment for the engine: no GH_TOKEN, ANTHROPIC_*, cloud keys or anything else inherited."""
+    environ = os.environ if environ is None else environ
+    return {k: v for k, v in environ.items()
+            if k.upper() in ENV_KEEP or k.upper().startswith(("LC_", "STUDIO_"))}
 
 
 def cmd_start(_args):
@@ -211,7 +303,7 @@ def cmd_start(_args):
         print(f"Already running on port {port}.")
         return
     log = home / "servidor.log"
-    kw = {"cwd": str(server.parent), "stdin": subprocess.DEVNULL}
+    kw = {"cwd": str(server.parent), "stdin": subprocess.DEVNULL, "env": engine_env()}
     logf = open(log, "ab")
     kw.update(stdout=logf, stderr=subprocess.STDOUT)
     if sys.platform == "win32":
@@ -219,7 +311,11 @@ def cmd_start(_args):
     else:
         kw["start_new_session"] = True
     proc = subprocess.Popen([str(py), str(server)], **kw)
-    _pid_file(home).write_text(str(proc.pid))
+    ident = process_identity(proc.pid)
+    if ident is None:
+        proc.terminate()
+        die("could not record the engine process identity, so it was not left running")
+    _pid_file(home).write_text(json.dumps({"pid": proc.pid, **ident}), encoding="utf-8")
     import time
     for _ in range(60):
         time.sleep(1)
@@ -227,7 +323,7 @@ def cmd_start(_args):
             die(f"the engine stopped right after starting. Last log lines are in {log}")
         info = probe(port)
         if info is not None:
-            print(f"STARTED on http://127.0.0.1:{port} (pid {proc.pid}) version info: {json.dumps(info, ensure_ascii=False)}")
+            print(f"STARTED on http://127.0.0.1:{port} (pid {proc.pid}), {describe(info)}")
             return
     die(f"the engine did not answer within 60 seconds. See {log}")
 
@@ -238,31 +334,51 @@ def cmd_stop(_args):
     if not pf.exists():
         print("No engine started by this plugin was found (no pid file).")
         return
-    try:
-        pid = int(pf.read_text().strip())
-    except ValueError:
-        pf.unlink()
-        die("pid file was malformed and was removed")
-    if probe(engine_port(home)) is None:
-        pf.unlink(missing_ok=True)      # nothing answers: the engine already ended, and the pid may belong to something else now
+    rec = read_pid_record(home)
+    if rec is None:
+        die("the pid file is malformed (or has an invalid pid). Nothing was stopped; it was left in place.")
+    pid = rec["pid"]
+    live = process_identity(pid)
+    if live is None:
+        if sys.platform != "win32" and _alive(pid):
+            die("that process exists but its identity cannot be verified. Nothing was stopped.")
+        pf.unlink(missing_ok=True)
         print("The engine was not running. Old pid file removed.")
+        return
+    if live["start"] != rec["start"] or live["cmd"] != rec["cmd"]:
+        pf.unlink(missing_ok=True)
+        print(f"Process {pid} is not the engine this plugin started (it was reused by something else). "
+              "NOT stopped; the stale pid file was removed. If the engine is still running, close it by hand.")
         return
     if sys.platform == "win32":
         r = subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, text=True)
-        gone = r.returncode == 0 or "not found" in (r.stdout + r.stderr).lower()
+        gone = r.returncode == 0
     else:
         try:
-            os.killpg(pid, signal.SIGTERM)
+            if os.getpgid(pid) == pid:
+                os.killpg(pid, signal.SIGTERM)
+            else:
+                os.kill(pid, signal.SIGTERM)
+            gone = True
         except ProcessLookupError:
-            pass
+            gone = True
         except PermissionError:
-            die("not allowed to stop that process; it is probably not the engine. The pid file was left in place.")
-        gone = True
+            die("not allowed to stop that process. The pid file was left in place.")
     if gone:
         pf.unlink(missing_ok=True)
         print(f"Engine (pid {pid}) stopped.")
     else:
         die("could not stop the engine; the pid file was left in place")
+
+
+def _alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
 
 
 COMMANDS = {"home": lambda a: print(studio_home()), "pin": cmd_pin, "fetch": cmd_fetch,

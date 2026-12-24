@@ -47,7 +47,7 @@ Explicá: "Prendo el motor en tu compu; solo escucha en 127.0.0.1, nadie de afue
 1. El motor tiene que estar andando (`studio_setup.py status`).
 2. Pedile a la persona el código: lo copia de Business, en Studio, "Tu computadora". Tiene el formato `XXXXX-XXXXX`, dura 10 minutos y sirve una sola vez.
 3. Validá que sea exactamente 10 letras o números con un guion opcional en el medio (`^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$`). Si trae otra cosa, no lo corras.
-4. Corré `<venv python> "STUDIO_HOME/editor/emparejar.py" pair <CODIGO>`. Si quiere un nombre propio para su compu, `--name "Mi compu"`.
+4. Corré `<venv python> "STUDIO_HOME/editor/emparejar.py" pair <CODIGO>`. Si quiere un nombre propio para su compu, `--name "Mi compu"`: aceptá SOLO nombres que cumplan `^[\w .-]{1,40}$` (letras, números, espacio, punto, guion, guion bajo) y rechazá cualquier otra cosa sin correrla; ese texto va a un comando de la terminal.
 5. Mostrá solo si salió bien o el error en palabras simples. El script guarda el token por su cuenta: no lo leas ni lo muestres. Si vence el código, que genere otro en Business.
 
 ## Estado (flujo `estado`)
