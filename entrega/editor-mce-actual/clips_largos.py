@@ -44,7 +44,7 @@ def transcribir(video, salida, log, dur):
     S.correr([S.PY, "-c", f"""
 import json, subprocess, numpy as np
 from faster_whisper import WhisperModel
-raw = subprocess.run(["ffmpeg","-v","error","-i",{str(video)!r},"-ac","1","-ar","16000","-f","s16le","-"], capture_output=True).stdout
+raw = subprocess.run(["ffmpeg","-v","error","-protocol_whitelist", "file", "-i",{str(video)!r},"-ac","1","-ar","16000","-f","s16le","-"], capture_output=True).stdout
 m = WhisperModel({modelo!r}, device="cpu", compute_type="int8", cpu_threads={max(4, os.cpu_count() or 4)})
 seg, _ = m.transcribe(np.frombuffer(raw, np.int16).astype(np.float32)/32768, language="es", word_timestamps=True, beam_size=1, vad_filter=True)
 w = [[x.word.strip(), round(x.start,2), round(x.end,2)] for s in seg for x in s.words if x.word.strip()]
@@ -122,7 +122,7 @@ det = vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(
 xs = []
 # el detector es de rostro cercano: en un cuadro horizontal la cara queda chica, así que se mira en 3 ventanas cuadradas
 for t in np.linspace({a + 0.5}, {max(a + 0.6, b - 0.5)}, 7):
-    r = subprocess.run(["ffmpeg","-v","error","-ss",f"{{t:.2f}}","-i",{str(video)!r},"-frames:v","1","-vf","scale=1920:1080","-f","rawvideo","-pix_fmt","rgb24","-"], capture_output=True).stdout
+    r = subprocess.run(["ffmpeg","-v","error","-ss",f"{{t:.2f}}","-protocol_whitelist", "file", "-i",{str(video)!r},"-frames:v","1","-vf","scale=1920:1080","-f","rawvideo","-pix_fmt","rgb24","-"], capture_output=True).stdout
     if len(r) != 1920*1080*3: continue
     img = np.frombuffer(r, np.uint8).reshape(1080, 1920, 3)
     for x0 in (420, 0, 840):
@@ -166,7 +166,7 @@ def a_vertical(video, a, b, salida, log):
             vf = (f"{fr}split[f][g];[f]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=30:2,"
                   f"eq=brightness=-0.15[fb];[g]scale=1080:-2[gg];[fb][gg]overlay=0:(H-h)/2,setsar=1")
             modo = "entero sobre fondo desenfocado"
-    S.correr(["ffmpeg", "-v", "error", "-y", "-ss", f"{a:.2f}", "-to", f"{b:.2f}", "-i", str(video),
+    S.correr(["ffmpeg", "-v", "error", "-y", "-ss", f"{a:.2f}", "-to", f"{b:.2f}", "-protocol_whitelist", "file", "-i", str(video),
               "-filter_complex" if "split" in vf else "-vf", vf, "-r", "30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
               "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(salida)],
              os.path.dirname(str(log)), str(log))

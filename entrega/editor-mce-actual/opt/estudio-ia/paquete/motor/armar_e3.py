@@ -63,7 +63,7 @@ def sh(*a, cwd=None):
     return r
 
 
-info = json.loads(sh("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration",
+info = json.loads(sh("ffprobe", "-v", "error", "-protocol_whitelist", "file", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration",
                      "-of", "json", BR).stdout)
 W, H = info["streams"][0]["width"], info["streams"][0]["height"]
 DUR = round(float(info["format"]["duration"]), 2)
@@ -284,7 +284,7 @@ if letras_cortes and "--solo-armar" not in sys.argv:
     for n, a, b in letras_cortes:
         seg = os.path.join(P, "assets", f"seg{n}.mp4"); cut = os.path.join(P, "assets", f"cut{n}.webm")
         if not os.path.exists(cut):
-            sh("ffmpeg", "-y", "-v", "error", "-ss", f"{a:.3f}", "-i", BR, "-t", f"{b - a:.3f}", "-an", "-c:v", "libx264", "-crf", "14", seg)
+            sh("ffmpeg", "-y", "-v", "error", "-ss", f"{a:.3f}", "-protocol_whitelist", "file", "-i", BR, "-t", f"{b - a:.3f}", "-an", "-c:v", "libx264", "-crf", "14", seg)
             print(f"recortando a la persona ({b - a:.1f} s, tarda ~20x la duracion)...", flush=True)
             sh(HFBIN, "remove-background", seg, "-o", cut, "--quality", "best")
 for n, a, b in letras_cortes:
@@ -408,7 +408,7 @@ mus = plan.get("musica")
 if mus:
     mus = mus if os.path.isabs(mus) else os.path.join(D, mus)
     vol, s = plan.get("volumen", 0.34), plan.get("subida", DUR + 1)
-    sh("ffmpeg", "-y", "-v", "error", "-i", SIN, "-stream_loop", "-1", "-i", mus, "-filter_complex",
+    sh("ffmpeg", "-y", "-v", "error", "-protocol_whitelist", "file", "-i", SIN, "-stream_loop", "-1", "-protocol_whitelist", "file", "-i", mus, "-filter_complex",
        f"[1:a]atrim=0:{DUR:.2f},asetpts=PTS-STARTPTS,afade=t=in:d=0.6,volume='if(gte(t,{s:.2f}),{vol * 1.35:.3f},{vol:.3f})':eval=frame,"
        f"afade=t=out:st={max(0, DUR - 2.6):.2f}:d=2.6[mus];[0:a]{VOZ_F},asplit[voz][vk];"
        "[mus][vk]sidechaincompress=threshold=0.06:ratio=3.5:attack=30:release=500:makeup=1[musd];"
@@ -416,7 +416,7 @@ if mus:
        "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", SAL)
     os.remove(SIN)
 elif CALLA:
-    sh("ffmpeg", "-y", "-v", "error", "-i", SIN, "-af", VOZ_F, "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", SAL)
+    sh("ffmpeg", "-y", "-v", "error", "-protocol_whitelist", "file", "-i", SIN, "-af", VOZ_F, "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", SAL)
     os.remove(SIN)
 else:
     os.replace(SIN, SAL)

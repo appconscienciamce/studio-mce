@@ -39,7 +39,7 @@ def sh(cmd, log, cwd=None):
 
 
 def duracion(v):
-    return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", v],
+    return float(subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-show_entries", "format=duration", "-of", "csv=p=0", v],
                                 capture_output=True, text=True).stdout)
 
 
@@ -57,7 +57,7 @@ def palabras(bruto, d, log):
     sh([PY, "-c", f"""
 import json, subprocess, numpy as np
 from faster_whisper import WhisperModel
-raw = subprocess.run(["ffmpeg","-v","error","-i",{bruto!r},"-ac","1","-ar","16000","-f","s16le","-"], capture_output=True).stdout
+raw = subprocess.run(["ffmpeg","-v","error","-protocol_whitelist", "file", "-i",{bruto!r},"-ac","1","-ar","16000","-f","s16le","-"], capture_output=True).stdout
 m = WhisperModel({os.environ.get("MODELO_ESCUCHA", "medium")!r}, device="cpu", compute_type="int8", cpu_threads={max(4, os.cpu_count() or 4)})
 seg, _ = m.transcribe(np.frombuffer(raw, np.int16).astype(np.float32)/32768, language="es", word_timestamps=True, beam_size=1)
 w = [[x.word.strip(), round(x.start,2), round(x.end,2)] for s in seg for x in s.words if x.word.strip()]
@@ -199,7 +199,7 @@ def cara(bruto):
             base_options=BaseOptions(model_asset_path=f"{E}/modelos/face_landmarker.task")))
         dur = duracion(bruto); ys, tops, chins = [], [], []
         for t in np.linspace(1, max(1.5, dur - 1), 7):
-            r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", bruto, "-frames:v", "1", "-vf",
+            r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-protocol_whitelist", "file", "-i", bruto, "-frames:v", "1", "-vf",
                                 "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                                capture_output=True).stdout
             if len(r) != 1080 * 1920 * 3: continue

@@ -21,7 +21,7 @@ def log(*a):
 
 
 def datos_video(video):
-    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+    r = subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-select_streams", "v:0", "-show_entries",
                         "stream=width,height:format=duration", "-of", "json", video],
                        capture_output=True, text=True, check=True)
     j = json.loads(r.stdout)

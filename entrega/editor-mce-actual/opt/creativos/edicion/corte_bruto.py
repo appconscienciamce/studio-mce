@@ -80,7 +80,7 @@ for i, (a, b) in enumerate(keep):
     if v_ini < b: a = max(a, min(v_ini - 0.10, b - 0.3))
     d = b - a
     vf = ""
-    sh("ffmpeg", "-y", "-v", "error", "-ss", f"{a:.3f}", "-i", CRUDO, "-t", f"{d:.3f}",
+    sh("ffmpeg", "-y", "-v", "error", "-ss", f"{a:.3f}", "-protocol_whitelist", "file", "-i", CRUDO, "-t", f"{d:.3f}",
        "-vf", f"{vf}scale={W}:{H},crop={cw}:{ch}:{cx}:{cy},scale={W}:{H},fps=30,setsar=1",
        "-af", f"afade=t=in:d=0.03,afade=t=out:st={max(0, d-0.03):.3f}:d=0.03",
        "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-c:a", "pcm_s16le", "-ar", "48000", f)

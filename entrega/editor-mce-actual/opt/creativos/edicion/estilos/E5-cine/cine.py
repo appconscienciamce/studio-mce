@@ -17,9 +17,9 @@ import studio_home as _home
 FONTS = _home.ffpath(_home.FUENTES)
 
 def probe(f, e):
-    return subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", e, "-of", "csv=p=0", f],
+    return subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-select_streams", "v:0", "-show_entries", e, "-of", "csv=p=0", f],
                           capture_output=True, text=True).stdout.strip()
-dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", V],
+dur = float(subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-show_entries", "format=duration", "-of", "csv=p=0", V],
                            capture_output=True, text=True).stdout)
 
 # 1) palabras
@@ -27,7 +27,7 @@ if PAL:
     words = json.load(open(PAL, encoding="utf-8"))
 else:
     from faster_whisper import WhisperModel
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", V, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-protocol_whitelist", "file", "-i", V, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
     m = WhisperModel("medium", device="cpu", compute_type="int8", cpu_threads=4)
     seg, _ = m.transcribe(np.frombuffer(raw, np.int16).astype(np.float32) / 32768, language="es", word_timestamps=True)
     words = [[w.word.strip(), w.start, w.end] for s in seg for w in s.words if w.word.strip()]
@@ -41,7 +41,7 @@ def cara_y():
             base_options=BaseOptions(model_asset_path=str(_home.MOTOR / "modelos" / "face_landmarker.task"))))
         ys = []
         for t in np.linspace(1, max(1.5, dur - 1), 9):
-            r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", V, "-frames:v", "1", "-vf",
+            r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-protocol_whitelist", "file", "-i", V, "-frames:v", "1", "-vf",
                                 f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                                capture_output=True).stdout
             if len(r) != W * H * 3: continue

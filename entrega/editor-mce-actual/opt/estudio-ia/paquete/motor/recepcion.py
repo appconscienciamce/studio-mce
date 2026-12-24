@@ -42,7 +42,7 @@ else:
     json.dump(W, open(pal_f, "w", encoding="utf-8"), ensure_ascii=False)
 
 # energía del audio (para cortar en el silencio)
-raw = subprocess.run(["ffmpeg", "-v", "error", "-i", CRUDO, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
+raw = subprocess.run(["ffmpeg", "-v", "error", "-protocol_whitelist", "file", "-i", CRUDO, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
 A = np.frombuffer(raw, np.int16).astype(np.float32) / 32768
 RMS = np.array([np.sqrt((A[i:i + 160] ** 2).mean() + 1e-12) for i in range(0, len(A), 160)])   # cada 10 ms
 PISO = float(np.percentile(RMS, 20)); UMBRAL = max(PISO * 3.0, 10 ** (-36 / 20))   # debajo de -36 dB no es habla (respiración, papel, mirar el guion)
