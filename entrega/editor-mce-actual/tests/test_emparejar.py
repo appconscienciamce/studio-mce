@@ -1,13 +1,18 @@
 """Pairing tests against a throwaway local HTTP server (no network, no real token).
 Run:  python -m unittest discover -s tests"""
+import base64
+import builtins
 import io
 import json
 import os
 import stat
+import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
+from unittest import mock
 from contextlib import redirect_stdout
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -79,7 +84,10 @@ class Base(unittest.TestCase):
 
     def setUp(self):
         reset()
+        EM._strike.clear()
+        EM._clock = time.monotonic
         EM._wipe()
+        cfg = SH.load_config(); cfg.update(allowed_origins=[EM.origenes.DEFAULT_ORIGIN], allow_dev_origin=False, pre_pair={}); SH.save_config(cfg)
 
     def do_pair(self):
         return EM.pair("abcde-23456", self.url, dev=True)
@@ -166,13 +174,29 @@ class Check(Base):
         self.assertEqual(SEEN["device_auth"], "Bearer " + TOKEN)
         self.assertEqual(SH.load_config()["device_token"], TOKEN)
 
-    def test_401_wipes_token_id_and_keys(self):
+    def test_401_wipes_token_id_and_keys_only_after_two_in_a_row(self):
         self.do_pair()
         STATE["device"] = 401
+        t = [1000.0]; EM._clock = lambda: t[0]
+        self.assertEqual(EM.check_device(), "suspect")           # first 401: nothing changes
+        self.assertEqual(SH.load_config()["device_token"], TOKEN)
+        t[0] += 30
+        self.assertEqual(EM.check_device(), "suspect")           # too soon to count as the second
+        self.assertEqual(SH.load_config()["device_token"], TOKEN)
+        t[0] += 31
         self.assertEqual(EM.check_device(), "revoked")
         cfg = SH.load_config()
         self.assertEqual((cfg["device_token"], cfg["device_id"], cfg["business_public_keys"], cfg["business_url"]), ("", "", [], ""))
         self.assertEqual(EM.check_device(), "unpaired")
+
+    def test_a_good_answer_between_two_401s_resets_the_count(self):
+        self.do_pair()
+        t = [1000.0]; EM._clock = lambda: t[0]
+        STATE["device"] = 401; EM.check_device()
+        STATE["device"] = 200; self.assertEqual(EM.check_device(), "active")
+        STATE["device"] = 401; t[0] += 120
+        self.assertEqual(EM.check_device(), "suspect")           # counts as a first 401 again
+        self.assertEqual(SH.load_config()["device_token"], TOKEN)
 
     def test_transient_errors_keep_state(self):
         self.do_pair()
@@ -230,6 +254,7 @@ class StatusAndUnpair(Base):
             self.assertEqual(EM.main(["status", "--check"]), 0)
             STATE["device"] = 401
             EM.main(["status", "--check"])
+            EM._clock = lambda: time.monotonic() + 1000
             EM.check_device()
         self.assertNotIn(TOKEN, out.getvalue())
         self.assertNotIn(TOKEN[4:], out.getvalue())
@@ -246,10 +271,170 @@ class StatusAndUnpair(Base):
         self.do_pair()
         out = io.StringIO()
         with redirect_stdout(out):
-            for code in (401,):
-                STATE["device"] = code
-                EM.check_device()
+            STATE["device"] = 401
+            EM.check_device()
+            EM._clock = lambda: time.monotonic() + 1000
+            EM.check_device()
         self.assertNotIn(TOKEN, out.getvalue())
+
+
+def _sign(priv, kid, claims):
+    b = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).rstrip(b"=").decode()
+    head = b({"alg": "EdDSA", "kid": kid, "typ": "JWT"}); body = b(claims)
+    return head + "." + body + "." + base64.urlsafe_b64encode(priv.sign((head + "." + body).encode())).rstrip(b"=").decode()
+
+
+class HostRules(Base):
+    HOST = "https://business.partner-example.com"
+
+    def fake_pair(self, origin=None):
+        return (200, {"device_id": "dev-9", "device_token": TOKEN, "business_origin": origin or self.HOST, "signing_keys": [KEY_A]})
+
+    def test_other_host_needs_the_flag_and_a_confirmation(self):
+        with mock.patch.object(EM, "_request", return_value=self.fake_pair()) as rq:
+            with self.assertRaises(EM.PairError):
+                EM.pair("ABCDE-23456", self.HOST)                                       # no flag
+            with self.assertRaises(EM.PairError):
+                EM.pair("ABCDE-23456", self.HOST, custom=True)                          # no confirmation
+            with self.assertRaises(EM.PairError):
+                EM.pair("ABCDE-23456", self.HOST, custom=True, confirm=lambda h: False)  # declined
+            rq.assert_not_called()                                                       # nothing was sent to that host
+            seen = []
+            r = EM.pair("ABCDE-23456", self.HOST, custom=True, confirm=lambda h: seen.append(h) or True)
+        self.assertEqual(seen, ["business.partner-example.com"])
+        cfg = SH.load_config()
+        self.assertTrue(cfg["custom_business"])
+        self.assertEqual(cfg["allowed_origins"], [self.HOST])
+        self.assertEqual(EM.origenes.trusted_business(cfg), self.HOST)
+        self.assertEqual(r["device_id"], "dev-9")
+
+    def test_default_origin_needs_no_confirmation_and_is_not_custom(self):
+        d = EM.origenes.DEFAULT_ORIGIN
+        with mock.patch.object(EM, "_request", return_value=self.fake_pair(d)):
+            EM.pair("ABCDE-23456")
+        cfg = SH.load_config()
+        self.assertFalse(cfg["custom_business"]); self.assertEqual(cfg["business_url"], d)
+
+    def test_cli_refuses_a_custom_host_without_a_terminal(self):
+        with mock.patch.object(EM, "_request") as rq, mock.patch.object(sys, "stdin", io.StringIO("business.partner-example.com\n")):
+            err = io.StringIO()
+            with mock.patch.object(sys, "stderr", err):
+                self.assertEqual(EM.main(["pair", "ABCDE-23456", "--custom-business", "--business", self.HOST]), 1)
+        rq.assert_not_called()
+
+    def test_saved_config_with_another_host_is_not_honored(self):
+        cfg = SH.load_config()
+        cfg.update(business_url=self.HOST, device_token=TOKEN, device_id="d", business_public_keys=[KEY_A], custom_business=False)
+        SH.save_config(cfg)
+        self.assertIsNone(EM.origenes.trusted_business(cfg))
+        with mock.patch.object(EM, "_request") as rq:
+            self.assertEqual(EM.check_device(), "unpaired")
+        rq.assert_not_called()                                     # the token is never sent there
+        self.assertFalse(EM.status()["paired"])
+        with self.assertRaises(ai_provider.NotPaired):
+            ai_provider.ask("text", "s", [], 10)
+
+    def test_http_localhost_needs_allow_dev_origin(self):
+        self.do_pair()
+        cfg = SH.load_config(); cfg["allow_dev_origin"] = False; SH.save_config(cfg)
+        self.assertIsNone(EM.origenes.trusted_business(cfg))
+        self.assertEqual(EM.check_device(), "unpaired")
+        with self.assertRaises(ai_provider.NotPaired):
+            ai_provider.ask("text", "s", [], 10)
+
+    def test_iss_is_bound_to_the_paired_origin(self):
+        try:
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        except ImportError:
+            self.skipTest("cryptography not installed")
+        import business_token as BT
+        priv = Ed25519PrivateKey.generate()
+        pub = base64.urlsafe_b64encode(priv.public_key().public_bytes_raw()).rstrip(b"=").decode()
+        d = EM.origenes.DEFAULT_ORIGIN
+        now = int(time.time())
+
+        def tok(iss):
+            return _sign(priv, "k1", {"iss": iss, "aud": "studio-engine:dev-9", "sub": "u1", "wsp": "w1", "org": "o1", "scp": "studio",
+                                      "iat": now, "exp": now + 200, "jti": "j" * 20})
+        for paired_to, other in ((self.HOST, d), (d, self.HOST)):
+            reset(); EM._wipe()
+            with mock.patch.object(EM, "_request", return_value=(200, {"device_id": "dev-9", "device_token": TOKEN, "business_origin": paired_to,
+                                                                       "signing_keys": [{"kid": "k1", "ed25519_public": pub}]})):
+                EM.pair("ABCDE-23456", paired_to, custom=paired_to != d, confirm=lambda h: True)
+            cfg = SH.load_config()
+            keys, issuers = BT.load_keys(cfg), EM.origenes.allowed(cfg)
+            self.assertEqual(BT.verify(tok(paired_to), keys=keys, device_id="dev-9", issuers=issuers)["iss"], paired_to)
+            with self.assertRaises(BT.TokenError) as c:
+                BT.verify(tok(other), keys=keys, device_id="dev-9", issuers=issuers)
+            self.assertEqual(c.exception.code, "iss")
+
+
+class Robustness(Base):
+    def test_repairing_warns_and_wipe_restores_the_previous_origins(self):
+        cfg = SH.load_config(); cfg.update(allowed_origins=["https://mine.example.com"]); SH.save_config(cfg)
+        self.assertFalse(self.do_pair()["replaced"])
+        self.assertTrue(self.do_pair()["replaced"])                  # a second pair over the first
+        out = io.StringIO()
+        with redirect_stdout(out):
+            EM.main(["pair", "ABCDE-23456", "--business", self.url, "--dev"])
+        self.assertIn("revocá la compu vieja", out.getvalue())
+        EM._wipe()
+        cfg = SH.load_config()
+        self.assertEqual(cfg["allowed_origins"], ["https://mine.example.com"])      # what the person had, not the default
+        self.assertFalse(cfg["allow_dev_origin"]); self.assertEqual(cfg["pre_pair"], {})
+
+    def test_code_is_asked_when_omitted(self):
+        out = io.StringIO()
+        with mock.patch.object(builtins, "input", return_value="abcde 23456"), redirect_stdout(out):
+            self.assertEqual(EM.main(["pair", "--business", self.url, "--dev"]), 0)
+        self.assertEqual(SEEN["body"]["code"], "ABCDE23456")
+
+    def test_slow_drip_hits_the_total_deadline(self):
+        class Slow(BaseHTTPRequestHandler):
+            def log_message(self, *a): pass
+            def do_GET(self):
+                self.send_response(200); self.send_header("Content-Length", "1000"); self.end_headers()
+                for _ in range(100):
+                    try:
+                        self.wfile.write(b"x"); self.wfile.flush()
+                    except OSError:
+                        return
+                    time.sleep(0.2)
+        s = HTTPServer(("127.0.0.1", 0), Slow)
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+        old = EM.DEADLINE; EM.DEADLINE = 1
+        t0 = time.monotonic()
+        try:
+            with self.assertRaises(TimeoutError):
+                EM._request("GET", f"http://127.0.0.1:{s.server_port}/x")
+            took = time.monotonic() - t0
+        finally:
+            EM.DEADLINE = old
+            threading.Thread(target=s.shutdown, daemon=True).start()
+        self.assertLess(took, 5)
+
+    def test_two_processes_never_lose_each_others_writes(self):
+        code = ("import sys,os;sys.path.insert(0,%r);import studio_home as SH\n"
+                "for _ in range(25):\n SH.update_config(lambda c: c.update(port=c['port']+1) or True)\n") % os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        cfg = SH.load_config(); cfg["port"] = 1000; SH.save_config(cfg)
+        env = dict(os.environ, STUDIO_HOME=str(SH.HOME))
+        ps = [subprocess.Popen([sys.executable, "-c", code], env=env) for _ in range(3)]
+        for p in ps:
+            self.assertEqual(p.wait(timeout=60), 0)
+        self.assertEqual(SH.load_config()["port"], 1075)
+        cfg = SH.load_config(); cfg["port"] = 8800; SH.save_config(cfg)
+
+    @unittest.skipIf(sys.platform == "win32", "POSIX permissions")
+    def test_every_rewrite_is_owner_only_and_leaves_no_temp_file(self):
+        self.do_pair(); self.do_pair()
+        self.assertEqual(stat.S_IMODE(os.stat(SH.CONFIG).st_mode), 0o600)
+        self.assertEqual([f for f in os.listdir(SH.HOME) if f.endswith(".tmp")], [])
+
+    def test_status_warns_when_home_is_outside_the_profile_on_windows(self):
+        with mock.patch.object(SH, "IS_WIN", True), mock.patch.dict(os.environ, {"LOCALAPPDATA": "C:/nowhere-a", "USERPROFILE": "C:/nowhere-b"}):
+            self.assertTrue(SH.home_outside_profile())
+        with mock.patch.object(SH, "IS_WIN", True), mock.patch.dict(os.environ, {"LOCALAPPDATA": str(SH.HOME)}):
+            self.assertFalse(SH.home_outside_profile())
 
 
 class AIClient(Base):

@@ -57,6 +57,8 @@ Toda la lógica de rutas está en `studio_home.py`. No quedan rutas absolutas de
 | `business_public_keys` | `[]` | Llaves públicas de firma de Business: `[{"kid":"…","ed25519_public":"<base64url, 32 bytes>"}]`. Las escribe el emparejado. **Vacía = ningún token del navegador entra** (falla cerrado). Para rotar, se listan las dos llaves con `kid` distinto y después se saca la vieja. |
 | `device_id` | `""` | Id de **esta compu** en Business. Lo escribe el paso de emparejado. Si está vacío, `/api/version` dice `paired: false`. |
 | `allowed_origins` | `["https://business.conscienciamce.com"]` | Orígenes web que pueden llamar al motor desde el navegador (sección 3). Reemplaza la lista por defecto. |
+| `custom_business` | `false` | Lo escribe `pair --custom-business` después de que la persona confirma por teclado una dirección de Business que no es la de producción. Sin esto, el token solo viaja a `https://business.conscienciamce.com`; una `business_url` distinta en `config.json` se trata como compu sin emparejar. |
+| `pre_pair` | `{}` | Cómo estaban `allowed_origins` y `allow_dev_origin` antes de emparejar; se restauran al desemparejar. No se edita a mano. |
 | `allow_dev_origin` | `false` | Acepta también `http://localhost:3000`. Solo para desarrollar Business; nunca en una compu de uso real. |
 | `port` | `8800` | Puerto local. |
 
@@ -202,16 +204,21 @@ El navegador no guarda ningún secreto largo: Business le da, por pedido de la p
 La persona genera un código en Business (Studio > Computadora): 10 letras y números que se muestran como `XXXXX-XXXXX`, valen 10 minutos y se usan una sola vez. Después, en esta compu (el plugin de Claude lo corre pidiendo permiso):
 
 ```
-python STUDIO_HOME/editor/emparejar.py pair XXXXX-XXXXX                 # emparejar (Business de producción)
+python STUDIO_HOME/editor/emparejar.py pair XXXXX-XXXXX                 # emparejar con el Business de producción
+python STUDIO_HOME/editor/emparejar.py pair                             # sin código: lo pide por teclado
 python STUDIO_HOME/editor/emparejar.py pair XXXXX-XXXXX --name "Mi compu"   # con un nombre propio
 python STUDIO_HOME/editor/emparejar.py status                           # ver el estado local
 python STUDIO_HOME/editor/emparejar.py status --check                   # y preguntarle a Business
 python STUDIO_HOME/editor/emparejar.py unpair                           # olvidar el emparejado en esta compu
 ```
 
-- `pair` llama a `POST /api/studio/local/pair` y guarda en `config.json` (archivo solo del usuario): `business_url`, `device_id`, `device_token`, `business_public_keys` y `allowed_origins` (queda solo el origen de Business). **Nunca imprime ni registra el token.** El código no distingue mayúsculas, espacios ni el guion. Cualquier error del código (vencido, usado, mal escrito) se ve igual.
-- `--business <url>` cambia la dirección (por defecto `https://business.conscienciamce.com`). Solo `https://`; `http://localhost` únicamente con `--dev`, para desarrollar Business. Si la respuesta declara otro origen distinto al que se usó, no se guarda nada.
+- `pair` llama a `POST /api/studio/local/pair` y guarda en `config.json`: `business_url`, `device_id`, `device_token`, `business_public_keys` y `allowed_origins` (queda solo el origen de Business). **Nunca imprime ni registra el token.** El código no distingue mayúsculas, espacios ni el guion. Cualquier error del código (vencido, usado, mal escrito) se ve igual.
+- **Solo el Business de producción.** Cualquier otra dirección exige `--business <https://…> --custom-business` **y** una confirmación escrita en una terminal (se imprime el host y hay que tipearlo igual); sin terminal interactiva se rechaza. Es lo que impide que un código y un token terminen en un sitio ajeno. El guardado marca `custom_business: true`, y solo así se usa esa dirección: `check_device`, el cliente de IA y `status` ignoran (como «sin emparejar») cualquier `business_url` que no sea la de producción sin esa marca. `http://localhost` solo con `--dev` y solo si `allow_dev_origin` está en `true` (lo escribe `pair --dev`).
+- **Emisor (`iss`) de los tokens del navegador:** sale de `allowed_origins` (`origenes.allowed`), no de `business_url`. `pair` lo deja en el único origen emparejado y el desemparejado devuelve la lista que la persona tenía antes (`pre_pair`). Un token con otro `iss` (por ejemplo el de producción cuando se emparejó con un host propio, o al revés) se rechaza; hay pruebas de los dos casos.
+- Emparejar sobre una compu ya emparejada avisa: el emparejado anterior sigue vivo en Business, hay que revocar la compu vieja en Studio > Computadora.
+- Todo cambio de `config.json` se hace con un candado del sistema (archivo `config.lock`) y se escribe a un archivo temporal único (`mkstemp`, permisos de dueño, `fsync`, `os.replace`), así la línea de comandos y el servidor no se pisan. En Windows, `status` avisa si `STUDIO_HOME` quedó fuera del perfil del usuario (otras cuentas podrían leer el token).
+- Cada pedido a Business tiene un tope total de 30 s (además del tiempo por lectura).
 - Si Studio está apagado en Business, `pair` dice que todavía no está habilitado (la ruta responde 404); si Business está mal configurado responde 503 y se pide reintentar.
-- **Revisión automática:** el servidor consulta `GET /api/studio/local/device` al arrancar y cada 10 minutos. `401` (compu revocada, desconocida o su dueña/o perdió el acceso) → se borran el token, el `device_id` y las llaves y la compu queda sin emparejar (ningún token del navegador entra). Si responde `200`, también se actualizan las llaves desde `GET /api/studio/local/keys`, así se sigue una rotación (una llave que Business saca de la lista deja de valer). `404`, `5xx` o sin conexión no cambian nada: se reintenta a los 10 minutos. El registro no incluye secretos.
+- **Revisión automática:** el servidor consulta `GET /api/studio/local/device` al arrancar y cada 10 minutos. `401` **dos veces seguidas con 60 s de diferencia** (compu revocada, desconocida o su dueña/o perdió el acceso; un solo 401 no cambia nada) → se borran el token, el `device_id` y las llaves y la compu queda sin emparejar (ningún token del navegador entra). Si responde `200`, también se actualizan las llaves desde `GET /api/studio/local/keys`, así se sigue una rotación (una llave que Business saca de la lista deja de valer). `404`, `5xx` o sin conexión no cambian nada: se reintenta a los 10 minutos. El registro no incluye secretos.
 - `unpair` borra el emparejado solo en esta compu. **Business no tiene una ruta para revocar con el token de la compu**: para cortarla del todo, un owner/admin (o la misma persona) la revoca desde Studio > Computadora en Business.
 - Pedidos de IA: el token va como `Authorization: Bearer std_…` a `/api/studio/local/ai`, con `X-Studio-Workspace` cuando se indica el negocio, y el cuerpo no puede pasar de 4 MB. `402` (sin saldo de IA) y `423` (términos sin aceptar) tienen mensaje propio.

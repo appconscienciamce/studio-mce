@@ -13,9 +13,10 @@ documented in docs/LOCAL_MODE.md.
 import json
 import re
 import urllib.error
-import urllib.parse
+import time
 import urllib.request
 
+import origenes
 import studio_home as SH
 
 PATH = "/api/studio/local/ai"
@@ -25,6 +26,21 @@ MAX_REQUEST = 4 * 1024 * 1024              # bytes of JSON body sent to Business
 MAX_RESPONSE = 4 * 1024 * 1024             # bytes: a plan or a one-line description is far smaller
 NOT_PAIRED = "Conectá Studio con Business desde Claude"
 _WSP = re.compile(r"[a-z0-9-]{1,64}")
+
+
+def read_limited(resp, limit, deadline):
+    """Read at most `limit`+1 bytes and stop at a total deadline (time.monotonic()), so a server that drips bytes cannot
+    hold the call open past it (the socket timeout alone only bounds each single read). Raises TimeoutError."""
+    chunks, n = [], 0
+    while n <= limit:
+        if time.monotonic() >= deadline:
+            raise TimeoutError("deadline")
+        c = (getattr(resp, "read1", None) or resp.read)(min(65536, limit + 1 - n))
+        if not c:
+            break
+        chunks.append(c)
+        n += len(c)
+    return b"".join(chunks)
 
 
 class AIError(RuntimeError):
@@ -46,16 +62,15 @@ _OPENER = urllib.request.build_opener(_NoRedirect)
 
 def _pairing():
     cfg = SH.load_config()
-    url, tok = str(cfg.get("business_url") or "").strip().rstrip("/"), str(cfg.get("device_token") or "").strip()
-    if not url or not tok:
+    tok = str(cfg.get("device_token") or "").strip()
+    if not str(cfg.get("business_url") or "").strip() or not tok:
         raise NotPaired(NOT_PAIRED)
-    u = urllib.parse.urlsplit(url)
-    local = u.hostname in ("localhost", "127.0.0.1", "::1")
-    if u.scheme != "https" and not (u.scheme == "http" and local):      # the token never travels in clear text over the internet
-        raise AIError("La dirección de Business guardada no es segura (tiene que empezar con https://). " + NOT_PAIRED)
-    if not u.hostname or u.username or u.password or u.query or u.fragment:
-        raise AIError("La dirección de Business guardada no es válida. " + NOT_PAIRED)
-    return url + PATH, tok
+    # the token only goes to the default Business, or to a host a person confirmed at pairing (custom_business);
+    # http only for this computer with allow_dev_origin. Anything else is treated as not paired.
+    origin = origenes.trusted_business(cfg)
+    if not origin:
+        raise NotPaired("La dirección de Business guardada no es una de confianza. " + NOT_PAIRED)
+    return origin + PATH, tok
 
 
 def paired():
@@ -85,9 +100,10 @@ def ask(kind, system, messages, max_tokens, images=None, workspace=None):
     if workspace:
         headers["X-Studio-Workspace"] = workspace
     req = urllib.request.Request(url, method="POST", data=data, headers=headers)
+    deadline = time.monotonic() + TIMEOUT[kind]
     try:
         with _OPENER.open(req, timeout=TIMEOUT[kind]) as r:
-            raw = r.read(MAX_RESPONSE + 1)
+            raw = read_limited(r, MAX_RESPONSE, deadline)
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             raise AIError("Business no reconoce esta compu (el emparejado venció o se quitó). " + NOT_PAIRED) from None
