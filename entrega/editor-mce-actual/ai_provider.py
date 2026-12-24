@@ -1,7 +1,8 @@
 """AI provider for the local editor: every text and vision call goes to MCE Business.
 
     POST {business_url}/api/studio/local/ai
-    Authorization: Bearer {device token}
+    Authorization: Bearer {device token}      (std_...)
+    X-Studio-Workspace: {workspace id}       (optional: which business the work is for)
     {"kind": "text" | "vision", "system": str, "messages": [...], "max_tokens": int, "images": [base64 jpeg, ...]}
     -> {"text": str}
 
@@ -10,6 +11,7 @@
 documented in docs/LOCAL_MODE.md.
 """
 import json
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -19,9 +21,10 @@ import studio_home as SH
 PATH = "/api/studio/local/ai"
 TIMEOUT = {"text": 180, "vision": 120}      # seconds
 MAX_IMAGES = 8                            # per request
-MAX_REQUEST = 15 * 1024 * 1024             # bytes of JSON body sent to Business
+MAX_REQUEST = 4 * 1024 * 1024              # bytes of JSON body sent to Business (Vercel rejects bodies over ~4.5 MB)
 MAX_RESPONSE = 4 * 1024 * 1024             # bytes: a plan or a one-line description is far smaller
 NOT_PAIRED = "Conectá Studio con Business desde Claude"
+_WSP = re.compile(r"[a-z0-9-]{1,64}")
 
 
 class AIError(RuntimeError):
@@ -63,11 +66,13 @@ def paired():
         return False
 
 
-def ask(kind, system, messages, max_tokens, images=None):
+def ask(kind, system, messages, max_tokens, images=None, workspace=None):
     """One call to Business. Returns the text. Raises AIError with a clear message otherwise."""
     if kind not in ("text", "vision"):
         raise ValueError("kind must be 'text' or 'vision'")
     url, token = _pairing()
+    if workspace is not None and not (isinstance(workspace, str) and _WSP.fullmatch(workspace)):
+        raise AIError("El negocio indicado no es válido.")
     body = {"kind": kind, "system": system, "messages": messages, "max_tokens": int(max_tokens)}
     if images:
         if len(images) > MAX_IMAGES:
@@ -75,16 +80,23 @@ def ask(kind, system, messages, max_tokens, images=None):
         body["images"] = list(images)
     data = json.dumps(body).encode("utf-8")
     if len(data) > MAX_REQUEST:
-        raise AIError("El pedido a la IA es demasiado grande (máximo 15 MB). Probá con menos fotos o con un texto más corto.")
-    req = urllib.request.Request(url, method="POST", data=data,
-                                 headers={"Authorization": "Bearer " + token, "Content-Type": "application/json",
-                                          "Accept": "application/json"})
+        raise AIError("El pedido a la IA es demasiado grande (máximo 4 MB). Probá con menos fotos o con un texto más corto.")
+    headers = {"Authorization": "Bearer " + token, "Content-Type": "application/json", "Accept": "application/json"}
+    if workspace:
+        headers["X-Studio-Workspace"] = workspace
+    req = urllib.request.Request(url, method="POST", data=data, headers=headers)
     try:
         with _OPENER.open(req, timeout=TIMEOUT[kind]) as r:
             raw = r.read(MAX_RESPONSE + 1)
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             raise AIError("Business no reconoce esta compu (el emparejado venció o se quitó). " + NOT_PAIRED) from None
+        if e.code == 402:
+            raise AIError("El negocio no tiene saldo de IA disponible en Business.") from None
+        if e.code == 423:
+            raise AIError("Para usar Studio hay que aceptar los términos en Business.") from None
+        if e.code == 413:
+            raise AIError("El pedido a la IA es demasiado grande (máximo 4 MB). Probá con menos fotos o con un texto más corto.") from None
         if e.code == 429:
             raise AIError("Business pidió esperar un momento (límite de uso). Probá de nuevo en unos minutos.") from None
         if 300 <= e.code < 400:

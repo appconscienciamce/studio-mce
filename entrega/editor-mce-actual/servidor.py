@@ -18,6 +18,7 @@ from starlette.staticfiles import StaticFiles
 
 import business_token
 import jobprocs
+import emparejar
 import origenes
 import urlguard
 import studio_home as SH
@@ -1414,6 +1415,7 @@ app = Guardia(app)
 def main():
     reencolar()
     threading.Thread(target=obrero, daemon=True).start()
+    emparejar.start_watcher()      # revocation + key rotation check: at start and every 10 minutes
     print(f"Studio MCE escuchando en http://{BIND}:{PUERTO}  (solo esta compu). Token en: {SH.TOKEN_FILE}", flush=True)
     uvicorn.run(app, host=BIND, port=PUERTO, log_level="warning")
 

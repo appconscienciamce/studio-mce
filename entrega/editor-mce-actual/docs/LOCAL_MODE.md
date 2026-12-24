@@ -50,7 +50,7 @@ Toda la lógica de rutas está en `studio_home.py`. No quedan rutas absolutas de
 | Clave | Por defecto | Qué hace |
 |---|---|---|
 | `business_url` | `""` | Dirección de MCE Business. La escribe el paso de emparejado. |
-| `device_token` | `""` | Token de **esta compu** para Business. La escribe el paso de emparejado. Nunca viene en el código ni en variables de entorno. |
+| `device_token` | `""` | Token de **esta compu** para Business (`std_…`). La escribe `emparejar.py pair` (sección 13). Nunca viene en el código ni en variables de entorno. |
 | `team_styles` | `false` | Habilita los estilos reservados al equipo (ninguno viene en esta entrega). Reemplaza la lista de nombres que estaba escrita en el servidor. |
 | `allow_music_download` | `false` | Permite traer música desde un link (yt-dlp). Ver sección 7. |
 | `enable_hyperframes` | `false` | Habilita los estilos animados. Ver sección 7. |
@@ -103,7 +103,7 @@ Recomendaciones para el lado de Business: un token por compu y por persona, revo
 |---|---|---|
 | Token local de la instalación | `STUDIO_HOME/datos/local_token` | Abrir `/api/` del servidor de esta compu. Lo pega la persona una vez en la página (o lo usa el plugin). |
 | Token firmado de Business (navegador) | No se guarda: llega en cada pedido, dura 5 minutos | Abrir `/api/` desde `https://business.conscienciamce.com`. Lo emite Business para UNA compu (sección 12). |
-| Token de la compu hacia Business | `STUDIO_HOME/config.json` → `device_token` | Llamar al endpoint de IA. Lo escribe el paso de emparejado (todavía no existe en esta entrega). |
+| Token de la compu hacia Business | `STUDIO_HOME/config.json` → `device_token` | Llamar al endpoint de IA. Lo escribe `emparejar.py pair` (sección 13). |
 
 Ninguno debe copiarse a mensajes, repos ni capturas.
 
@@ -168,7 +168,7 @@ Tests (no tocan la red ni la carpeta real): `STUDIO_HOME=<carpeta temporal> pyth
 - «Cancelar» mata el árbol de procesos del video (`taskkill /T /F` en Windows, `killpg` en macOS y Linux; ver `jobprocs.py`). Solo conoce los procesos que lanzó el servidor que sigue vivo: si se reinicia a mitad de un video, esos procesos no se pueden cancelar.
 - Pesos de fuente que no vienen incluidos (por ejemplo Montserrat 500/700, Poppins 400/700, DM Mono, JetBrains Mono, tipografías propias de una marca) caen en la fuente más cercana o en la genérica del sistema.
 - Los paquetes de Python se instalan desde `requisitos/lock-cpu.txt` o `lock-gpu.txt` con `--require-hashes` (y `pip.lock` fija pip). Se generaron para Python 3.12 con `uv pip compile --universal --generate-hashes` y **no se probó instalarlos de punta a punta** en esta entrega. Para regenerarlos: `uv pip compile requisitos/studio-local.in --universal --python-version 3.12 --generate-hashes --no-header --index-url https://pypi.org/simple --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match -o requisitos/lock-cpu.txt` (y `/cu128` para `lock-gpu.txt`). `requisitos/requirements-*.txt` son versiones anteriores sin uso.
-- Por pedido a la IA: máximo 8 imágenes y 15 MB; si no, el cliente avisa sin enviar nada.
+- Por pedido a la IA: máximo 8 imágenes y 4 MB (el límite de cuerpo de Vercel); si no, el cliente avisa sin enviar nada.
 - El render de los estilos animados, la instalación completa y el emparejado no se probaron en esta entrega.
 
 ## 12. Token firmado de Business (navegador → motor)
@@ -197,4 +197,21 @@ El navegador no guarda ningún secreto largo: Business le da, por pedido de la p
 
 **Rotación y revocación de llaves:** el motor acepta cualquier `kid` de la lista, y cada `kid` solo vale con su propia llave. Sacar un `kid` de la lista lo deja sin efecto al instante (la configuración se relee al cambiar `config.json`).
 
-**Lo que todavía no existe:** el emparejado que escribe `device_id` y `business_public_keys` (S3). Hasta entonces, para probar a mano se escriben en `config.json`.
+## 13. Emparejar esta compu con Business
+
+La persona genera un código en Business (Studio > Computadora): 10 letras y números que se muestran como `XXXXX-XXXXX`, valen 10 minutos y se usan una sola vez. Después, en esta compu (el plugin de Claude lo corre pidiendo permiso):
+
+```
+python STUDIO_HOME/editor/emparejar.py pair XXXXX-XXXXX                 # emparejar (Business de producción)
+python STUDIO_HOME/editor/emparejar.py pair XXXXX-XXXXX --name "Mi compu"   # con un nombre propio
+python STUDIO_HOME/editor/emparejar.py status                           # ver el estado local
+python STUDIO_HOME/editor/emparejar.py status --check                   # y preguntarle a Business
+python STUDIO_HOME/editor/emparejar.py unpair                           # olvidar el emparejado en esta compu
+```
+
+- `pair` llama a `POST /api/studio/local/pair` y guarda en `config.json` (archivo solo del usuario): `business_url`, `device_id`, `device_token`, `business_public_keys` y `allowed_origins` (queda solo el origen de Business). **Nunca imprime ni registra el token.** El código no distingue mayúsculas, espacios ni el guion. Cualquier error del código (vencido, usado, mal escrito) se ve igual.
+- `--business <url>` cambia la dirección (por defecto `https://business.conscienciamce.com`). Solo `https://`; `http://localhost` únicamente con `--dev`, para desarrollar Business. Si la respuesta declara otro origen distinto al que se usó, no se guarda nada.
+- Si Studio está apagado en Business, `pair` dice que todavía no está habilitado (la ruta responde 404); si Business está mal configurado responde 503 y se pide reintentar.
+- **Revisión automática:** el servidor consulta `GET /api/studio/local/device` al arrancar y cada 10 minutos. `401` (compu revocada, desconocida o su dueña/o perdió el acceso) → se borran el token, el `device_id` y las llaves y la compu queda sin emparejar (ningún token del navegador entra). Si responde `200`, también se actualizan las llaves desde `GET /api/studio/local/keys`, así se sigue una rotación (una llave que Business saca de la lista deja de valer). `404`, `5xx` o sin conexión no cambian nada: se reintenta a los 10 minutos. El registro no incluye secretos.
+- `unpair` borra el emparejado solo en esta compu. **Business no tiene una ruta para revocar con el token de la compu**: para cortarla del todo, un owner/admin (o la misma persona) la revoca desde Studio > Computadora en Business.
+- Pedidos de IA: el token va como `Authorization: Bearer std_…` a `/api/studio/local/ai`, con `X-Studio-Workspace` cuando se indica el negocio, y el cuerpo no puede pasar de 4 MB. `402` (sin saldo de IA) y `423` (términos sin aceptar) tienen mensaje propio.

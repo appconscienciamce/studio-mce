@@ -142,7 +142,10 @@ def load_config():
 def save_config(cfg):
     ensure_dirs()
     tmp = CONFIG.with_suffix(".tmp")
-    tmp.write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding="utf-8")
+    # owner-only from the first byte: config.json holds the device token, so there is no window where it is world-readable
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(json.dumps(cfg, ensure_ascii=False, indent=1))
     _private(tmp)
     os.replace(tmp, CONFIG)
 
