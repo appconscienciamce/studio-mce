@@ -16,8 +16,10 @@ from starlette.responses import FileResponse, JSONResponse, PlainTextResponse, R
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+import ai_provider
 import business_token
 import jobprocs
+import emparejar
 import origenes
 import urlguard
 import studio_home as SH
@@ -465,7 +467,7 @@ async def sesion(req):
     return JSONResponse({"ok": True, "api": SH.API_VERSION, "version": SH.ENGINE_VERSION,
                          "formatos": formatos_de(v),
                          "subtitulos": {"estilos": list(SUBS_CONFIG), "disponible": _subs is not None},
-                         "capacidades": {"clips": True, "ia": bool(SH.load_config().get("business_url")),
+                         "capacidades": {"clips": True, "ia": ai_provider.paired(),
                                          "musica_link": bool(SH.load_config().get("allow_music_download")),
                                          "animados": SH.hyperframes_enabled()},
                          "limites": {"reel_bytes": MAX_BYTES, "clips_bytes": _cl.MAX_BYTES, "clips_segundos": _cl.MAX_SEG},
@@ -722,7 +724,7 @@ CAPCUT = False   # CapCut es automatización de escritorio de Windows: no entra 
 
 def estado_ajustes(local=True):
     cfg = SH.load_config()          # se relee: el paso de emparejado escribe el archivo con el servidor andando
-    out = {"ok": True, "local": True, "capcut": CAPCUT, "emparejado": bool(cfg["business_url"] and cfg["device_token"]),
+    out = {"ok": True, "local": True, "capcut": CAPCUT, "emparejado": bool(origenes.trusted_business(cfg) and cfg["device_token"]),
            "business_url": cfg["business_url"], "equipo": bool(cfg["team_styles"]),
            "musica_link": bool(cfg["allow_music_download"])}
     if local:       # local paths only for the CLI/plugin and the engine's own page, never for a browser session of a business
@@ -1414,6 +1416,7 @@ app = Guardia(app)
 def main():
     reencolar()
     threading.Thread(target=obrero, daemon=True).start()
+    emparejar.start_watcher()      # revocation + key rotation check: at start and every 10 minutes
     print(f"Studio MCE escuchando en http://{BIND}:{PUERTO}  (solo esta compu). Token en: {SH.TOKEN_FILE}", flush=True)
     uvicorn.run(app, host=BIND, port=PUERTO, log_level="warning")
 

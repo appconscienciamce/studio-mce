@@ -21,6 +21,9 @@ import json
 import os
 import secrets
 import sys
+import tempfile
+import threading
+import time
 from pathlib import Path
 
 
@@ -118,6 +121,8 @@ def config_defaults():
         "business_url": "",            # MCE Business base URL, written by the pairing step
         "device_token": "",            # this computer's token for Business, written by the pairing step
         "device_id": "",               # this computer's id in Business, written by the pairing step (S3)
+        "custom_business": False,      # true only when a person confirmed a Business host other than the default (written by `pair --custom-business`)
+        "pre_pair": {},                # allowed_origins / allow_dev_origin as they were before pairing; restored when the pairing is wiped
         "business_public_keys": [],    # [{"kid","ed25519_public"}] trusted Business signing keys (base64url, 32 bytes), written by pairing (S3); empty = refuse every browser token
         "allowed_origins": ["https://business.conscienciamce.com"],   # web origins allowed to call this engine (CORS)
         "allow_dev_origin": False,     # also accept http://localhost:3000 (a Business dev server); never on in production
@@ -140,11 +145,105 @@ def load_config():
 
 
 def save_config(cfg):
+    """Atomic write: a unique temp file in the same folder (mkstemp creates it 0600), fsync, then os.replace.
+    Callers that read-modify-write must hold update_config()'s lock."""
     ensure_dirs()
-    tmp = CONFIG.with_suffix(".tmp")
-    tmp.write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding="utf-8")
-    _private(tmp)
-    os.replace(tmp, CONFIG)
+    fd, tmp = tempfile.mkstemp(dir=str(HOME), prefix="config.", suffix=".tmp")
+    try:
+        if hasattr(os, "fchmod"):
+            os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(json.dumps(cfg, ensure_ascii=False, indent=1))
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, CONFIG)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+_CFG_THREAD_LOCK = threading.RLock()
+LOCK_WAIT = 10.0   # seconds to wait for another process that is writing config.json
+
+
+def _lock_file():
+    return CONFIG.with_suffix(".lock")
+
+
+class _ConfigLock:
+    """in-process lock + an OS lock on a sidecar file, so the CLI and the server never interleave read-modify-write"""
+    def __enter__(self):
+        _CFG_THREAD_LOCK.acquire()
+        try:
+            ensure_dirs()
+            self.fd = os.open(_lock_file(), os.O_RDWR | os.O_CREAT, 0o600)
+            deadline = time.monotonic() + LOCK_WAIT
+            while True:
+                try:
+                    if IS_WIN:
+                        import msvcrt
+                        os.lseek(self.fd, 0, os.SEEK_SET)
+                        msvcrt.locking(self.fd, msvcrt.LK_NBLCK, 1)
+                    else:
+                        import fcntl
+                        fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    return self
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError("config.json está ocupado por otro proceso")
+                    time.sleep(0.05)
+        except BaseException:
+            self._close()
+            _CFG_THREAD_LOCK.release()
+            raise
+
+    def _close(self):
+        fd, self.fd = getattr(self, "fd", None), None
+        if fd is not None:
+            try:
+                if IS_WIN:
+                    import msvcrt
+                    os.lseek(fd, 0, os.SEEK_SET)
+                    msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+            except OSError:
+                pass
+            os.close(fd)
+
+    def __exit__(self, *a):
+        self._close()
+        _CFG_THREAD_LOCK.release()
+
+
+def update_config(fn):
+    """Locked read-modify-write. `fn(cfg)` edits the dict and returns True to save it (anything else = leave the file alone).
+    -> whatever fn returned."""
+    with _ConfigLock():
+        cfg = load_config()
+        r = fn(cfg)
+        if r is True:
+            save_config(cfg)
+        return r
+
+
+def home_outside_profile():
+    """Windows only: True when STUDIO_HOME is outside the user's own profile (then other accounts may read config.json)"""
+    if not IS_WIN:
+        return False
+    roots = [os.environ.get(k) for k in ("LOCALAPPDATA", "USERPROFILE")]
+    for r in roots:
+        if r:
+            try:
+                HOME.relative_to(Path(r).resolve())
+                return False
+            except ValueError:
+                pass
+    return True
 
 
 # ---------- the per-install token ----------

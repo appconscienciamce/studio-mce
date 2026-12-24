@@ -5,6 +5,7 @@ The allowlist comes from STUDIO_HOME/config.json (`allowed_origins`). The defaul
 accepted: no wildcard, no `null`, no path, no credentials. A malformed entry in the config is dropped, never guessed.
 """
 import re
+import urllib.parse
 
 DEFAULT_ORIGIN = "https://business.conscienciamce.com"
 DEV_ORIGIN = "http://localhost:3000"
@@ -38,3 +39,29 @@ def allowed(cfg):
 def self_origins(port):
     """the engine's own origins (its debug UI served from 127.0.0.1)"""
     return frozenset({f"http://127.0.0.1:{port}", f"http://localhost:{port}"})
+
+
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
+
+
+def trusted_business(cfg):
+    """The Business origin this computer may send its token to, or None (= treat as unpaired).
+    The default production origin always; any other https host only if `custom_business` is true (written by a confirmed
+    `pair --custom-business`); http only for this computer and only when `allow_dev_origin` and `custom_business` are both true."""
+    u = urllib.parse.urlsplit(str(cfg.get("business_url") or "").strip())
+    try:
+        port = u.port
+    except ValueError:
+        return None
+    if not u.hostname or u.username or u.password or u.query or u.fragment or u.path not in ("", "/"):
+        return None
+    host = f"[{u.hostname}]" if ":" in u.hostname else u.hostname
+    origin = f"{u.scheme}://{host}" + (f":{port}" if port else "")
+    custom = cfg.get("custom_business") is True
+    if u.scheme == "https":
+        if origin == DEFAULT_ORIGIN:
+            return origin
+        return origin if custom and clean(origin) else None
+    if u.scheme == "http" and u.hostname in LOCAL_HOSTS and custom and cfg.get("allow_dev_origin") is True:
+        return origin
+    return None

@@ -46,7 +46,8 @@ class AIProvider(unittest.TestCase):
         cls.srv.shutdown()
 
     def pair(self, url=None, token="dev-token-123"):
-        cfg = SH.config_defaults(); cfg.update(business_url=url if url is not None else self.url, device_token=token)
+        cfg = SH.config_defaults(); cfg.update(business_url=url if url is not None else self.url, device_token=token,
+                   custom_business=True, allow_dev_origin=True)
         SH.save_config(cfg)
 
     def test_not_paired_says_how_to_fix_it(self):
