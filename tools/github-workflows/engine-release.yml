@@ -1,0 +1,45 @@
+name: engine-release
+
+# Builds the deterministic engine archive that the Claude Code plugin installs and attaches it, with its
+# sha256, to a GitHub Release. Triggered only by tags engine-vX.Y.Z. See docs/PLUGIN_RELEASE.md.
+on:
+  push:
+    tags:
+      - 'engine-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: build archive and publish release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: validate tag
+        run: |
+          case "$GITHUB_REF_NAME" in
+            engine-v[0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "tag must look like engine-v1.2.3"; exit 1 ;;
+          esac
+          echo "$GITHUB_REF_NAME" | grep -Eq '^engine-v[0-9]+\.[0-9]+\.[0-9]+$'
+      - name: build archive (twice, must be identical)
+        run: |
+          python tools/build-engine-archive.py --tag "$GITHUB_REF_NAME" --out dist
+          python tools/build-engine-archive.py --tag "$GITHUB_REF_NAME" --out dist-check
+          cmp dist/*.tar.gz dist-check/*.tar.gz
+          cat dist/*.sha256
+      - name: publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.sha256 \
+            --title "Studio MCE engine ${GITHUB_REF_NAME#engine-}" \
+            --notes "Engine archive for the Studio MCE Claude Code plugin. Internal testing only. sha256 is in the attached .sha256 file; pin it in plugin/studio-mce/engine-pin.json." \
+            --verify-tag
