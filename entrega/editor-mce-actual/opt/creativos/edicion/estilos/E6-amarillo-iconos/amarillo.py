@@ -16,7 +16,7 @@ import studio_home as _home
 FD = str(_home.FUENTES)
 TMP = os.path.splitext(OUT)[0] + "_tmp"; os.makedirs(TMP, exist_ok=True)
 nrm = lambda s: unicodedata.normalize("NFD", s.lower()).encode("ascii", "ignore").decode().strip(".,:;!?¡¿…\"'")
-dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", V], capture_output=True, text=True).stdout)
+dur = float(subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-show_entries", "format=duration", "-of", "csv=p=0", V], capture_output=True, text=True).stdout)
 words = json.load(open(c["palabras"], encoding="utf-8"))
 CL = {nrm(x) for x in c.get("claves", [])}
 NUM = {nrm(x["palabra"]): x["n"] for x in c.get("numeros", [])}
@@ -81,7 +81,7 @@ for k, it in enumerate(c.get("iconos", [])):
 cierre = c.get("cierre")
 if cierre:
     cs = cierre.get("seg", 2.5)
-    fr = subprocess.run(["ffmpeg", "-v", "error", "-ss", "1", "-i", V, "-frames:v", "1", "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920",
+    fr = subprocess.run(["ffmpeg", "-v", "error", "-ss", "1", "-protocol_whitelist", "file", "-i", V, "-frames:v", "1", "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920",
                          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
     av = Image.frombytes("RGB", (W, H), fr).crop((340, 300, 740, 700)).resize((96, 96))
     m = Image.new("L", (96, 96), 0); ImageDraw.Draw(m).ellipse((0, 0, 95, 95), fill=255)

@@ -6,6 +6,7 @@ Estilos:  basico · basico-fotos · cine · cine-fotos  (+ explicador y paneles 
 Uso:      run(estilo, carpeta_trabajo, bruto_mp4, final_mp4, titulo="", cta="", log=ruta)
 """
 import concurrent.futures as cf
+import contextvars
 import json, os, re, shutil, subprocess, sys
 
 import studio_home as _home
@@ -38,7 +39,7 @@ def sh(cmd, log, cwd=None):
 
 
 def duracion(v):
-    return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", v],
+    return float(subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-show_entries", "format=duration", "-of", "csv=p=0", v],
                                 capture_output=True, text=True).stdout)
 
 
@@ -56,7 +57,7 @@ def palabras(bruto, d, log):
     sh([PY, "-c", f"""
 import json, subprocess, numpy as np
 from faster_whisper import WhisperModel
-raw = subprocess.run(["ffmpeg","-v","error","-i",{bruto!r},"-ac","1","-ar","16000","-f","s16le","-"], capture_output=True).stdout
+raw = subprocess.run(["ffmpeg","-v","error","-protocol_whitelist", "file", "-i",{bruto!r},"-ac","1","-ar","16000","-f","s16le","-"], capture_output=True).stdout
 m = WhisperModel({os.environ.get("MODELO_ESCUCHA", "medium")!r}, device="cpu", compute_type="int8", cpu_threads={max(4, os.cpu_count() or 4)})
 seg, _ = m.transcribe(np.frombuffer(raw, np.int16).astype(np.float32)/32768, language="es", word_timestamps=True, beam_size=1)
 w = [[x.word.strip(), round(x.start,2), round(x.end,2)] for s in seg for x in s.words if x.word.strip()]
@@ -66,6 +67,17 @@ json.dump(w, open({f!r},"w",encoding="utf-8"), ensure_ascii=False)
 
 
 EXTRA = ""
+# The business (workspace id) the AI calls of the current job or request are made for; None = this computer's own work.
+# A ContextVar, not a global: the job worker and the request handlers run at the same time and must not see each other's value.
+WORKSPACE = contextvars.ContextVar("studio_workspace", default=None)
+_WSP = re.compile(r"[a-z0-9-]{1,64}")
+
+
+def espacio_de(dueno):
+    """data owner folder (`w-<workspace>` or `local`) -> workspace id, or None"""
+    if isinstance(dueno, str) and dueno.startswith("w-") and _WSP.fullmatch(dueno[2:]):
+        return dueno[2:]
+    return None
 
 
 def llm(sistema, pedido, log, extra=None):
@@ -74,7 +86,7 @@ def llm(sistema, pedido, log, extra=None):
     extra = EXTRA if extra is None else extra
     if extra:   # indicaciones de la persona y su marca (Pedí cambios / Indicaciones / Mi marca)
         pedido = pedido + "\n\n" + extra
-    txt = ai_provider.ask("text", sistema, [{"role": "user", "content": pedido}], 16000)
+    txt = ai_provider.ask("text", sistema, [{"role": "user", "content": pedido}], 16000, workspace=WORKSPACE.get())
     open(log, "a", encoding="utf-8").write("\n[plan]\n" + txt[:4000] + "\n")
     m = re.search(r"\{.*\}", txt, re.S)
     if not m:
@@ -82,7 +94,7 @@ def llm(sistema, pedido, log, extra=None):
     return json.loads(m.group(0))
 
 
-def llm_vision(rutas, tipo, album="", nombre=""):
+def llm_vision(rutas, tipo, album="", nombre="", dueno=None):
     """MIS FOTOS Y VIDEOS: la IA mira una foto (o la tira de 3 cuadros de un video) y escribe en una línea qué se ve.
     Se hace una sola vez por archivo, al subirlo. Va a MCE Business con la imagen achicada."""
     import ai_provider
@@ -95,7 +107,8 @@ def llm_vision(rutas, tipo, album="", nombre=""):
               "(una persona de espaldas, un grupo, nadie), qué hace, objetos importantes, luz y ambiente. Sin adornos ni opiniones. "
               "Respondé SOLO la línea.")
     out = ai_provider.ask("vision", "Describís fotos y cuadros de video para una biblioteca de editor.",
-                          [{"role": "user", "content": pedido}], 400, images=[imagen_b64(r) for r in rutas])
+                          [{"role": "user", "content": pedido}], 400, images=[imagen_b64(r) for r in rutas],
+                          workspace=espacio_de(dueno) if dueno else WORKSPACE.get())
     return re.sub(r"\s+", " ", out).strip().strip('"')
 
 
@@ -186,7 +199,7 @@ def cara(bruto):
             base_options=BaseOptions(model_asset_path=f"{E}/modelos/face_landmarker.task")))
         dur = duracion(bruto); ys, tops, chins = [], [], []
         for t in np.linspace(1, max(1.5, dur - 1), 7):
-            r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", bruto, "-frames:v", "1", "-vf",
+            r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-protocol_whitelist", "file", "-i", bruto, "-frames:v", "1", "-vf",
                                 "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                                capture_output=True).stdout
             if len(r) != 1080 * 1920 * 3: continue

@@ -32,7 +32,7 @@ for f in (BR, PAL):
     if not os.path.exists(f):
         sys.exit(f"Falta {f}: primero corre recepcion.py y corte_bruto.py (y que el corte este aprobado).")
 
-info = json.loads(sh("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration",
+info = json.loads(sh("ffprobe", "-v", "error", "-protocol_whitelist", "file", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration",
                      "-of", "json", BR).stdout)
 W, H = info["streams"][0]["width"], info["streams"][0]["height"]
 DUR = float(info["format"]["duration"])

@@ -34,8 +34,8 @@ def sh(cmd):
     return r.stdout
 
 
-dur = float(sh(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", V]))
-vw, vh = [int(x) for x in sh(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+dur = float(sh(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-show_entries", "format=duration", "-of", "csv=p=0", V]))
+vw, vh = [int(x) for x in sh(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-select_streams", "v:0", "-show_entries", "stream=width,height",
                                "-of", "csv=p=0", V]).strip().split(",")[:2]]
 vertical = vh >= vw
 
@@ -44,7 +44,7 @@ if PAL:
     words = json.load(open(PAL, encoding="utf-8"))
 else:
     from faster_whisper import WhisperModel
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", V, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-protocol_whitelist", "file", "-i", V, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
     m = WhisperModel("medium", device="cpu", compute_type="int8", cpu_threads=4)
     seg, _ = m.transcribe(np.frombuffer(raw, np.int16).astype(np.float32) / 32768, language="es", word_timestamps=True,
                           initial_prompt="Hola. ¿Cómo estás? Bien, gracias. Te cuento algo: esto cambia todo.")

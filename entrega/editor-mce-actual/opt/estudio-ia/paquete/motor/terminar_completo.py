@@ -51,7 +51,7 @@ def ts(t):
     t = max(0, t); return f"{int(t // 3600)}:{int(t % 3600 // 60):02d}:{t % 60:05.2f}"
 
 
-info = json.loads(sh("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration",
+info = json.loads(sh("ffprobe", "-v", "error", "-protocol_whitelist", "file", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration",
                      "-of", "json", BR).stdout)
 W, H = info["streams"][0]["width"], info["streams"][0]["height"]
 DUR = float(info["format"]["duration"])

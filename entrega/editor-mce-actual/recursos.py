@@ -155,12 +155,12 @@ class Biblioteca:
             dur = _duracion(original)
             recorte = _franjas(original, dur)       # video horizontal guardado en un cuadro vertical: se sacan las franjas
             # el lado corto a 1080 como máximo, 30 fps, sin audio, hasta 90 s
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", original, "-t", str(MAX_SEG_VIDEO), "-an",
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-protocol_whitelist", "file", "-i", original, "-t", str(MAX_SEG_VIDEO), "-an",
                             "-vf", recorte + "scale='if(lt(iw,ih),min(1080,iw),-2)':'if(lt(iw,ih),-2,min(1080,ih))',fps=30,format=yuv420p",
                             "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-movflags", "+faststart", str(sal)],
                            check=True, capture_output=True, timeout=1800)
             dur = _duracion(str(sal)) or min(dur or 0, MAX_SEG_VIDEO)
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{min(1.0, dur / 3):.2f}", "-i", str(sal), "-frames:v", "1",
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{min(1.0, dur / 3):.2f}", "-protocol_whitelist", "file", "-i", str(sal), "-frames:v", "1",
                             "-vf", "scale=360:360:force_original_aspect_ratio=decrease", "-q:v", "4", str(mini)],
                            check=True, capture_output=True, timeout=60)
             # 3 cuadros (inicio, medio, final) en una sola tira para que la IA vea el movimiento
@@ -184,7 +184,7 @@ class Biblioteca:
         if self.llm:
             for intento in range(2):
                 try:
-                    etiqueta = self.llm(ver, it["tipo"], it.get("album") or "", it.get("nombre") or "")
+                    etiqueta = self.llm(ver, it["tipo"], it.get("album") or "", it.get("nombre") or "", dueno=h)
                     break
                 except Exception as e:
                     fallo = {"error_ia": str(e)[-200:]}
@@ -247,7 +247,7 @@ def limpiar_album(a):
 
 def _duracion(f):
     try:
-        return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f],
+        return float(subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-show_entries", "format=duration", "-of", "csv=p=0", f],
                                     capture_output=True, text=True).stdout)
     except Exception:
         return 0.0
@@ -256,7 +256,7 @@ def _duracion(f):
 def _franjas(f, dur):
     """detecta franjas negras incrustadas (arriba/abajo o a los costados) y devuelve 'crop=...,' o ''"""
     try:
-        r = subprocess.run(["ffmpeg", "-hide_banner", "-ss", f"{max(0.0, min(dur * 0.3, dur - 6)):.2f}", "-i", f, "-t", "5",
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-ss", f"{max(0.0, min(dur * 0.3, dur - 6)):.2f}", "-protocol_whitelist", "file", "-i", f, "-t", "5",
                             "-vf", "cropdetect=limit=24:round=2:reset=0", "-f", "null", "-"], capture_output=True, text=True, timeout=120).stderr
         crops = re.findall(r"crop=(\d+):(\d+):(\d+):(\d+)", r)
         if not crops:
@@ -271,13 +271,13 @@ def _franjas(f, dur):
 
 
 def _dims(f):
-    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", f],
+    out = subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", f],
                          capture_output=True, text=True).stdout.strip().split(",")
     return int(out[0]), int(out[1])
 
 
 def imagen_b64(ruta, lado=768):
     """la foto achicada para mandarla a la IA (barato): jpg en base64"""
-    r = subprocess.run(["ffmpeg", "-v", "error", "-i", ruta, "-vf", f"scale='min({lado},iw)':-2", "-frames:v", "1",
+    r = subprocess.run(["ffmpeg", "-v", "error", "-protocol_whitelist", "file", "-i", ruta, "-vf", f"scale='min({lado},iw)':-2", "-frames:v", "1",
                         "-f", "image2", "-c:v", "mjpeg", "-q:v", "5", "-"], capture_output=True)
     return base64.b64encode(r.stdout).decode()

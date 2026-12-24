@@ -63,7 +63,7 @@ def sh(*a, cwd=None):
     return r
 
 
-info = json.loads(sh("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration",
+info = json.loads(sh("ffprobe", "-v", "error", "-protocol_whitelist", "file", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration",
                      "-of", "json", BR).stdout)
 W, H = info["streams"][0]["width"], info["streams"][0]["height"]
 DUR = round(float(info["format"]["duration"]), 2)
@@ -127,7 +127,7 @@ def foto(t):
     if k not in fotos:
         dst = os.path.join(P, "assets", "img", f"cuadro_{k.replace('.', '_')}.jpg")
         if not os.path.exists(dst):
-            sh("ffmpeg", "-y", "-v", "error", "-ss", f"{max(0, min(t, DUR - .2)):.2f}", "-i", BR, "-frames:v", "1", "-vf", "scale=540:-2", "-q:v", "3", dst)
+            sh("ffmpeg", "-y", "-v", "error", "-ss", f"{max(0, min(t, DUR - .2)):.2f}", "-protocol_whitelist", "file", "-i", BR, "-frames:v", "1", "-vf", "scale=540:-2", "-q:v", "3", dst)
         fotos[k] = f"assets/img/{os.path.basename(dst)}"
     return fotos[k]
 
@@ -434,7 +434,7 @@ mus = plan.get("musica")
 if mus:
     mus = mus if os.path.isabs(mus) else os.path.join(D, mus)
     vol, s = plan.get("volumen", 0.30), plan.get("subida", DUR + 1)
-    sh("ffmpeg", "-y", "-v", "error", "-i", SIN, "-stream_loop", "-1", "-i", mus, "-filter_complex",
+    sh("ffmpeg", "-y", "-v", "error", "-protocol_whitelist", "file", "-i", SIN, "-stream_loop", "-1", "-protocol_whitelist", "file", "-i", mus, "-filter_complex",
        f"[1:a]atrim=0:{DUR:.2f},asetpts=PTS-STARTPTS,afade=t=in:d=0.6,volume='if(gte(t,{s:.2f}),{vol * 1.35:.3f},{vol:.3f})':eval=frame,"
        f"afade=t=out:st={max(0, DUR - 2.6):.2f}:d=2.6[mus];[0:a]asplit[voz][vk];"
        "[mus][vk]sidechaincompress=threshold=0.06:ratio=3.5:attack=30:release=500:makeup=1[musd];"

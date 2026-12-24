@@ -7,11 +7,11 @@ from faster_whisper import WhisperModel
 c = json.load(open(sys.argv[1], encoding="utf-8"))
 V, OUT = c["video"], c["salida"]
 nrm = lambda s: unicodedata.normalize("NFD", s.lower()).encode("ascii", "ignore").decode().strip(".,:;!?¡¿…\"'")
-dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", V], capture_output=True, text=True).stdout)
+dur = float(subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-show_entries", "format=duration", "-of", "csv=p=0", V], capture_output=True, text=True).stdout)
 if c.get("props"):   # tiempos exactos del montaje 6C (montaje/props.json)
     w = [[x["w"], x["ini"], x["fin"]] for x in json.load(open(c["props"], encoding="utf-8"))["palabras"]]
 else:
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", V, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-protocol_whitelist", "file", "-i", V, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
     m = WhisperModel("small", device="cpu", compute_type="int8", cpu_threads=4)
     seg, _ = m.transcribe(np.frombuffer(raw, np.int16).astype(np.float32) / 32768, language="es", word_timestamps=True)
     w = [[x.word.strip(), x.start, x.end] for s in seg for x in s.words if x.word.strip()]
@@ -103,6 +103,6 @@ open(ass, "w", encoding="utf-8").write(
     + (subs_opciones.estilo(SUBOP) + "\n" if SUBOP else "") + "\n"
     "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" + "\n".join(ev) + "\n")
 fil = "subtitles='" + ass + "':fontsdir='" + _home.ffpath(_home.FUENTES) + "'"
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", V, "-vf", fil, "-c:v", "libx264", "-preset", c.get("preset", "medium"), "-crf", str(c.get("crf", 18)),
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-protocol_whitelist", "file", "-i", V, "-vf", fil, "-c:v", "libx264", "-preset", c.get("preset", "medium"), "-crf", str(c.get("crf", 18)),
                 "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", OUT], check=True)
 print("ok", OUT, len(grupos), "grupos", round(dur, 1), "s")

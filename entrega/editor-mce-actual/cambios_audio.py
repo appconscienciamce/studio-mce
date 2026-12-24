@@ -79,7 +79,7 @@ async def audio(req):
     code = f"""
 import subprocess, numpy as np
 from faster_whisper import WhisperModel
-raw = subprocess.run(["ffmpeg","-v","error","-i",{str(f)!r},"-ac","1","-ar","16000","-f","s16le","-"], capture_output=True).stdout
+raw = subprocess.run(["ffmpeg","-v","error","-protocol_whitelist", "file", "-i",{str(f)!r},"-ac","1","-ar","16000","-f","s16le","-"], capture_output=True).stdout
 m = WhisperModel("small", device="cpu", compute_type="int8", cpu_threads=4)
 seg, _ = m.transcribe(np.frombuffer(raw, np.int16).astype(np.float32)/32768, language="es", beam_size=1, vad_filter=True)
 open({str(salida)!r}, "w", encoding="utf-8").write(" ".join(s.text.strip() for s in seg).strip())

@@ -52,7 +52,7 @@ TOKEN_FILE = DATOS / "local_token"
 IS_WIN = sys.platform == "win32"
 
 ENGINE_VERSION = "1.0.0"   # shown by GET /api/version
-API_VERSION = 1            # the contract Business negotiates against; bump when a route changes shape
+API_VERSION = 2            # the contract Business negotiates against; bump when a route changes shape
 
 
 def venv_python():

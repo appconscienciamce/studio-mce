@@ -29,6 +29,11 @@ def done(job, p):
                 _PROCS.pop(job, None)
 
 
+def kill(p):
+    """Stop one tracked process and its children (used when a step runs past its time limit)."""
+    _kill_tree(p)
+
+
 def _kill_tree(p):
     if p.poll() is not None:
         return

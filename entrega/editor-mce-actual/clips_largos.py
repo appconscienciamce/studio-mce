@@ -44,7 +44,7 @@ def transcribir(video, salida, log, dur):
     S.correr([S.PY, "-c", f"""
 import json, subprocess, numpy as np
 from faster_whisper import WhisperModel
-raw = subprocess.run(["ffmpeg","-v","error","-i",{str(video)!r},"-ac","1","-ar","16000","-f","s16le","-"], capture_output=True).stdout
+raw = subprocess.run(["ffmpeg","-v","error","-protocol_whitelist", "file", "-i",{str(video)!r},"-ac","1","-ar","16000","-f","s16le","-"], capture_output=True).stdout
 m = WhisperModel({modelo!r}, device="cpu", compute_type="int8", cpu_threads={max(4, os.cpu_count() or 4)})
 seg, _ = m.transcribe(np.frombuffer(raw, np.int16).astype(np.float32)/32768, language="es", word_timestamps=True, beam_size=1, vad_filter=True)
 w = [[x.word.strip(), round(x.start,2), round(x.end,2)] for s in seg for x in s.words if x.word.strip()]
@@ -122,7 +122,7 @@ det = vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(
 xs = []
 # el detector es de rostro cercano: en un cuadro horizontal la cara queda chica, así que se mira en 3 ventanas cuadradas
 for t in np.linspace({a + 0.5}, {max(a + 0.6, b - 0.5)}, 7):
-    r = subprocess.run(["ffmpeg","-v","error","-ss",f"{{t:.2f}}","-i",{str(video)!r},"-frames:v","1","-vf","scale=1920:1080","-f","rawvideo","-pix_fmt","rgb24","-"], capture_output=True).stdout
+    r = subprocess.run(["ffmpeg","-v","error","-ss",f"{{t:.2f}}","-protocol_whitelist", "file", "-i",{str(video)!r},"-frames:v","1","-vf","scale=1920:1080","-f","rawvideo","-pix_fmt","rgb24","-"], capture_output=True).stdout
     if len(r) != 1920*1080*3: continue
     img = np.frombuffer(r, np.uint8).reshape(1080, 1920, 3)
     for x0 in (420, 0, 840):
@@ -166,7 +166,7 @@ def a_vertical(video, a, b, salida, log):
             vf = (f"{fr}split[f][g];[f]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=30:2,"
                   f"eq=brightness=-0.15[fb];[g]scale=1080:-2[gg];[fb][gg]overlay=0:(H-h)/2,setsar=1")
             modo = "entero sobre fondo desenfocado"
-    S.correr(["ffmpeg", "-v", "error", "-y", "-ss", f"{a:.2f}", "-to", f"{b:.2f}", "-i", str(video),
+    S.correr(["ffmpeg", "-v", "error", "-y", "-ss", f"{a:.2f}", "-to", f"{b:.2f}", "-protocol_whitelist", "file", "-i", str(video),
               "-filter_complex" if "split" in vf else "-vf", vf, "-r", "30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
               "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(salida)],
              os.path.dirname(str(log)), str(log))
@@ -190,6 +190,7 @@ def procesar(tid):
             if len(words) < 40:
                 raise ValueError("No se escucha a nadie hablando en este video (o casi nada). Probá con otro.")
             t.update(paso=2); S.escribir(t)
+            S.hacer_previa(d, str(_log(d)))      # light 480p copy so the page never downloads the multi-GB original
             fr = frases(words)
             extra = S.extra_ia({"dueno": t.get("dueno", "")})
             plan = pedir_momentos(fr, t.get("cuantos", 5), t.get("largo", "medios"), t.get("tema", ""), extra, str(_log(d)),
@@ -216,7 +217,7 @@ def procesar(tid):
                 if t.get("indicaciones"):
                     ind += " " + t["indicaciones"]
                 formato = t.get("formato_clips") or "basico"
-                h = {"id": hid, "dueno": t["dueno"], "alumno": t.get("alumno"), "nombre": f"Clip {n} · {titulo}"[:80],
+                h = {"id": hid, "dueno": t["dueno"], "alumno": t.get("alumno"), "wsp": t.get("wsp"), "nombre": f"Clip {n} · {titulo}"[:80],
                      "formato": formato, "formato_nombre": S.FORMATOS[formato], "titulo": "", "cta": "",
                      "revisar": False, "sin_corte": not t.get("silencios", True), "audio_ia": t.get("audio_ia", True),
                      "fase": "recepcion", "indicaciones": ind[:1200], "version": 1, "recursos": "", "transcripcion": "whisperx",
@@ -238,14 +239,35 @@ def procesar(tid):
 
 
 # ---------------- endpoints ----------------
+EXT_LARGO = (".mp4", ".mov", ".m4v", ".webm", ".mkv")
+
+
+def crear(k, v, q, nombre, tid, n):
+    """the job of a long video already at TRAB/<tid>/crudo.* (`q` = the options the old upload took as a query)"""
+    try:
+        cuantos = max(3, min(6, int(q.get("cuantos") or 5)))
+    except ValueError:
+        cuantos = 5
+    t = {"id": tid, "tipo": "clips", "dueno": S.huella(k), "alumno": v["alumno"], "wsp": v.get("wsp"), "nombre": nombre,
+         "formato": "clips", "formato_nombre": "Clips de un video largo", "cuantos": cuantos,
+         "largo": q.get("largo") if q.get("largo") in LARGOS else "medios", "tema": (q.get("tema") or "").strip()[:200],
+         "fase": "buscar", "estado": "en cola", "paso": 0, "pasos": PASOS, "version": 1, "titulo": "", "cta": "",
+         "creado": datetime.datetime.now().isoformat(timespec="seconds"), "bytes": n}
+    S.escribir(t); S.COLA.put(tid)
+    return t
+
+
 async def subir(req):
+    """one-request upload: only the local token. A business uses /api/subidas."""
     k, v = S.exigir(req)
     if not v:
         return JSONResponse({"error": "llave"}, 401)
+    if (r := S.usar_subidas(req)):
+        return r
     q = req.query_params
     nombre = (q.get("nombre") or "video largo")[:80]
     ext = os.path.splitext(nombre)[1].lower()
-    if ext not in (".mp4", ".mov", ".m4v", ".webm", ".mkv"):
+    if ext not in EXT_LARGO:
         return JSONResponse({"error": "Subí un video .mp4 o .mov"}, 400)
     tid = datetime.datetime.now().strftime("%m%d-%H%M%S-") + secrets.token_hex(3)
     d = S.TRAB / tid; d.mkdir(parents=True)
@@ -261,17 +283,7 @@ async def subir(req):
     if n < 10000:
         shutil.rmtree(d, ignore_errors=True)
         return JSONResponse({"error": "El archivo llegó vacío."}, 400)
-    try:
-        cuantos = max(3, min(6, int(q.get("cuantos") or 5)))
-    except ValueError:
-        cuantos = 5
-    t = {"id": tid, "tipo": "clips", "dueno": S.huella(k), "alumno": v["alumno"], "nombre": nombre,
-         "formato": "clips", "formato_nombre": "Clips de un video largo", "cuantos": cuantos,
-         "largo": q.get("largo") if q.get("largo") in LARGOS else "medios", "tema": (q.get("tema") or "").strip()[:200],
-         "fase": "buscar", "estado": "en cola", "paso": 0, "pasos": PASOS, "version": 1, "titulo": "", "cta": "",
-         "creado": datetime.datetime.now().isoformat(timespec="seconds"), "bytes": n}
-    S.escribir(t); S.COLA.put(tid)
-    return JSONResponse(S.publico(t))
+    return JSONResponse(S.publico(crear(k, v, q, nombre, tid, n)))
 
 
 async def momentos(req):

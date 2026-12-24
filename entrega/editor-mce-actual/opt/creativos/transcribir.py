@@ -3,10 +3,10 @@ Uso: python transcribir.py crudo.mp4 salida.json"""
 import json, subprocess, sys, numpy as np
 from faster_whisper import WhisperModel
 crudo, out = sys.argv[1], sys.argv[2]
-dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", crudo], capture_output=True, text=True).stdout)
+dur = float(subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-show_entries", "format=duration", "-of", "csv=p=0", crudo], capture_output=True, text=True).stdout)
 m = WhisperModel("mobiuslabsgmbh/faster-whisper-large-v3-turbo", device="cpu", compute_type="int8")
 def ventana(a, b):
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(a), "-t", str(b - a), "-i", crudo, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(a), "-t", str(b - a), "-protocol_whitelist", "file", "-i", crudo, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
     s, _ = m.transcribe(np.frombuffer(raw, np.int16).astype(np.float32) / 32768, language="es", word_timestamps=True)
     return [[w.word.strip(), round(w.start + a, 2), round(w.end + a, 2)] for x in s for w in x.words if w.word.strip()]
 import os

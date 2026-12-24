@@ -14,7 +14,7 @@ def busca(p, desde_i):
 ENC = bool(c.get("encajar_horizontales"))
 def horizontal(f):
     try:
-        w, h = map(int, subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+        w, h = map(int, subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-select_streams", "v:0", "-show_entries", "stream=width,height",
                                         "-of", "csv=p=0", f], capture_output=True, text=True).stdout.strip().split(",")[:2])
         return w > h * 1.05
     except Exception:

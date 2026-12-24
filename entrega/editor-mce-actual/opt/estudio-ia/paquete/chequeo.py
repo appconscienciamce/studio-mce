@@ -13,6 +13,7 @@ for cand in (os.path.join(AQUI, "..", "..", "..", "studio_home.py"), os.path.joi
 import studio_home as SH  # noqa: E402
 import preflight  # noqa: E402
 import pins  # noqa: E402
+import origenes  # noqa: E402
 
 if hasattr(sys.stdout, "reconfigure"):      # consolas de Windows: que los acentos no rompan el programa
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -64,7 +65,7 @@ ok("tipografías") if SH.FUENTES.is_dir() and any(f.endswith(".ttf") for f in os
 
 # conexión con Business y opciones
 cfg = SH.load_config()
-if cfg["business_url"] and cfg["device_token"]: ok("emparejado con MCE Business (estilos con IA disponibles)")
+if origenes.trusted_business(cfg) and cfg["device_token"]: ok("emparejado con MCE Business (estilos con IA disponibles)")
 else: aviso("sin emparejar con MCE Business: por ahora solo estilos sin IA. Pedile a Claude: «Conectá Studio con Business»")
 ok("token propio de esta instalación") if SH.TOKEN_FILE.exists() else aviso("el token se crea la primera vez que arranca el servidor")
 if cfg["enable_hyperframes"]:

@@ -35,8 +35,8 @@ def sh(cmd):
     if r.returncode: print(r.stderr[-2500:]); sys.exit(1)
     return r.stdout
 def probe(e, sel="v:0"):
-    return sh(["ffprobe", "-v", "error", "-select_streams", sel, "-show_entries", e, "-of", "csv=p=0", V]).strip()
-dur = float(sh(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", V]))
+    return sh(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-select_streams", sel, "-show_entries", e, "-of", "csv=p=0", V]).strip()
+dur = float(sh(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-show_entries", "format=duration", "-of", "csv=p=0", V]))
 vw, vh = [int(x) for x in probe("stream=width,height").split(",")[:2]]
 vertical = vh >= vw
 
@@ -45,7 +45,7 @@ if PAL:
     words = json.load(open(PAL, encoding="utf-8"))
 else:
     from faster_whisper import WhisperModel
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", V, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-protocol_whitelist", "file", "-i", V, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
     m = WhisperModel("medium", device="cpu", compute_type="int8", cpu_threads=4)
     seg, _ = m.transcribe(np.frombuffer(raw, np.int16).astype(np.float32) / 32768, language="es", word_timestamps=True)
     words = [[w.word.strip(), round(w.start, 3), round(w.end, 3)] for s in seg for w in s.words if w.word.strip()]

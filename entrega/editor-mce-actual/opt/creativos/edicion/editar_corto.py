@@ -24,7 +24,7 @@ def sh(*a):
 if plan.get("sin_silencios"):
     sil = []
 else:
-    out = sh("ffmpeg", "-hide_banner", "-i", "crudo.mp4", "-af", "highpass=f=100,silencedetect=n=-36dB:d=0.28", "-f", "null", "-").stderr
+    out = sh("ffmpeg", "-hide_banner", "-protocol_whitelist", "file", "-i", "crudo.mp4", "-af", "highpass=f=100,silencedetect=n=-36dB:d=0.28", "-f", "null", "-").stderr
     sil = [(float(a), float(b)) for a, b in re.findall(r"silence_start: ([\d.]+).*?silence_end: ([\d.]+)", out, re.S)]
 PAD = 0.07
 quitar = [(a + PAD, b - PAD) for a, b in sil] + [tuple(c) for c in plan.get("cortes", [])]
@@ -70,7 +70,7 @@ for i, ((a, b), z) in enumerate(keep_iter):
     cw, ch = int(W / z) // 2 * 2, int(H / z) // 2 * 2
     cx, cy = (W - cw) // 2, max(0, min(H - ch, int(CARA_Y - ch * 0.33)))
     f = f"_tramos/t{i:03d}.mkv"
-    sh("ffmpeg", "-y", "-v", "error", "-ss", f"{a:.3f}", "-i", "crudo.mp4", "-t", f"{b-a:.3f}",
+    sh("ffmpeg", "-y", "-v", "error", "-ss", f"{a:.3f}", "-protocol_whitelist", "file", "-i", "crudo.mp4", "-t", f"{b-a:.3f}",
        "-vf", f"scale={W}:{H},crop={cw}:{ch}:{cx}:{cy},scale={W}:{H},fps={FPS},setsar=1",
        "-af", f"afade=t=in:d=0.012,afade=t=out:st={b-a-0.012:.3f}:d=0.012",
        "-c:v", "libx264", "-preset", "veryfast", "-crf", "15", "-c:a", "pcm_s16le", "-ar", "48000", f)
@@ -82,7 +82,7 @@ if not REUSAR:
               "highpass=f=80,afftdn=nf=-28,acompressor=threshold=-20dB:ratio=3:attack=5:release=80:makeup=3,"
               "equalizer=f=3500:t=q:w=1.2:g=2,loudnorm=I=-15:TP=-1.5:LRA=9",
        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "_p1.mp4")
-DUR = float(sh("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", "_p1.mp4").stdout)
+DUR = float(sh("ffprobe", "-v", "error", "-protocol_whitelist", "file", "-show_entries", "format=duration", "-of", "csv=p=0", "_p1.mp4").stdout)
 print(f"pasada 1: {len(keep)} tramos, {DUR:.1f}s (crudo {plan['fin']-plan['inicio']:.1f}s) en {time.time()-T0:.0f}s")
 if plan.get("solo_p1"):
     json.dump({"tramos": keep, "dur": DUR}, open("_tramos.json", "w")); sys.exit(0)
