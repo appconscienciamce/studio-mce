@@ -130,6 +130,9 @@ class OriginAllowlist(unittest.TestCase):
     def test_version_shows_the_device_id_once_paired(self):
         set_config(device_id="dev_abc123")
         r = self.c.get("/api/version").json()
+        self.assertEqual((r["device_id"], r["paired"]), ("dev_abc123", False))     # no trusted key yet: not usable
+        set_config(device_id="dev_abc123", business_public_keys=[{"kid": "k1", "ed25519_public": "A" * 43}])
+        r = self.c.get("/api/version").json()
         self.assertEqual((r["device_id"], r["paired"]), ("dev_abc123", True))
         self.assertNotIn("device_token", json.dumps(r))
 

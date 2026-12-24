@@ -118,6 +118,7 @@ def config_defaults():
         "business_url": "",            # MCE Business base URL, written by the pairing step
         "device_token": "",            # this computer's token for Business, written by the pairing step
         "device_id": "",               # this computer's id in Business, written by the pairing step (S3)
+        "business_public_keys": [],    # [{"kid","ed25519_public"}] trusted Business signing keys (base64url, 32 bytes), written by pairing (S3); empty = refuse every browser token
         "allowed_origins": ["https://business.conscienciamce.com"],   # web origins allowed to call this engine (CORS)
         "allow_dev_origin": False,     # also accept http://localhost:3000 (a Business dev server); never on in production
         "team_styles": False,          # unlock the team-only styles (none ship in this build)
