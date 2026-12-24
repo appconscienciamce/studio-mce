@@ -39,7 +39,9 @@ Toda la lógica de rutas está en `studio_home.py`. No quedan rutas absolutas de
 - Todo lo que empieza con `/api/` pide `Authorization: Bearer <token>`, comparado en tiempo constante. **No hay token en la URL** (se sacó `?k=`): las fotos, videos y audios se piden con `fetch` y el encabezado, y la página les da una URL local `blob:`.
 - El token es **uno por instalación**: 32 bytes al azar (`secrets.token_urlsafe`), se crea la primera vez que arranca el servidor y queda en `STUDIO_HOME/datos/local_token` (modo `600` en macOS y Linux; en Windows queda dentro del perfil del usuario). No es la llave `est_` de nadie y no sirve en MCE Business.
 - Se rechaza cualquier `Host` que no sea `127.0.0.1` o `localhost` (defensa contra DNS rebinding).
-- **No hay CORS**: otro sitio web no puede llamar al editor desde el navegador. Cabeceras `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` y una política CSP estricta (`default-src 'self'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`; los scripts y estilos en línea siguen permitidos porque la página los usa). Los textos que vienen de archivos, formatos o respuestas de la IA se escapan antes de dibujarse.
+- **CORS solo para MCE Business, con lista de orígenes.** `config.json` → `allowed_origins` (por defecto `https://business.conscienciamce.com`). Un pedido con `Origin` que no es la lista ni la propia página del motor (`http://127.0.0.1:<puerto>` / `localhost`) se rechaza con **403 antes de leer el cuerpo**, también si es un pedido «simple». Para un origen de la lista el motor responde con `Access-Control-Allow-Origin` = ese origen exacto (nunca `*`, nunca credenciales ni cookies), `Vary: Origin`, `Access-Control-Expose-Headers: Content-Disposition` y `Access-Control-Allow-Private-Network: true`. El preflight (`OPTIONS`) se contesta sin token, solo para esos orígenes, y solo acepta los métodos `GET, POST, PUT, DELETE` y los encabezados `Authorization, Content-Type, X-Upload-Offset` (otro método o encabezado: 403). `http://localhost:3000` (servidor de desarrollo de Business) entra **solo** con `allow_dev_origin: true`. Las entradas mal formadas de la lista se descartan (solo `https://host[:puerto]`, sin ruta, sin `*`, sin `null`).
+- **El token local no sirve para el navegador de Business.** Un pedido con `Origin` de Business y solo el token local responde 401 (con las cabeceras CORS para que la página lo lea); el navegador usa el token firmado de Business (sección 12). El token local queda para el CLI y el plugin (sin `Origin`) y para la página propia del motor.
+- Cabeceras `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` y una política CSP estricta (`default-src 'self'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`; los scripts y estilos en línea siguen permitidos porque la página los usa). Los textos que vienen de archivos, formatos o respuestas de la IA se escapan antes de dibujarse.
 - La página guarda el token en `sessionStorage` (se olvida al cerrar la pestaña).
 - Se sacó la descarga `/descargar/windows`: el plugin instala.
 
@@ -52,9 +54,19 @@ Toda la lógica de rutas está en `studio_home.py`. No quedan rutas absolutas de
 | `team_styles` | `false` | Habilita los estilos reservados al equipo (ninguno viene en esta entrega). Reemplaza la lista de nombres que estaba escrita en el servidor. |
 | `allow_music_download` | `false` | Permite traer música desde un link (yt-dlp). Ver sección 7. |
 | `enable_hyperframes` | `false` | Habilita los estilos animados. Ver sección 7. |
+| `device_id` | `""` | Id de **esta compu** en Business. Lo escribe el paso de emparejado. Si está vacío, `/api/version` dice `paired: false`. |
+| `allowed_origins` | `["https://business.conscienciamce.com"]` | Orígenes web que pueden llamar al motor desde el navegador (sección 3). Reemplaza la lista por defecto. |
+| `allow_dev_origin` | `false` | Acepta también `http://localhost:3000`. Solo para desarrollar Business; nunca en una compu de uso real. |
 | `port` | `8800` | Puerto local. |
 
 El archivo se escribe con permisos de dueño donde el sistema lo permite. Las claves que no están en esta tabla se ignoran.
+
+### Rutas públicas y de sesión
+
+| Ruta | Token | Respuesta |
+|---|---|---|
+| `GET /api/version` | no (pasa por Host y Origin) | `{"app":"studio-mce","api":1,"version":"1.0.0","device_id":null\|"…","paired":bool}`. Con esto la página encuentra «su» compu y negocia versión (`api` sube cuando una ruta cambia de forma). |
+| `GET /api/sesion` | sí | `{ok, api, version, formatos, subtitulos:{estilos,disponible}, capacidades:{clips,ia,musica_link,animados}, limites:{reel_bytes,clips_bytes,clips_segundos}, espacio_libre_bytes}`. Reemplaza a `/api/entrar` para Business. |
 
 ## 5. Contrato del endpoint de IA (lo que MCE Business tiene que ofrecer)
 
