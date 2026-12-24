@@ -9,10 +9,11 @@ Uso:      run(estilo, carpeta_trabajo, bruto_mp4, final_mp4, titulo="", cta="", 
 import concurrent.futures as cf
 import json, os, re, shutil, subprocess, sys
 
-PY = "/opt/creativos/venv-wx/bin/python"
-E = "/opt/creativos/edicion"
-sys.path.insert(0, "/opt/creativos/metodo-6c/scripts")
-sys.path.insert(0, "/opt/creativos")
+import studio_home as _home
+PY = _home.venv_python()
+E = str(_home.MOTOR)
+sys.path.insert(0, str(_home.CREATIVOS / "metodo-6c" / "scripts"))
+sys.path.insert(0, str(_home.CREATIVOS))
 MODELO_TEXTO = os.environ.get("EDITOR_LLM", "claude-sonnet-5-5")
 MODELO_IMG = os.environ.get("EDITOR_IMG", "gpt-image-2")
 
@@ -328,7 +329,7 @@ El título toca el dolor o la idea central de lo que dice.""", log)
                 cfg = os.path.join(d, "broll_ia.json")
                 json.dump({"video": bruto, "props": props, "broll": br, "salida": os.path.join(d, "broll_ia.mp4"), "preset": "veryfast", "crf": 16,
                            "encajar_horizontales": True}, open(cfg, "w", encoding="utf-8"), ensure_ascii=False)
-                sh([PY, "/opt/creativos/broll_reel.py", cfg], log)
+                sh([PY, str(_home.CREATIVOS / "broll_reel.py"), cfg], log)
                 video = os.path.join(d, "broll_ia.mp4")
         elif pedir_fotos and plan.get("broll"):
             nombres = [(f"b{i}.png", f"{pr}. {ESTILO_IMG['foto']}") for i, (_, _, pr) in enumerate(plan["broll"])]
@@ -336,13 +337,13 @@ El título toca el dolor o la idea central de lo que dice.""", log)
             br = [[a, b, r] for (a, b, _), r in zip(plan["broll"], rutas) if r]
             cfg = os.path.join(d, "broll_ia.json")
             json.dump({"video": bruto, "props": props, "broll": br, "salida": os.path.join(d, "broll_ia.mp4"), "preset": "veryfast", "crf": 16}, open(cfg, "w", encoding="utf-8"), ensure_ascii=False)
-            sh([PY, "/opt/creativos/broll_reel.py", cfg], log)
+            sh([PY, str(_home.CREATIVOS / "broll_reel.py"), cfg], log)
             video = os.path.join(d, "broll_ia.mp4")
         cfg = os.path.join(d, "subs_ia.json")
         json.dump({"video": video, "props": props, "guion": " ".join(p for p, _, _ in w), "salida": final, "y": 1240, "preset": "veryfast", "crf": 20,
                    "italica": plan.get("italica", []), "titulo_dorado": dict(titulo_d or {}, y=130), **({"subs_opciones": subs} if subs else {})},
                   open(cfg, "w", encoding="utf-8"), ensure_ascii=False)
-        sh([PY, "/opt/creativos/subtitular_reel.py", cfg], log)
+        sh([PY, str(_home.CREATIVOS / "subtitular_reel.py"), cfg], log)
         return
 
     if estilo in ("cine", "cine-fotos"):
@@ -435,7 +436,7 @@ Devolvé {{"claves": [{n_cla} a {n_cla + 3} palabras SUELTAS (una sola palabra c
         D4 = os.path.dirname(R)
         shutil.copy(bruto, os.path.join(R, "bruto.mp4"))
         json.dump(w, open(os.path.join(R, "palabras_bruto.json"), "w", encoding="utf-8"), ensure_ascii=False)
-        doc = open("/opt/estudio-ia/paquete/motor/armar_e4.py", encoding="utf-8").read().split('"""')[1]
+        doc = open(_home.PAQUETE / "motor" / "armar_e4.py", encoding="utf-8").read().split('"""')[1]
         plan = llm(SIS, f"""Transcripción ({dur:.1f} s): {tx}
 Armá el plan_e4.json del estilo EXPLICADOR siguiendo EXACTO este formato y sus tipos de escena:
 {doc}
@@ -454,7 +455,7 @@ textos cortos (3 a 6 palabras); montos en USD; nada inventado que no diga la per
         plan["escenas"] = esc
         plan["musica"] = ""; plan.setdefault("marca", {})
         json.dump(plan, open(os.path.join(D4, "plan_e4.json"), "w", encoding="utf-8"), ensure_ascii=False)
-        sh([PY, "motor/armar_e4.py", D4, "--workers", "3"], log, cwd="/opt/estudio-ia/paquete")
+        sh([PY, "motor/armar_e4.py", D4, "--workers", "3"], log, cwd=str(_home.PAQUETE))
         shutil.copy(os.path.join(D4, "final_e4.mp4"), final)
         return
 
@@ -478,13 +479,14 @@ Tiempos: título de 0 a 3; chat entre 3 y 9 s de largo; imagenes 3.5 a 4.5 s; fr
         for r in rutas:
             if r: shutil.copy(r, os.path.join(P3, "assets", "img", os.path.basename(r)))
         shutil.copy(bruto, os.path.join(P3, "assets", "cam.mp4"))
-        for f in os.listdir("/opt/creativos/edicion/e3/proy/assets/sfx"):
-            shutil.copy(os.path.join("/opt/creativos/edicion/e3/proy/assets/sfx", f), os.path.join(P3, "assets", "sfx", f))
+        sfx_dir = _home.MOTOR / "e3" / "proy" / "assets" / "sfx"
+        for f in os.listdir(sfx_dir):
+            shutil.copy(sfx_dir / f, os.path.join(P3, "assets", "sfx", f))
         silencio(os.path.join(P3, "assets"), dur)
         plan["dur"] = round(dur, 2)
         json.dump(plan, open(os.path.join(D3, "plan_e3.json"), "w", encoding="utf-8"), ensure_ascii=False)
         json.dump([[p, a] for p, a, _ in w], open(os.path.join(D3, "palabras_out.json"), "w", encoding="utf-8"), ensure_ascii=False)
-        sh(["python3", "/opt/editor-consciente/armar_e3_plan.py", P3, os.path.join(D3, "palabras_out.json"), os.path.join(D3, "plan_e3.json")], log)
+        sh([PY, str(_home.EDITOR / "armar_e3_plan.py"), P3, os.path.join(D3, "palabras_out.json"), os.path.join(D3, "plan_e3.json")], log)
         sh(["npx", "--yes", "hyperframes", "render", "--output", final], log, cwd=P3)
         return
 

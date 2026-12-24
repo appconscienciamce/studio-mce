@@ -102,7 +102,7 @@ import shutil as _sh
 _aqui = os.path.dirname(os.path.abspath(__file__))
 DF = next((p for p in (os.environ.get("DEEP_FILTER", ""),
                        os.path.join(_aqui, "..", "herramientas", "deep-filter.exe" if os.name == "nt" else "deep-filter"),
-                       "/opt/creativos/audio/deep-filter", _sh.which("deep-filter") or "") if p and os.path.exists(p)), "")
+                       _home.deepfilter_bin(), _sh.which("deep-filter") or "") if p and os.path.exists(p)), "")
 POST_IA = ("highpass=f=70,equalizer=f=250:t=q:w=1:g=-1.5,equalizer=f=3500:t=q:w=1.2:g=1.5,"
            "acompressor=threshold=-20dB:ratio=2.5:attack=15:release=200:makeup=2,loudnorm=I=-14:TP=-1.5:LRA=11")
 LISTA = os.path.join(R, "_t", "lista.txt")

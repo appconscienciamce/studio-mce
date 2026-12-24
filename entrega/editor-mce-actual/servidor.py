@@ -5,9 +5,9 @@ escucha (saca retomas y silencios) -> LA PERSONA REVISA EL CORTE (tilda/destilda
 Un trabajo a la vez. Al terminar, mira y descarga el mp4.
 
 Dos modos:
-- la base (VPS de Alex): llaves de /opt/estudio-ia/datos/llaves.json, motor en /opt/creativos/edicion (código fuente).
-- CLIENTE (servidor propio del cliente, lo arma instalar.sh): existe /opt/editor-consciente/config.json con "modo":"cliente";
-  llaves locales, motor compilado y LICENCIA (sin licencia activa no edita).
+- la base: llaves del archivo de llaves, motor en creativos/edicion (código fuente).
+- CLIENTE: config.json con "modo":"cliente"; llaves locales, motor compilado y LICENCIA (sin licencia activa no edita).
+Todas las rutas salen de studio_home.py (carpeta STUDIO_HOME).
 """
 import asyncio, datetime, hashlib, json, os, pathlib, queue, re, secrets, shutil, subprocess, sys, threading, time
 
@@ -18,14 +18,16 @@ from starlette.responses import FileResponse, JSONResponse, PlainTextResponse, R
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-BASE = pathlib.Path(os.environ.get("EDITOR_BASE", "/opt/editor-consciente"))
-CONF = json.loads((BASE / "config.json").read_text(encoding="utf-8")) if (BASE / "config.json").exists() else {}
+import studio_home as SH
+SH.ensure_dirs(); SH.export_env()
+BASE = SH.HOME                       # datos del usuario: datos/, trabajos/ (el código vive en SH.EDITOR)
+CONF = json.loads(SH.CONFIG.read_text(encoding="utf-8")) if SH.CONFIG.exists() else {}
 CLIENTE = CONF.get("modo") == "cliente"
 TRAB = BASE / "trabajos"; TRAB.mkdir(parents=True, exist_ok=True)
-WEB = BASE / "web"
-LLAVES = BASE / "datos" / "llaves.json" if CLIENTE else pathlib.Path("/opt/estudio-ia/datos/llaves.json")
-PY = CONF.get("python", "/opt/creativos/venv-wx/bin/python")
-MOTOR = CONF.get("motor", "/opt/creativos/edicion")
+WEB = SH.EDITOR / "web"
+LLAVES = BASE / "datos" / "llaves.json"
+PY = SH.venv_python()
+MOTOR = str(SH.MOTOR)
 HOST = CONF.get("host") or os.environ.get("EDITOR_HOST", "editor.TU-DOMINIO.com")
 MAX_BYTES = 4 * 1024 ** 3
 LIC = None
@@ -147,7 +149,7 @@ def publico(t):
                                   "tipo", "origen_clips", "hijos", "n_momentos")}
 
 
-DEEPFILTER = CONF.get("deepfilter", "/opt/creativos/audio/deep-filter")
+DEEPFILTER = SH.deepfilter_bin()
 
 
 def limpiar_audio(d, log):
@@ -1103,7 +1105,7 @@ def _ytdlp():
         return [sys.executable, "-m", "yt_dlp"]
     except ImportError:
         pass
-    for c in (shutil.which("yt-dlp"), "/opt/yt-venv/bin/yt-dlp", "/opt/creativos/venv/bin/yt-dlp"):
+    for c in (shutil.which("yt-dlp"),):
         if c and os.path.exists(c):
             return [c]
     return None

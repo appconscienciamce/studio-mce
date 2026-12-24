@@ -1,0 +1,147 @@
+"""Where Studio MCE lives on this computer. Every path in the editor comes from here.
+
+STUDIO_HOME (env) overrides the per-OS default:
+  Windows  %LOCALAPPDATA%/StudioMCE
+  macOS    ~/Library/Application Support/StudioMCE
+  Linux    ~/.local/share/studio-mce
+
+Layout under the home folder (same relative layout the old server used under /opt):
+  creativos/    video engine and its scripts          (was /opt/creativos)
+  estudio-ia/   AI styles package and installer       (was /opt/estudio-ia)
+  editor/       the local server and the web app      (was /opt/editor-consciente)
+  venv/         the Python environment made by the installer
+  datos/        the person's data (library, music, brand, token)
+  trabajos/     one folder per video job
+  config.json   settings (see config_defaults)
+
+Only the standard library is used here, because the engine scripts import this module too.
+"""
+import hmac
+import json
+import os
+import secrets
+import sys
+from pathlib import Path
+
+
+def _default_home():
+    if sys.platform == "win32":
+        base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+        return Path(base) / "StudioMCE"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "StudioMCE"
+    return Path.home() / ".local" / "share" / "studio-mce"
+
+
+HOME = Path(os.environ.get("STUDIO_HOME") or _default_home()).expanduser().resolve()
+CREATIVOS = HOME / "creativos"
+ESTUDIO_IA = HOME / "estudio-ia"
+PAQUETE = ESTUDIO_IA / "paquete"
+EDITOR = HOME / "editor"
+VENV = HOME / "venv"
+DATOS = HOME / "datos"
+TRABAJOS = HOME / "trabajos"
+MOTOR = CREATIVOS / "edicion"
+FUENTES = EDITOR / "extras" / "fuentes"
+CONFIG = HOME / "config.json"
+TOKEN_FILE = DATOS / "local_token"
+
+IS_WIN = sys.platform == "win32"
+
+
+def venv_python():
+    """The installer's Python; falls back to the interpreter that is running this code."""
+    p = VENV / ("Scripts/python.exe" if IS_WIN else "bin/python")
+    return str(p) if p.exists() else sys.executable
+
+
+def deepfilter_bin():
+    """DeepFilterNet binary placed by the installer (path may not exist: callers must check)."""
+    return str(HOME / "herramientas" / ("deep-filter.exe" if IS_WIN else "deep-filter"))
+
+
+def ffpath(path):
+    """A path ready to be used inside an ffmpeg filter argument (forward slashes, ':' escaped for Windows drives)."""
+    return str(path).replace("\\", "/").replace(":", "\\:")
+
+
+def export_env():
+    """Make child processes (engine scripts) resolve the same home and import this module."""
+    os.environ["STUDIO_HOME"] = str(HOME)
+    sep = os.pathsep
+    parts = [str(EDITOR), str(CREATIVOS / "metodo-6c" / "scripts"), str(CREATIVOS)]
+    old = os.environ.get("PYTHONPATH", "")
+    os.environ["PYTHONPATH"] = sep.join(parts + ([old] if old else []))
+
+
+def ensure_dirs():
+    for d in (HOME, DATOS, TRABAJOS):
+        d.mkdir(parents=True, exist_ok=True)
+    _private(HOME)
+
+
+def _private(path):
+    """Owner-only permissions where the OS supports it (no-op on Windows: the user profile is already per-user)."""
+    if IS_WIN:
+        return
+    try:
+        os.chmod(path, 0o700 if Path(path).is_dir() else 0o600)
+    except OSError:
+        pass
+
+
+# ---------- config ----------
+def config_defaults():
+    return {
+        "business_url": "",            # MCE Business base URL, written by the pairing step
+        "device_token": "",            # this computer's token for Business, written by the pairing step
+        "team_styles": False,          # unlock the team-only styles (none ship in this build)
+        "allow_music_download": False,  # music from a link (yt-dlp): off, see docs/LOCAL_MODE.md
+        "enable_hyperframes": False,   # animated styles that need the HyperFrames renderer: off until its license is verified
+        "port": 8800,
+    }
+
+
+def load_config():
+    cfg = config_defaults()
+    try:
+        data = json.loads(CONFIG.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            cfg.update({k: v for k, v in data.items() if k in cfg})
+    except (OSError, ValueError):
+        pass
+    return cfg
+
+
+def save_config(cfg):
+    ensure_dirs()
+    tmp = CONFIG.with_suffix(".tmp")
+    tmp.write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding="utf-8")
+    _private(tmp)
+    os.replace(tmp, CONFIG)
+
+
+# ---------- the per-install token ----------
+def local_token():
+    """The one token that opens this install's API. Created on first run and kept in DATOS/local_token."""
+    ensure_dirs()
+    try:
+        t = TOKEN_FILE.read_text(encoding="utf-8").strip()
+        if len(t) >= 32:
+            return t
+    except OSError:
+        pass
+    t = secrets.token_urlsafe(32)
+    # create with owner-only mode from the start (no window where it is world-readable)
+    fd = os.open(TOKEN_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(t)
+    _private(TOKEN_FILE)
+    return t
+
+
+def token_ok(candidate, expected):
+    """Constant-time comparison."""
+    if not candidate or not expected:
+        return False
+    return hmac.compare_digest(candidate.encode("utf-8"), expected.encode("utf-8"))

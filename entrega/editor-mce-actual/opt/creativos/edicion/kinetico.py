@@ -5,7 +5,8 @@ build(ws, claves, ventanas_broll, ventanas_blancas, W, H) -> lista de lineas Dia
 import random, re
 from PIL import ImageFont
 
-FD = "/usr/local/share/fonts/creativos/"
+import studio_home as _home
+FD = str(_home.FUENTES).replace("\\", "/") + "/"
 CHICA = ("Poppins Medium", FD + "Poppins-Medium.ttf", 66)
 GRANDE = ("Anton", FD + "Anton-Regular.ttf", 190)
 _f = {}

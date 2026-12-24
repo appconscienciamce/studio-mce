@@ -12,7 +12,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 c = json.load(open(sys.argv[1], encoding="utf-8"))
 V, OUT = c["video"], c["salida"]
 W, H = 1080, 1920
-FD = "/usr/local/share/fonts/creativos"
+import studio_home as _home
+FD = str(_home.FUENTES)
 TMP = os.path.splitext(OUT)[0] + "_tmp"; os.makedirs(TMP, exist_ok=True)
 nrm = lambda s: unicodedata.normalize("NFD", s.lower()).encode("ascii", "ignore").decode().strip(".,:;!?¡¿…\"'")
 dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", V], capture_output=True, text=True).stdout)

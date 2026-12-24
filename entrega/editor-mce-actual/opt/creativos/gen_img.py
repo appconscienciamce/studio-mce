@@ -1,5 +1,6 @@
 import sys, json, time, urllib.request
-sys.path.insert(0, "/opt/creativos/metodo-6c/scripts")
+import studio_home as _home
+sys.path.insert(0, str(_home.CREATIVOS / "metodo-6c" / "scripts"))
 import apimart
 def img(prompt, salida, modelo="seedream-4.5", size="4:5", extra=None):
     cuerpo = {"model": modelo, "prompt": prompt, "size": size, "n": 1}

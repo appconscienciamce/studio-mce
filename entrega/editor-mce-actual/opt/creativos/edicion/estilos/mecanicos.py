@@ -5,7 +5,7 @@
   horizontal  E12 · video horizontal entero en el centro de un 9:16, bandas oscuras, título arriba los primeros segundos,
                     subtítulos al 65 % del alto del video (no tapan la cara).
 
-Entrada: el video YA CORTADO (corte en bruto aprobado). Uso (VPS, /opt/creativos/venv-wx/bin/python):
+Entrada: el video YA CORTADO (corte en bruto aprobado). Uso (con el Python del entorno de Studio MCE):
   mecanicos.py <modo> <video> <salida.mp4> [--titulo "Frase de arriba"] [--palabras p.json] [--golpe sonido.mp3]
 """
 import json, os, re, subprocess, sys
@@ -17,10 +17,11 @@ MODO, V, OUT = a[0], a[1], a[2]
 op = lambda k, d=None: a[a.index(k) + 1] if k in a else d
 TITULO, PAL = (op("--titulo", "") or "").strip(), op("--palabras")
 def primero(*rutas): return next((r for r in rutas if os.path.exists(r)), rutas[0])
-GOLPE = op("--golpe") or primero("/opt/creativos/anunciante-supremo/public/sfx/glitch.mp3", "/opt/editor-consciente/extras/sonidos/golpe.mp3")
+GOLPE = op("--golpe") or primero(str(_home.CREATIVOS / "anunciante-supremo" / "public" / "sfx" / "glitch.mp3"), str(_home.EDITOR / "extras" / "sonidos" / "golpe.mp3"))
 W, H, SAFE, FPS = 1080, 1920, 80, 30
-FONTS = primero("/usr/local/share/fonts/creativos", "/opt/editor-consciente/extras/fuentes")
-EMOJI = primero("/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf", "/opt/editor-consciente/extras/fuentes/NotoColorEmoji.ttf")
+import studio_home as _home
+FONTS = _home.ffpath(_home.FUENTES)
+EMOJI = primero(str(_home.FUENTES / "NotoColorEmoji.ttf"), "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf")
 TMP = os.path.splitext(OUT)[0] + "_tmp"; os.makedirs(TMP, exist_ok=True)
 NEGRO, CONGELA = 0.7, 0.9           # duración de cada inserto (s)
 if MODO not in ("facto", "calavera", "horizontal"):

@@ -13,7 +13,8 @@ PAL, CIERRE, CSEG = op("--palabras"), op("--cierre"), float(op("--cierre-seg", 3
 FOCO = float(op("--foco", 0.64)); AIRE = float(op("--aire", 0.8)); BROLL = json.load(open(op("--broll"), encoding="utf-8")) if op("--broll") else []
 W, H, BH = 1080, 1920, 810          # ventana 4:3
 BY = (H - BH) // 2                  # 555
-FONTS = "/usr/local/share/fonts/creativos"
+import studio_home as _home
+FONTS = _home.ffpath(_home.FUENTES)
 
 def probe(f, e):
     return subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", e, "-of", "csv=p=0", f],
@@ -37,7 +38,7 @@ def cara_y():
         import mediapipe as mp
         from mediapipe.tasks.python import vision, BaseOptions
         det = vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(
-            base_options=BaseOptions(model_asset_path="/opt/creativos/edicion/modelos/face_landmarker.task")))
+            base_options=BaseOptions(model_asset_path=str(_home.MOTOR / "modelos" / "face_landmarker.task"))))
         ys = []
         for t in np.linspace(1, max(1.5, dur - 1), 9):
             r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", V, "-frames:v", "1", "-vf",

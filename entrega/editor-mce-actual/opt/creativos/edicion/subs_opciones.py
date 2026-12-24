@@ -11,7 +11,7 @@ opciones = {"fuente": "poppins", "palabras": 3, "tam": "media", "color": "#F2C94
 """
 import re
 
-FUENTES = {   # nombre en la app -> (familia ASS, negrita, mayúsculas, tamaño base). Todas en /usr/local/share/fonts/creativos
+FUENTES = {   # nombre en la app -> (familia ASS, negrita, mayúsculas, tamaño base). Todas en extras/fuentes (OFL)
     "poppins": ("Poppins SemiBold", 0, False, 84),
     "montserrat": ("Montserrat ExtraBold", 0, True, 78),
     "anton": ("Anton", 0, True, 104),
@@ -76,7 +76,8 @@ def grupos(words, n):
 
 ARCHIVOS = {"poppins": "Poppins-SemiBold.ttf", "montserrat": "Montserrat-ExtraBold.ttf", "anton": "Anton-Regular.ttf",
             "bebas": "BebasNeue-Regular.ttf", "tiktok": "TikTokSans-ExtraBold.ttf", "playfair": "PlayfairDisplay-Bold.ttf"}
-DIR_FUENTES = "/usr/local/share/fonts/creativos"
+import studio_home as _home
+DIR_FUENTES = str(_home.FUENTES)
 ANCHO_UTIL = 960            # 1080 menos los márgenes: un renglón más ancho se achica para que no se salga
 
 

@@ -41,7 +41,8 @@ ev = []
 # (2026-12-20) subtítulos configurables de Tu Editor Consciente: {"subs_opciones": {...}}. Sin eso, igual que siempre.
 SUBOP = None
 if c.get("subs_opciones"):
-    sys.path.insert(0, "/opt/creativos/edicion"); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import studio_home as _home
+    sys.path.insert(0, str(_home.MOTOR)); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import subs_opciones
     SUBOP = subs_opciones.limpiar(c["subs_opciones"])
 if SUBOP:
@@ -101,7 +102,7 @@ open(ass, "w", encoding="utf-8").write(
     "Style: Base,Poppins SemiBold," + str(TB) + ",&H00FFFFFF,&H00FFFFFF,&H50000000,&H70000000,0,0,0,0,100,100,0,0,1,3,3,5,60,60,0,1\n"
     + (subs_opciones.estilo(SUBOP) + "\n" if SUBOP else "") + "\n"
     "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" + "\n".join(ev) + "\n")
-fil = "subtitles='" + ass + "':fontsdir='/usr/local/share/fonts/creativos'"
+fil = "subtitles='" + ass + "':fontsdir='" + _home.ffpath(_home.FUENTES) + "'"
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", V, "-vf", fil, "-c:v", "libx264", "-preset", c.get("preset", "medium"), "-crf", str(c.get("crf", 18)),
                 "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", OUT], check=True)
 print("ok", OUT, len(grupos), "grupos", round(dur, 1), "s")

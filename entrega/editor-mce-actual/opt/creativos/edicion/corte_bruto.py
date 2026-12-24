@@ -25,7 +25,7 @@ def sh(*a):
 import cv2, mediapipe as mp
 from mediapipe.tasks.python import vision, BaseOptions
 DET = vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(
-    base_options=BaseOptions(model_asset_path="/opt/creativos/edicion/modelos/face_landmarker.task"), output_face_blendshapes=True, num_faces=1))
+    base_options=BaseOptions(model_asset_path=str(_home.MOTOR / "modelos" / "face_landmarker.task")), output_face_blendshapes=True, num_faces=1))
 CAP = cv2.VideoCapture(CRUDO)
 def abajo(t):
     CAP.set(cv2.CAP_PROP_POS_MSEC, t * 1000); ok, fr = CAP.read()
@@ -92,7 +92,8 @@ LIMPIEZA_SUAVE = ("highpass=f=80,afftdn=nf=-32:nr=10:tn=1,equalizer=f=250:t=q:w=
                   "acompressor=threshold=-20dB:ratio=2.5:attack=15:release=200:makeup=2,loudnorm=I=-14:TP=-1.5:LRA=11")
 BR = os.path.join(R, "bruto.mp4")
 # limpieza con IA (Alex 2026-11-28 eligio "IA maxima" en la comparativa): DeepFilterNet sin tope + EQ suave
-DF = "/opt/creativos/audio/deep-filter"
+import studio_home as _home
+DF = _home.deepfilter_bin()
 POST_IA = ("highpass=f=70,equalizer=f=250:t=q:w=1:g=-1.5,equalizer=f=3500:t=q:w=1.2:g=1.5,"
            "acompressor=threshold=-20dB:ratio=2.5:attack=15:release=200:makeup=2,loudnorm=I=-14:TP=-1.5:LRA=11")
 LISTA = os.path.join(R, "_t", "lista.txt")

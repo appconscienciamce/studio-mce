@@ -7,7 +7,8 @@ import json, os, re, subprocess, sys, time
 
 T0 = time.time()
 D = sys.argv[1]; os.chdir(D)
-SFX = "/opt/creativos/anunciante-supremo/public/sfx"
+import studio_home as _home
+SFX = str(_home.CREATIVOS / "anunciante-supremo" / "public" / "sfx")
 plan = json.load(open("plan.json", encoding="utf-8"))
 words = json.load(open("palabras.json", encoding="utf-8"))
 W, H, FPS = plan.get("ancho", 1080), plan.get("alto", 1920), 30

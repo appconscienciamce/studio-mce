@@ -8,7 +8,8 @@ build(ws, claves, medianas, ventanas_cambio, blancas, W, H, Y0) -> lista Dialogu
 import random, re
 from PIL import ImageFont
 
-FD = "/usr/local/share/fonts/creativos/"
+import studio_home as _home
+FD = str(_home.FUENTES).replace("\\", "/") + "/"
 CHICA = ("Inter Regular", FD + "Inter-Regular.ttf", 58)
 GORDA = ("Nunito ExtraLight Black", FD + "Nunito-Black.ttf", 88)
 CLAVE_SIZE = 190

@@ -29,7 +29,7 @@ def _carpetas_extra():
         return [os.path.join(BASE, "bin"), os.path.join(BASE, "node"),  # los que baja preparar.py, primero
                 os.path.join(la, "Microsoft", "WinGet", "Links"), os.path.join(pf, "nodejs"),
                 os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "chocolatey", "bin")]
-    return ["/opt/homebrew/bin", "/usr/local/bin", os.path.join(BASE, "bin"), os.path.join(BASE, "node", "bin")]
+    return [os.path.join(os.sep, "opt", "homebrew", "bin"), "/usr/local/bin", os.path.join(BASE, "bin"), os.path.join(BASE, "node", "bin")]
 
 
 def ruta_con_extras():
