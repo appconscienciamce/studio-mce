@@ -6,9 +6,9 @@ STUDIO_HOME (env) overrides the per-OS default:
   Linux    ~/.local/share/studio-mce
 
 Layout under the home folder (same relative layout the old server used under /opt):
-  creativos/    video engine and its scripts          (was /opt/creativos)
-  estudio-ia/   AI styles package and installer       (was /opt/estudio-ia)
-  editor/       the local server and the web app      (was /opt/editor-consciente)
+  creativos/    video engine and its scripts
+  estudio-ia/   AI styles package and installer
+  editor/       the local server and the web app
   venv/         the Python environment made by the installer
   datos/        the person's data (library, music, brand, token)
   trabajos/     one folder per video job

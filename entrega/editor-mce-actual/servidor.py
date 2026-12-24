@@ -417,7 +417,8 @@ async def entrar(req):
     k, v = exigir(req)
     if not v:
         return JSONResponse({"ok": False, "error": "Ese token no es el de este Studio."}, 401)
-    return JSONResponse({"ok": True, "nombre": "tu estudio", "formatos": formatos_de(v)})
+    return JSONResponse({"ok": True, "nombre": "tu estudio", "formatos": formatos_de(v),
+                         "musica_link": bool(SH.load_config().get("allow_music_download"))})
 
 
 async def subir(req):
@@ -1042,6 +1043,8 @@ async def musica_link(req):
     k, v = exigir(req)
     if not v:
         return JSONResponse({"error": "llave"}, 401)
+    if not SH.load_config().get("allow_music_download"):      # apagado por defecto: puede ir contra las condiciones de las plataformas
+        return JSONResponse({"error": "Traer música desde un link está desactivado en esta instalación. Subí la canción como archivo."}, 403)
     try:
         url = str((await req.json()).get("url", "")).strip()
     except Exception:

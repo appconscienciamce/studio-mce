@@ -302,6 +302,7 @@ html body .mceCodigos{position:absolute;left:0;top:0;pointer-events:none;z-index
 html body .vista{position:relative;z-index:1}
 html body textarea,html body .campo,html body .caja2,html body .placa input,html body .placa textarea{background-color:#0A0A0D}
 </style>
+<style>.sin-link #musLink,.sin-link label:has(input[value=link]),.sin-link .musCaja:has(#musUrl){display:none!important}</style>
 </head>
 <body>
 
@@ -409,7 +410,7 @@ html body textarea,html body .campo,html body .caja2,html body .placa input,html
           <select id="volMusica" style="background:transparent;color:inherit;border:1px solid var(--borde,#444);border-radius:8px;padding:4px 8px">
             <option value="suave">Suave</option><option value="media" selected>Media</option><option value="fuerte">Fuerte</option>
           </select></div>
-        <small style="display:block;margin-top:6px;color:var(--tenue)">Subí tu canción en mp3, m4a o wav, o traela desde un link. Para guardar música en tu compu usá el <b>Descargador MCE</b>.</small>
+        <small style="display:block;margin-top:6px;color:var(--tenue)">Subí tu canción en mp3, m4a o wav.</small>
       </div>
       <div class="acc">
         <button class="btn oro" id="btnEditar" disabled>Editar mi video</button>
@@ -477,7 +478,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[data-adl]'); i
 async function entrar(k){
   const r=await fetch('/api/entrar',{method:'POST',headers:{Authorization:'Bearer '+k}});
   const j=await r.json().catch(()=>({})); if(!j.ok) throw new Error(j.error||'No pude entrar');
-  LL=k; FMT_SERV=j.formatos||{}; sessionStorage.setItem('studio_token',k); $('#quien').textContent='Tu estudio'; pintarFormatos();
+  LL=k; FMT_SERV=j.formatos||{}; document.documentElement.classList.toggle('sin-link',!j.musica_link); sessionStorage.setItem('studio_token',k); $('#quien').textContent='Tu estudio'; pintarFormatos();
   $('#entrar').style.display='none'; $('#app').style.display='grid'; cargar();
 }
 $('#btnEntrar').onclick=()=>entrar($('#llave').value.trim()).catch(e=>$('#errEntrar').textContent=e.message);

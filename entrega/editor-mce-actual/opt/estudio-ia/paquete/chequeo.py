@@ -79,9 +79,6 @@ fu = os.path.join(AQUI, "fuentes")
 ok("tipografias") if os.path.isdir(fu) and any(f.endswith(".ttf") for f in os.listdir(fu)) else falla("tipografias", "volver a bajar el motor")
 
 # edicion completa (opcional)
-clave = os.path.join(os.path.expanduser("~"), ".estudio-edicion", "apimart.txt")
-if os.path.exists(clave) and open(clave).read().strip(): ok("llave de APIMART (edicion completa disponible)")
-else: aviso("sin llave de APIMART: por ahora solo edicion BASICA (la completa se activa cuando quieras)")
 nodo = shutil.which("node")
 nv = subprocess.run([nodo, "--version"], capture_output=True, text=True).stdout.strip() if nodo else ""
 if nv and int(nv.lstrip("v").split(".")[0]) >= 22: ok(f"Node.js {nv} (estilo E3 Motion UI disponible)")
