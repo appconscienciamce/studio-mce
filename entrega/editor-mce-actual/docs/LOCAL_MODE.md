@@ -181,16 +181,19 @@ El navegador no guarda ningún secreto largo: Business le da, por pedido de la p
 |---|---|
 | `iss` | Uno de los orígenes permitidos (`allowed_origins`). |
 | `aud` | Exactamente `studio-engine:<device_id>` (texto, no lista): un token vale para UNA compu. Sin `device_id` guardado no entra nada. |
-| `sub`, `wsp`, `org` | Texto de 1 a 64 caracteres `[A-Za-z0-9_-]` (persona, negocio, organización). `wsp` define el dueño de los datos. |
-| `scp` | Texto (v1: `jobs:rw media:r library:rw`); el motor lo guarda, todavía no recorta por permiso. |
+| `sub`, `org` | Texto de 1 a 64 caracteres `[A-Za-z0-9_-]` (persona, organización). |
+| `wsp` | Negocio; define el dueño de los datos y el nombre de su carpeta. **Solo minúsculas, números y guion `[a-z0-9-]{1,64}`** (los ids de Business tienen que ser UUID en minúsculas): en un disco que no distingue mayúsculas dos negocios no pueden caer en la misma carpeta. |
+| `scp` | Texto de permisos separados por espacio. **Tiene que incluir `studio`** (Business lo emite en cada token; si falta, 401). El resto (`jobs:rw media:r library:rw`) se guarda y todavía no recorta. |
 | `iat`, `exp` | Enteros, `0 < exp − iat ≤ 300`. Se acepta un reloj corrido de ±60 s. |
 | `jti` | 16 a 64 caracteres `[A-Za-z0-9_-]`. |
 
 **Orden de verificación:** tamaño → formato → `alg` → `kid` conocido → firma → recién ahí los claims. Cualquier falla es **401** igual para todas (la página no se entera del motivo).
 
-**Reenvío (replay):** `GET`/`HEAD` reusan el token (la página consulta el avance cada 2 s). Para `POST`/`PUT`/`DELETE` el motor guarda `(jti, huella del pedido)` hasta el vencimiento y rechaza (401) el **mismo pedido repetido con el mismo token**; la huella es método + ruta + query + `X-Upload-Offset` + `Content-Length` (el cuerpo no entra porque las subidas van en streaming de varios GB). Otro pedido con el mismo token pasa, y para reintentar un pedido idéntico la página pide un token nuevo. La memoria es solo del proceso y está acotada (50 000 entradas); como solo se anotan tokens con firma válida, no se llena con basura.
+**Reenvío (replay):** `GET`/`HEAD` reusan el token (la página consulta el avance cada 2 s). Para `POST`/`PUT`/`DELETE` el motor guarda `(jti, huella del pedido)` hasta el vencimiento y rechaza (401) el **mismo pedido repetido con el mismo token**; la huella es método + ruta + query + `X-Upload-Offset` + `Content-Length` (el cuerpo no entra porque las subidas van en streaming de varios GB). Otro pedido con el mismo token pasa. **Decisión: Business emite un token por cada pedido que modifica algo** (`POST`/`PUT`/`DELETE`), y para reintentar un pedido idéntico también pide uno nuevo. La memoria es solo del proceso y está acotada (5 000 entradas por negocio, 50 000 en total; se limpia cada 15 s, no en cada pedido); como solo se anotan tokens con firma válida, no se llena con basura.
 
 **Datos por negocio:** el dueño es `w-<wsp>`; el CLI/plugin y la página propia del motor son `local`. Trabajos (`dueno`), música, fotos y videos, marcas, formatos y carruseles se filtran por dueño, así que un negocio no ve ni toca lo de otro ni lo local (un trabajo ajeno responde como inexistente). Una persona con dos negocios tiene dos espacios separados. No hace falta mover los datos viejos: ya son de `local`.
+
+**Pedidos raros:** un `Origin`, `Authorization` o `Host` repetido es 400. Un trabajo de otro negocio responde 404 (igual que uno que no existe). `GET /api/ajustes` no muestra rutas locales (`home`) a una sesión de negocio. Los ids de música y de fotos se validan con una expresión estricta y el archivo resuelto tiene que quedar dentro de la carpeta del dueño.
 
 **Rotación y revocación de llaves:** el motor acepta cualquier `kid` de la lista, y cada `kid` solo vale con su propia llave. Sacar un `kid` de la lista lo deja sin efecto al instante (la configuración se relee al cambiar `config.json`).
 

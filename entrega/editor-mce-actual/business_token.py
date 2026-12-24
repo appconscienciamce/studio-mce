@@ -30,6 +30,7 @@ LEEWAY = 60                 # clock difference tolerated, seconds
 MAX_REPLAY = 50000
 _B64 = re.compile(r"[A-Za-z0-9_-]+")
 _ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+_WSP = re.compile(r"[a-z0-9-]{1,64}")   # also the owner folder name: lowercase only, so a case-insensitive disk cannot merge two workspaces
 _JTI = re.compile(r"[A-Za-z0-9_-]{16,64}")
 _KID = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 _MUTATING = ("POST", "PUT", "DELETE", "PATCH")
@@ -78,21 +79,36 @@ class Claims(dict):
 
 
 class ReplayCache:
-    """remembers (jti, fingerprint) of mutating requests until the token expires; the same pair twice is a replay"""
-    def __init__(self, clock=time.time):
-        self._seen, self._lock, self._clock = {}, threading.Lock(), clock
+    """remembers (jti, fingerprint) of mutating requests until the token expires; the same pair twice is a replay.
+    Bounded per workspace and in total; expired entries are purged at most every PURGE_EVERY seconds (not on every request)."""
+    PURGE_EVERY = 15
+    PER_WSP = 5000
 
-    def check_and_add(self, jti, fingerprint, exp):
+    def __init__(self, clock=time.time):
+        self._seen, self._count, self._lock, self._clock = {}, {}, threading.Lock(), clock
+        self._last_purge = 0.0
+
+    def _purge(self, now):
+        self._seen = {k: v for k, v in self._seen.items() if v[0] > now}
+        self._count = {}
+        for _, w in self._seen.values():
+            self._count[w] = self._count.get(w, 0) + 1
+        self._last_purge = now
+
+    def check_and_add(self, jti, fingerprint, exp, wsp=""):
         now = self._clock()
         with self._lock:
-            if len(self._seen) >= MAX_REPLAY // 2:
-                self._seen = {k: e for k, e in self._seen.items() if e > now}
-            if len(self._seen) >= MAX_REPLAY:
-                raise TokenError("replay-cache-full")
+            if now - self._last_purge >= self.PURGE_EVERY:
+                self._purge(now)
             k = (jti, fingerprint)
-            if k in self._seen and self._seen[k] > now:
+            if k in self._seen and self._seen[k][0] > now:
                 raise TokenError("replay")
-            self._seen[k] = exp + LEEWAY
+            if self._count.get(wsp, 0) >= self.PER_WSP or len(self._seen) >= MAX_REPLAY:
+                self._purge(now)
+                if self._count.get(wsp, 0) >= self.PER_WSP or len(self._seen) >= MAX_REPLAY:
+                    raise TokenError("replay-cache-full")
+            self._seen[k] = (exp + LEEWAY, wsp)
+            self._count[wsp] = self._count.get(wsp, 0) + 1
 
 
 def verify(token, *, keys, device_id, issuers, now=None):
@@ -128,11 +144,11 @@ def verify(token, *, keys, device_id, issuers, now=None):
         raise TokenError("iss")
     if claims.get("aud") != "studio-engine:" + device_id:
         raise TokenError("aud")
-    for name in ("sub", "wsp", "org"):
+    for name, rx in (("sub", _ID), ("wsp", _WSP), ("org", _ID)):
         v = claims.get(name)
-        if not (isinstance(v, str) and _ID.fullmatch(v)):
+        if not (isinstance(v, str) and rx.fullmatch(v)):
             raise TokenError(name)
-    if not (isinstance(claims.get("scp"), str) and 0 < len(claims["scp"]) <= 200):
+    if not (isinstance(claims.get("scp"), str) and 0 < len(claims["scp"]) <= 200 and "studio" in claims["scp"].split()):
         raise TokenError("scp")
     iat, exp = claims.get("iat"), claims.get("exp")
     if any(isinstance(x, bool) or not isinstance(x, int) for x in (iat, exp)):
@@ -155,4 +171,4 @@ def is_mutating(method):
 def check_replay(cache, claims, method, fingerprint):
     """GET/HEAD reuse the token; a mutating request may not repeat the same (jti, request) pair"""
     if is_mutating(method):
-        cache.check_and_add(claims["jti"], fingerprint, claims["exp"])
+        cache.check_and_add(claims["jti"], fingerprint, claims["exp"], claims["wsp"])
