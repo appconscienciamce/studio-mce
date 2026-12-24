@@ -26,6 +26,7 @@ TOKEN = SH.local_token()          # token propio de esta instalación (se crea e
 CFG = SH.load_config()
 TRAB = BASE / "trabajos"; TRAB.mkdir(parents=True, exist_ok=True)
 WEB = SH.EDITOR / "web" if (SH.EDITOR / "web").is_dir() else pathlib.Path(__file__).resolve().parent / "web"
+FUENTES_DIR = SH.FUENTES if SH.FUENTES.is_dir() else pathlib.Path(__file__).resolve().parent / "extras" / "fuentes"
 PY = SH.venv_python()
 MOTOR = str(SH.MOTOR)
 BIND = "127.0.0.1"                # nunca 0.0.0.0: el editor es solo de esta compu
@@ -1221,6 +1222,7 @@ app = Starlette(routes=[
     Route("/api/recursos/{rid}/archivo", R(recurso_archivo)),
     Route("/api/trabajos/{tid}/video", R(video)),
     Route("/api/trabajos/{tid}/crudo", R(crudo)),
+    Mount("/fuentes", StaticFiles(directory=FUENTES_DIR), name="fuentes"),   # bundled OFL fonts; the UI loads no font CDN
     Mount("/", StaticFiles(directory=WEB), name="web"),
 ])
 

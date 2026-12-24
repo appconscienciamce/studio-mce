@@ -176,6 +176,43 @@ def copy_gsap(dest_dir):
     shutil.copy(GSAP, Path(dest_dir) / "gsap.min.js")
 
 
+# Bundled fonts (all SIL OFL 1.1, files in extras/fuentes/): (family, weight, style, file). The web UI and the generated
+# compositions only use these; nothing is fetched from a font CDN.
+FONT_FACES = [
+    ("Inter", 400, "normal", "Inter-Regular.ttf"),
+    ("Montserrat", 800, "normal", "Montserrat-ExtraBold.ttf"),
+    ("Montserrat", 900, "normal", "Montserrat-Black.ttf"),
+    ("Poppins", 500, "normal", "Poppins-Medium.ttf"),
+    ("Poppins", 600, "normal", "Poppins-SemiBold.ttf"),
+    ("Poppins", 900, "normal", "Poppins-Black.ttf"),
+    ("Playfair Display", 700, "normal", "PlayfairDisplay-Bold.ttf"),
+    ("Playfair Display", 700, "italic", "PlayfairDisplay-BoldItalic.ttf"),
+    ("Anton", 400, "normal", "Anton-Regular.ttf"),
+    ("Bebas Neue", 400, "normal", "BebasNeue-Regular.ttf"),
+    ("Nunito", 900, "normal", "Nunito-Black.ttf"),
+    ("Cinzel", 400, "normal", "Cinzel.ttf"),
+    ("DM Serif Display", 400, "italic", "DMSerifDisplay-Italic.ttf"),
+    ("Instrument Serif", 400, "italic", "InstrumentSerif-Italic.ttf"),
+]
+
+
+def font_css(prefix):
+    """@font-face rules for the bundled fonts; `prefix` is the URL directory where the files are served."""
+    return "".join(
+        f'@font-face{{font-family:"{fam}";font-weight:{w};font-style:{st};font-display:swap;src:url("{prefix}{fn}") format("truetype")}}\n'
+        for fam, w, st, fn in FONT_FACES)
+
+
+def copy_fonts(dest_dir):
+    """Put the bundled fonts and a fuentes.css next to a generated composition (it loads ./fuentes.css)."""
+    import shutil
+    d = Path(dest_dir) / "fuentes"
+    d.mkdir(parents=True, exist_ok=True)
+    for _fam, _w, _st, fn in FONT_FACES:
+        shutil.copy(FUENTES / fn, d / fn)
+    (Path(dest_dir) / "fuentes.css").write_text(font_css("fuentes/"), encoding="utf-8", newline="\n")
+
+
 def hyperframes_bin():
     """HyperFrames CLI installed by `npm ci` from estudio-ia/paquete/package-lock.json (never fetched with npx)."""
     return str(PAQUETE / "node_modules" / ".bin" / ("hyperframes.cmd" if IS_WIN else "hyperframes"))

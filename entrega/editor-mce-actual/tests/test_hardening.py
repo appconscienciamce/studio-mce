@@ -75,6 +75,32 @@ class Download(unittest.TestCase):
             pins.bajar_verificado("http://example.com/x", os.path.join(tempfile.mkdtemp(), "x"), "0" * 64)
 
 
+class Fonts(unittest.TestCase):
+    def test_every_face_exists_and_each_family_has_its_ofl_notice(self):
+        fams = set()
+        for fam, _w, _st, fn in SH.FONT_FACES:
+            self.assertTrue((SH.FUENTES / fn).exists() if SH.FUENTES.exists() else os.path.exists(os.path.join(HERE, "extras", "fuentes", fn)), fn)
+            fams.add(fam.replace(" ", ""))
+        for fam in fams:
+            self.assertTrue(os.path.exists(os.path.join(HERE, "extras", "fuentes", f"OFL-{fam}.txt")), fam)
+
+    def test_web_css_matches_the_font_list(self):
+        css = open(os.path.join(HERE, "web", "fuentes.css"), encoding="utf-8").read()
+        self.assertEqual(css.split("\n", 1)[1], SH.font_css("/fuentes/"))
+
+    def test_no_font_cdn_in_the_ui_or_templates(self):
+        for root, _d, files in os.walk(HERE):
+            if "tests" in root or "requisitos" in root or "node_modules" in root:
+                continue
+            for n in files:
+                if n.endswith((".py", ".js", ".html", ".css")):
+                    t = open(os.path.join(root, n), encoding="utf-8", errors="ignore").read()
+                    if n == "pins.py":
+                        continue
+                    self.assertNotIn("fonts.googleapis", t, os.path.join(root, n))
+                    self.assertNotIn("fonts.gstatic", t, os.path.join(root, n))
+
+
 class Locks(unittest.TestCase):
     def test_every_requirement_has_hashes(self):
         import re

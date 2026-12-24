@@ -64,6 +64,12 @@ class LocalServer(unittest.TestCase):
         for part in ("default-src 'self'", "connect-src 'self'", "font-src 'self'", "frame-ancestors 'none'", "base-uri 'none'"):
             self.assertIn(part, csp)
 
+    def test_bundled_fonts_are_served_without_a_token(self):
+        r = self.c.get("/fuentes/Inter-Regular.ttf")
+        self.assertEqual(r.status_code, 200)
+        self.assertGreater(len(r.content), 10000)
+        self.assertEqual(self.c.get("/fuentes.css").status_code, 200)
+
     def test_login_check(self):
         self.assertEqual(self.c.post("/api/entrar").status_code, 401)
         r = self.c.post("/api/entrar", headers=self.auth)

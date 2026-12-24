@@ -79,7 +79,7 @@ F_TXT = m.get("tipografia_texto") or "Inter"
 def fuentes(t):
     return t.replace("'Playfair Display'", f"'{F_TIT}'").replace("font-family:Inter", f"font-family:'{F_TXT}'")
 _extra = [f for f in {F_TIT, F_TXT} if f not in ("Playfair Display", "Inter")]
-FUENTES_EXTRA = "".join(f'\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={f.replace(" ", "+")}&display=block">' for f in _extra)   # (Blanca 2026-12-01) pared clara: los titulos dorados no se leen
+FUENTES_EXTRA = ""   # brand fonts that are not bundled fall back to the bundled ones; nothing is fetched from a font CDN  # (Blanca 2026-12-01) pared clara: los titulos dorados no se leen
 MARRON = m.get("texto_oscuro", "#4a3420")
 _l = [int(FONDO.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)]
 FONDO_LUZ = 0.2126 * _l[0] + 0.7152 * _l[1] + 0.0722 * _l[2] > 0.55   # fondo de la marca claro: el subtitulo del marco va oscuro
@@ -344,10 +344,10 @@ for i, (a, b) in enumerate(MARCOS):
     if not sig:
         cam += [f'tl.to("#cam",{{scale:1,x:0,y:0,borderRadius:"0px",duration:.55,ease:"power3.inOut"}},{b - .3:.2f});', f'tl.to("#cam-frame",{{opacity:0,duration:.25}},{b - .35:.2f});']
 _home.copy_gsap(P)
+_home.copy_fonts(P)
 open(os.path.join(P, "index.html"), "w", encoding="utf-8").write(f"""<!doctype html>
 <html><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&family=Montserrat:wght@700;800&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=block">
-{FUENTES_EXTRA}
+<link rel="stylesheet" href="fuentes.css">
 <script src="gsap.min.js"></script></head>
 <body style="margin:0;background:{NEGRO}">
 <div id="root" data-composition-id="main" data-start="0" data-duration="{DUR}" data-width="{W}" data-height="{H}">

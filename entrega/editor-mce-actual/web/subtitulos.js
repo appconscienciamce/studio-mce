@@ -3,8 +3,6 @@
 // Viaja con la subida (parámetro "subs"). Sin tocar nada, los subtítulos salen como siempre.
 (function(){
 const avz=document.getElementById('avz'); if(!avz)return;
-if(!document.getElementById('subFuentes')){const l=document.createElement('link');l.id='subFuentes';l.rel='stylesheet';
-  l.href='https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Montserrat:wght@800&family=Playfair+Display:wght@700&family=Poppins:wght@600&display=swap';document.head.appendChild(l)}
 const CON=['basico','basico-fotos','basica','E8'];          // estilos donde valen (los demás traen los suyos)
 const FUENTES=[['poppins','Clásica',"'Poppins'",600,false],['montserrat','Fuerte',"'Montserrat'",800,true],['anton','Impacto',"'Anton'",400,true],
   ['bebas','Titular',"'Bebas Neue'",400,true],['playfair','Elegante',"'Playfair Display'",700,false]];

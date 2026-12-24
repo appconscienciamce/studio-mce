@@ -103,9 +103,10 @@ if c:
 sfx = "".join(f'<audio id="sx{i}" src="assets/{n}" data-start="{t:.2f}" data-volume="{v}"></audio>' for i, (n, t, v) in enumerate(P.get("sfx", [])))
 import studio_home as _home
 _home.copy_gsap(D)
+_home.copy_fonts(D)
 open(os.path.join(D, "index.html"), "w", encoding="utf-8").write(f"""<!doctype html>
 <html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,600;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+<link href="fuentes.css" rel="stylesheet">
 <script src="gsap.min.js"></script>
 <style>
 body{{margin:0;background:#000}}

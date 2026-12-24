@@ -2,8 +2,6 @@
 // La IA escribe las placas con la marca de la persona (POST /api/carrusel); el diseño se dibuja acá, en el navegador:
 // sin costo de imágenes, se edita al instante y baja en PNG listo para subir. Se carga después de extras.js.
 (function(){
-if(!document.getElementById('carFuentes')){const l=document.createElement('link');l.id='carFuentes';l.rel='stylesheet';
-  l.href='https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=DM+Mono:wght@500&display=swap';document.head.appendChild(l)}
 const $$=s=>[...document.querySelectorAll(s)];
 const API=(u,o={})=>fetch(u,{...o,headers:{...H(),'Content-Type':'application/json',...(o.headers||{})}});
 const toast=t=>{let e=document.querySelector('.toast');if(!e){e=document.createElement('div');e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)};

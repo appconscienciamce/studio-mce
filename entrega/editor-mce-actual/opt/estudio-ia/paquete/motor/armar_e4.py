@@ -398,9 +398,10 @@ host = lambda cid, a, b, z: (f'<div id="{cid}" data-composition-id="{cid}" data-
                              f'data-width="{W}" data-height="{H}" style="z-index:{z}"></div>')
 tx, ty, tw, th = TEL
 _home.copy_gsap(P)
+_home.copy_fonts(P)
 open(os.path.join(P, "index.html"), "w", encoding="utf-8").write(f"""<!doctype html>
 <html><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&family=Playfair+Display:ital,wght@1,500;1,600;1,700&display=block">
+<link rel="stylesheet" href="fuentes.css">
 <script src="gsap.min.js"></script></head>
 <body style="margin:0;background:{FONDO}">
 <div id="root" data-composition-id="main" data-start="0" data-duration="{DUR}" data-width="{W}" data-height="{H}">
