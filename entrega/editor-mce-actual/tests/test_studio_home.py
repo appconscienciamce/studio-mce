@@ -43,7 +43,7 @@ class Home(unittest.TestCase):
         h = fresh(sys.platform, {"STUDIO_HOME": d})
         cfg = h.config_defaults(); cfg["business_url"] = "https://b.example"
         h.save_config(cfg)
-        h.CONFIG.write_text(h.CONFIG.read_text(encoding="utf-8").replace("}", ',"evil": 1}'), encoding="utf-8")
+        h.CONFIG.write_text(h.CONFIG.read_text(encoding="utf-8").rstrip()[:-1] + ',"evil": 1}', encoding="utf-8")
         self.assertEqual(h.load_config()["business_url"], "https://b.example")
         self.assertNotIn("evil", h.load_config())
 
