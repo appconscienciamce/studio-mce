@@ -1,0 +1,7 @@
+{
+  "_comment": "FAILS CLOSED. The skill refuses to install until tag and sha256 are real values from a published engine release. See docs/PLUGIN_RELEASE.md.",
+  "repo": "appconscienciamce/studio-mce",
+  "tag": "PENDING-RELEASE",
+  "asset": "studio-engine-PENDING-RELEASE.tar.gz",
+  "sha256": "PENDING-RELEASE"
+}

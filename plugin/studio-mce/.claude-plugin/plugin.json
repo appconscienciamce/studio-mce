@@ -1,0 +1,15 @@
+{
+  "name": "studio-mce",
+  "displayName": "Studio MCE",
+  "version": "0.1.0",
+  "description": "Installs, pairs and runs the Studio MCE video engine on your own computer, step by step and asking permission each time. Internal testing only.",
+  "author": {
+    "name": "Consciencia MCE"
+  },
+  "homepage": "https://business.conscienciamce.com",
+  "repository": "https://github.com/appconscienciamce/studio-mce",
+  "keywords": ["studio-mce", "video", "reels", "local-engine"],
+  "network": {
+    "hosts": ["github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com", "business.conscienciamce.com"]
+  }
+}

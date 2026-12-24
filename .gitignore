@@ -20,3 +20,5 @@ trabajos/
 .next/
 .harness-files/
 *.tsbuildinfo
+dist/
+dist-check/
