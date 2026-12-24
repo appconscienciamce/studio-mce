@@ -106,6 +106,8 @@ def exigir(req):
     con el token local, `local` -- pero nunca si el pedido viene de un origen de Business."""
     c = req.scope.get("studio_negocio")
     if c:
+        if formatos_ia:
+            formatos_ia.WORKSPACE.set(c["wsp"])      # AI calls made for this request go out on behalf of this business
         return c.owner, {"alumno": c["sub"], "user": c["sub"], "wsp": c["wsp"], "org": c["org"]}
     o = req.headers.get("origin")
     if o is not None and o not in ORIGENES_PROPIOS:
@@ -131,7 +133,35 @@ def escribir(t):
             time.sleep(0.05 * (i + 1))
 
 
+def progreso(t):
+    """Compact progress for a 2 s poll: {etapa, paso, de, porcentaje, mensaje}. Stage based (the engine does not know how long
+    a stage will take), never the log. `mensaje` is the warning, the error or a short line for the stage."""
+    pasos = t.get("pasos") or PASOS
+    n = max(1, len(pasos) - 1); paso = max(0, min(int(t.get("paso") or 0), n)); est = t.get("estado")
+    if est == "listo":
+        pct = 100
+    else:
+        pct = min(99, round(100 * (paso + (0.5 if est == "trabajando" else 0)) / n))
+    if est == "error":
+        msg = str(t.get("error") or "")[:300]
+    elif est == "en cola":
+        msg = "En la fila" + (f" (lugar {t['posicion']})" if t.get("posicion") else "")
+    elif est == "revisar":
+        msg = "Esperando que revises el corte"
+    elif est == "elegir":
+        msg = "Esperando que elijas los momentos"
+    else:
+        msg = str(t.get("aviso") or "")[:300]
+    return {"etapa": pasos[paso], "paso": paso, "de": n, "porcentaje": pct, "mensaje": msg}
+
+
 def publico(t):
+    out = _publico(t)
+    out["progreso"] = progreso(t)
+    return out
+
+
+def _publico(t):
     return {k: t.get(k) for k in ("id", "nombre", "formato", "formato_nombre", "titulo", "cta", "estado", "paso", "pasos",
                                   "creado", "terminado", "duracion", "aviso", "error", "posicion", "revisar",
                                   "audio_ia", "seg_audio", "seg_maquina", "origen", "indicaciones", "version", "recursos", "usados",
@@ -323,7 +353,18 @@ def duracion(f):
 
 
 def procesar(tid):
-    t = leer(tid); d = TRAB / tid; log = d / "registro.txt"; T0 = time.time()
+    t = leer(tid)
+    ws = t.get("wsp") or (formatos_ia.espacio_de(t.get("dueno")) if formatos_ia else None)
+    marca = formatos_ia.WORKSPACE.set(ws) if formatos_ia else None      # AI calls of this job carry its business (local jobs: none)
+    try:
+        return _procesar(tid, t)
+    finally:
+        if marca is not None:
+            formatos_ia.WORKSPACE.reset(marca)
+
+
+def _procesar(tid, t):
+    d = TRAB / tid; log = d / "registro.txt"; T0 = time.time()
     if t.get("tipo") == "clips":                 # (2026-12-20) clips de un video largo: su propio recorrido, misma cola
         return _cl.procesar(tid)
 
@@ -348,6 +389,7 @@ def procesar(tid):
                 t["seg_audio"] = round(time.time() - ta)
             extra_rec = transcribir_con_capcut(t, d, log, escribir)       # rapida / calidad (solo en la compu, con CapCut)
             correr([*script("recepcion"), str(d), *respetar, *extra_rec], MOTOR, log)
+            hacer_previa(d, log)          # light 480p copy for the page (a failure never stops the job)
             if t.get("revisar", True) and not respetar:
                 t["seg_maquina"] = round(t.get("seg_maquina", 0) + time.time() - T0)
                 t["fase"] = "corte"; paso(2, "revisar"); return       # espera que la persona apruebe el corte
@@ -467,24 +509,54 @@ async def sesion(req):
     return JSONResponse({"ok": True, "api": SH.API_VERSION, "version": SH.ENGINE_VERSION,
                          "formatos": formatos_de(v),
                          "subtitulos": {"estilos": list(SUBS_CONFIG), "disponible": _subs is not None},
-                         "capacidades": {"clips": True, "ia": ai_provider.paired(),
+                         "capacidades": {"clips": True, "ia": ai_provider.paired(), "subidas": True, "previa": True,
                                          "musica_link": bool(SH.load_config().get("allow_music_download")),
                                          "animados": SH.hyperframes_enabled()},
-                         "limites": {"reel_bytes": MAX_BYTES, "clips_bytes": _cl.MAX_BYTES, "clips_segundos": _cl.MAX_SEG},
+                         "limites": {"reel_bytes": MAX_BYTES, "clips_bytes": _cl.MAX_BYTES, "clips_segundos": _cl.MAX_SEG,
+                                 "parte_bytes": subidas.PARTE_MAX},
                          "espacio_libre_bytes": libre})
 
 
+def usar_subidas(req):
+    """a Business page never sends a multi-GB video in one request: it uses upload sessions (subidas.py)"""
+    if req.scope.get("studio_negocio"):
+        return JSONResponse({"error": "usar_subidas", "mensaje": "Subí el video en partes con /api/subidas."}, 400)
+    return None
+
+
+EXT_REEL = (".mp4", ".mov", ".m4v", ".webm")
+
+
+def crear_reel(k, v, q, nombre, formato, tid, n):
+    """the job of a reel whose raw video is already at TRAB/<tid>/crudo.* (`q` = the same options the old upload took as a query)"""
+    sin_corte = q.get("sin_corte") == "1" or pide_sin_corte(q.get("indicaciones") or "")
+    t = {"id": tid, "dueno": huella(k), "alumno": v["alumno"], "wsp": v.get("wsp"), "nombre": nombre, "formato": formato,
+         "formato_nombre": FORMATOS[formato], "titulo": (q.get("titulo") or "")[:140], "cta": (q.get("cta") or "")[:80],
+         "revisar": q.get("revisar", "1") != "0" and not sin_corte, "sin_corte": sin_corte, "audio_ia": q.get("audio", "1") != "0", "fase": "recepcion",
+         "indicaciones": (q.get("indicaciones") or "").strip()[:1200], "version": 1, "recursos": album_pedido(q.get("recursos")),
+         "transcripcion": q.get("transcripcion") if q.get("transcripcion") in ("rapida", "calidad") else "whisperx",
+         "musica": q.get("musica") if pista_musica(huella(k), q.get("musica")) else None,
+         "vol_musica": q.get("vol_musica") if q.get("vol_musica") in VOL_MUSICA else "media",
+         "estado": "en cola", "paso": 0, "pasos": PASOS, "creado": datetime.datetime.now().isoformat(timespec="seconds"), "bytes": n}
+    t["subs"] = subs_pedidos(q.get("subs"))
+    escribir(t); COLA.put(tid)
+    return t
+
+
 async def subir(req):
+    """one-request upload: only the local token (CLI/plugin and the engine's own page). A business uses /api/subidas."""
     k, v = exigir(req)
     if not v:
         return JSONResponse({"error": "llave"}, 401)
+    if (r := usar_subidas(req)):
+        return r
     q = req.query_params
     formato = q.get("formato", "basica")
     if formato not in formatos_de(v):
         return JSONResponse({"error": "formato"}, 400)
     nombre = (q.get("nombre") or "video")[:80]
     ext = os.path.splitext(nombre)[1].lower()
-    if ext not in (".mp4", ".mov", ".m4v", ".webm"):
+    if ext not in EXT_REEL:
         return JSONResponse({"error": "Subí un video .mp4 o .mov"}, 400)
     tid = datetime.datetime.now().strftime("%m%d-%H%M%S-") + secrets.token_hex(3)
     d = TRAB / tid; d.mkdir(parents=True)
@@ -500,18 +572,7 @@ async def subir(req):
     if n < 10000:
         shutil.rmtree(d, ignore_errors=True)
         return JSONResponse({"error": "El archivo llegó vacío."}, 400)
-    sin_corte = q.get("sin_corte") == "1" or pide_sin_corte(q.get("indicaciones") or "")
-    t = {"id": tid, "dueno": huella(k), "alumno": v["alumno"], "nombre": nombre, "formato": formato,
-         "formato_nombre": FORMATOS[formato], "titulo": (q.get("titulo") or "")[:140], "cta": (q.get("cta") or "")[:80],
-         "revisar": q.get("revisar", "1") != "0" and not sin_corte, "sin_corte": sin_corte, "audio_ia": q.get("audio", "1") != "0", "fase": "recepcion",
-         "indicaciones": (q.get("indicaciones") or "").strip()[:1200], "version": 1, "recursos": album_pedido(q.get("recursos")),
-         "transcripcion": q.get("transcripcion") if q.get("transcripcion") in ("rapida", "calidad") else "whisperx",
-         "musica": q.get("musica") if pista_musica(huella(k), q.get("musica")) else None,
-         "vol_musica": q.get("vol_musica") if q.get("vol_musica") in VOL_MUSICA else "media",
-         "estado": "en cola", "paso": 0, "pasos": PASOS, "creado": datetime.datetime.now().isoformat(timespec="seconds"), "bytes": n}
-    t["subs"] = subs_pedidos(q.get("subs"))
-    escribir(t); COLA.put(tid)
-    return JSONResponse(publico(t))
+    return JSONResponse(publico(crear_reel(k, v, q, nombre, formato, tid, n)))
 
 
 async def lista(req):
@@ -593,6 +654,41 @@ async def crudo(req):
     t = propio(req)
     f = next((TRAB / t["id"]).glob("crudo.*"), None) if t else None
     return FileResponse(f, media_type="video/mp4") if f else PlainTextResponse("no", 404)
+
+
+async def previa(req):
+    """the light 480p copy of the raw video (H.264/AAC, low bitrate) for «Revisá el corte»: the browser never needs the multi-GB original.
+    Range requests work (FileResponse), so a <video> can seek and fetch() can read it in pieces."""
+    t = propio(req)
+    f = TRAB / t["id"] / "previa.mp4" if t else None
+    if not f or not f.exists():
+        return JSONResponse({"error": "previa_pendiente" if t else "no"}, 404)
+    return FileResponse(f, media_type="video/mp4", headers={"Content-Disposition": 'inline; filename="previa.mp4"'})
+
+
+def hacer_previa(d, log):
+    """480p (short side) low-bitrate MP4 of the raw video, next to it as previa.mp4. Never fails the job: no preview = the page waits or falls back."""
+    destino = d / "previa.mp4"
+    if destino.exists():
+        return True
+    crudo = next(d.glob("crudo.*"), None)
+    if not crudo:
+        return False
+    tmp = d / "previa.parcial.mp4"
+    vf = "scale=w='if(gt(iw,ih),-2,trunc(min(480,iw)/2)*2)':h='if(gt(iw,ih),trunc(min(480,ih)/2)*2,-2)'"
+    try:
+        correr(["ffmpeg", "-v", "error", "-y", "-i", str(crudo), "-map", "0:v:0", "-map", "0:a:0?", "-vf", vf,
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "32", "-maxrate", "700k", "-bufsize", "1400k", "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-b:a", "64k", "-ac", "1", "-movflags", "+faststart", str(tmp)], str(d), log)
+        tmp.replace(destino)
+        return True
+    except Cancelado:
+        raise
+    except Exception as e:
+        with open(log, "a", encoding="utf-8") as lf:
+            lf.write(f"\n[previa] no se pudo, la página sigue sin vista previa liviana: {str(e)[-300:]}\n")
+        tmp.unlink(missing_ok=True)
+        return False
 
 
 async def cancelar(req):
@@ -686,10 +782,12 @@ def derivar(t, formato, titulo, cta, indicaciones, version=1, recursos=""):
         os.link(crudo_o, d / crudo_o.name)          # mismo archivo, sin ocupar disco de nuevo
     except OSError:
         shutil.copy2(crudo_o, d / crudo_o.name)
+    if (o / "previa.mp4").exists():
+        shutil.copy2(o / "previa.mp4", d / "previa.mp4")      # small: the light preview of the same raw video
     shutil.copytree(o / "recepcion", d / "recepcion", ignore=shutil.ignore_patterns("*_tmp"))
     if (o / "recepcion_ajustes.json").exists():
         shutil.copy2(o / "recepcion_ajustes.json", d)
-    n = {"id": tid, "dueno": t["dueno"], "alumno": t.get("alumno"), "nombre": t["nombre"], "formato": formato,
+    n = {"id": tid, "dueno": t["dueno"], "alumno": t.get("alumno"), "wsp": t.get("wsp"), "nombre": t["nombre"], "formato": formato,
          "formato_nombre": FORMATOS[formato], "titulo": (titulo or "")[:140], "cta": (cta or "")[:80],
          "revisar": False, "fase": "corte", "reusa": True, "origen": raiz(t)["id"], "indicaciones": indicaciones or "",
          "musica": t.get("musica"), "vol_musica": t.get("vol_musica", "media"),   # otro estilo / versión 2: misma música
@@ -707,7 +805,7 @@ async def portada(req):
         return PlainTextResponse("no", 404)
     d = TRAB / t["id"]; jpg = d / "portada.jpg"
     if not jpg.exists():
-        src = d / "final.mp4" if (d / "final.mp4").exists() else next(d.glob("crudo.*"), None)
+        src = next((x for x in (d / "final.mp4", d / "previa.mp4") if x.exists()), None) or next(d.glob("crudo.*"), None)
         if not src:
             return PlainTextResponse("no", 404)
         dur = duracion(src) or 4
@@ -1230,6 +1328,8 @@ import formatos_propios as _fp, youtube_pack as _yt
 _fp.S = _yt.S = sys.modules[__name__]
 import clips_largos as _cl, cambios_audio as _ca          # (2026-12-20) clips de un video largo + cambios por audio con revisión
 _cl.S = _ca.S = sys.modules[__name__]
+import subidas                                             # (2026-12-24) resumable chunked uploads for Business pages
+subidas.S = sys.modules[__name__]
 
 
 class R:
@@ -1248,6 +1348,9 @@ app = Starlette(routes=[
     Route("/api/version", R(version)),
     Route("/api/sesion", R(sesion)),
     Route("/api/subir", R(subir), methods=["POST"]),
+    Route("/api/subidas", R(subidas.crear), methods=["POST"]),
+    Route("/api/subidas/{uid}", R(subidas.una), methods=["GET", "PUT", "DELETE"]),
+    Route("/api/subidas/{uid}/terminar", R(subidas.terminar), methods=["POST"]),
     Route("/api/trabajos", R(lista)),
     Route("/api/trabajos/{tid}", R(uno)),
     Route("/api/trabajos/{tid}/frases", R(frases)),
@@ -1281,6 +1384,7 @@ app = Starlette(routes=[
     Route("/api/recursos/{rid}/archivo", R(recurso_archivo)),
     Route("/api/trabajos/{tid}/video", R(video)),
     Route("/api/trabajos/{tid}/crudo", R(crudo)),
+    Route("/api/trabajos/{tid}/previa", R(previa)),
     Mount("/fuentes", StaticFiles(directory=FUENTES_DIR), name="fuentes"),   # bundled OFL fonts; the UI loads no font CDN
     Mount("/", StaticFiles(directory=WEB), name="web"),
 ])
@@ -1389,7 +1493,7 @@ class Guardia:
     @staticmethod
     def _cors(origen):
         return [(b"access-control-allow-origin", origen.encode("latin-1")), (b"vary", b"Origin"),
-                (b"access-control-expose-headers", b"Content-Disposition"),
+                (b"access-control-expose-headers", b"Content-Disposition, Content-Range, Accept-Ranges"),
                 (b"access-control-allow-private-network", b"true")]
 
     async def _preflight(self, send, h, origen):
@@ -1398,7 +1502,7 @@ class Guardia:
         if met not in origenes.METHODS or any(x not in origenes.HEADERS for x in pedidos):
             return await self._corto(send, 403, b'{"error":"preflight"}', b"application/json", self._cors(origen))
         cab = self._cors(origen) + [(b"access-control-allow-methods", ", ".join(origenes.METHODS).encode()),
-                                    (b"access-control-allow-headers", b"Authorization, Content-Type, X-Upload-Offset"),
+                                    (b"access-control-allow-headers", b"Authorization, Content-Type, X-Upload-Offset, Range"),
                                     (b"access-control-max-age", b"600")]
         await send({"type": "http.response.start", "status": 204, "headers": cab + CABECERAS_SEG})
         await send({"type": "http.response.body", "body": b""})
@@ -1416,6 +1520,7 @@ app = Guardia(app)
 def main():
     reencolar()
     threading.Thread(target=obrero, daemon=True).start()
+    threading.Thread(target=subidas.bucle_limpieza, daemon=True).start()     # drops upload sessions nobody finished
     emparejar.start_watcher()      # revocation + key rotation check: at start and every 10 minutes
     print(f"Studio MCE escuchando en http://{BIND}:{PUERTO}  (solo esta compu). Token en: {SH.TOKEN_FILE}", flush=True)
     uvicorn.run(app, host=BIND, port=PUERTO, log_level="warning")

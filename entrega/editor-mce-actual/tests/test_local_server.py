@@ -21,6 +21,8 @@ class LocalServer(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.c = TestClient(servidor.app, base_url=BASE)
+        cls.c.__enter__()                       # one event-loop thread for the whole class (a new one per request can stall on Windows)
+        cls.addClassCleanup(cls.c.__exit__, None, None, None)
         cls.tok = SH.local_token()
         cls.auth = {"Authorization": "Bearer " + cls.tok}
 
@@ -47,8 +49,8 @@ class LocalServer(unittest.TestCase):
         for r in servidor.app.app.routes:
             path = getattr(r, "path", "")
             if path.startswith("/api/") and path not in servidor.RUTAS_PUBLICAS:
-                url = path.replace("{tid}", "abc123").replace("{mid}", "a" * 12).replace("{rid}", "r12345678")
-                for m in ("GET", "POST", "DELETE"):
+                url = path.replace("{tid}", "abc123").replace("{mid}", "a" * 12).replace("{rid}", "r12345678").replace("{uid}", "a" * 16)
+                for m in ("GET", "POST", "PUT", "DELETE"):
                     self.assertEqual(self.c.request(m, url).status_code, 401, f"{m} {url}")
 
     def test_wrong_host_is_rejected(self):

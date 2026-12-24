@@ -184,7 +184,7 @@ class Biblioteca:
         if self.llm:
             for intento in range(2):
                 try:
-                    etiqueta = self.llm(ver, it["tipo"], it.get("album") or "", it.get("nombre") or "")
+                    etiqueta = self.llm(ver, it["tipo"], it.get("album") or "", it.get("nombre") or "", dueno=h)
                     break
                 except Exception as e:
                     fallo = {"error_ia": str(e)[-200:]}

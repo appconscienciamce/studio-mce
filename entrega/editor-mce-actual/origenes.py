@@ -13,7 +13,7 @@ DEV_ORIGIN = "http://localhost:3000"
 _HTTPS = re.compile(r"https://[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+(:[0-9]{1,5})?")
 # what a browser may ask for in a preflight; anything else is refused
 METHODS = ("GET", "POST", "PUT", "DELETE", "OPTIONS")
-HEADERS = ("authorization", "content-type", "x-upload-offset")
+HEADERS = ("authorization", "content-type", "x-upload-offset", "range")
 
 
 def clean(value):

@@ -190,6 +190,7 @@ def procesar(tid):
             if len(words) < 40:
                 raise ValueError("No se escucha a nadie hablando en este video (o casi nada). Probá con otro.")
             t.update(paso=2); S.escribir(t)
+            S.hacer_previa(d, str(_log(d)))      # light 480p copy so the page never downloads the multi-GB original
             fr = frases(words)
             extra = S.extra_ia({"dueno": t.get("dueno", "")})
             plan = pedir_momentos(fr, t.get("cuantos", 5), t.get("largo", "medios"), t.get("tema", ""), extra, str(_log(d)),
@@ -216,7 +217,7 @@ def procesar(tid):
                 if t.get("indicaciones"):
                     ind += " " + t["indicaciones"]
                 formato = t.get("formato_clips") or "basico"
-                h = {"id": hid, "dueno": t["dueno"], "alumno": t.get("alumno"), "nombre": f"Clip {n} · {titulo}"[:80],
+                h = {"id": hid, "dueno": t["dueno"], "alumno": t.get("alumno"), "wsp": t.get("wsp"), "nombre": f"Clip {n} · {titulo}"[:80],
                      "formato": formato, "formato_nombre": S.FORMATOS[formato], "titulo": "", "cta": "",
                      "revisar": False, "sin_corte": not t.get("silencios", True), "audio_ia": t.get("audio_ia", True),
                      "fase": "recepcion", "indicaciones": ind[:1200], "version": 1, "recursos": "", "transcripcion": "whisperx",
@@ -238,14 +239,35 @@ def procesar(tid):
 
 
 # ---------------- endpoints ----------------
+EXT_LARGO = (".mp4", ".mov", ".m4v", ".webm", ".mkv")
+
+
+def crear(k, v, q, nombre, tid, n):
+    """the job of a long video already at TRAB/<tid>/crudo.* (`q` = the options the old upload took as a query)"""
+    try:
+        cuantos = max(3, min(6, int(q.get("cuantos") or 5)))
+    except ValueError:
+        cuantos = 5
+    t = {"id": tid, "tipo": "clips", "dueno": S.huella(k), "alumno": v["alumno"], "wsp": v.get("wsp"), "nombre": nombre,
+         "formato": "clips", "formato_nombre": "Clips de un video largo", "cuantos": cuantos,
+         "largo": q.get("largo") if q.get("largo") in LARGOS else "medios", "tema": (q.get("tema") or "").strip()[:200],
+         "fase": "buscar", "estado": "en cola", "paso": 0, "pasos": PASOS, "version": 1, "titulo": "", "cta": "",
+         "creado": datetime.datetime.now().isoformat(timespec="seconds"), "bytes": n}
+    S.escribir(t); S.COLA.put(tid)
+    return t
+
+
 async def subir(req):
+    """one-request upload: only the local token. A business uses /api/subidas."""
     k, v = S.exigir(req)
     if not v:
         return JSONResponse({"error": "llave"}, 401)
+    if (r := S.usar_subidas(req)):
+        return r
     q = req.query_params
     nombre = (q.get("nombre") or "video largo")[:80]
     ext = os.path.splitext(nombre)[1].lower()
-    if ext not in (".mp4", ".mov", ".m4v", ".webm", ".mkv"):
+    if ext not in EXT_LARGO:
         return JSONResponse({"error": "Subí un video .mp4 o .mov"}, 400)
     tid = datetime.datetime.now().strftime("%m%d-%H%M%S-") + secrets.token_hex(3)
     d = S.TRAB / tid; d.mkdir(parents=True)
@@ -261,17 +283,7 @@ async def subir(req):
     if n < 10000:
         shutil.rmtree(d, ignore_errors=True)
         return JSONResponse({"error": "El archivo llegó vacío."}, 400)
-    try:
-        cuantos = max(3, min(6, int(q.get("cuantos") or 5)))
-    except ValueError:
-        cuantos = 5
-    t = {"id": tid, "tipo": "clips", "dueno": S.huella(k), "alumno": v["alumno"], "nombre": nombre,
-         "formato": "clips", "formato_nombre": "Clips de un video largo", "cuantos": cuantos,
-         "largo": q.get("largo") if q.get("largo") in LARGOS else "medios", "tema": (q.get("tema") or "").strip()[:200],
-         "fase": "buscar", "estado": "en cola", "paso": 0, "pasos": PASOS, "version": 1, "titulo": "", "cta": "",
-         "creado": datetime.datetime.now().isoformat(timespec="seconds"), "bytes": n}
-    S.escribir(t); S.COLA.put(tid)
-    return JSONResponse(S.publico(t))
+    return JSONResponse(S.publico(crear(k, v, q, nombre, tid, n)))
 
 
 async def momentos(req):
