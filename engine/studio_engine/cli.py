@@ -87,7 +87,7 @@ def execute(
         names = HANDLERS[job["kind"]](ctx)
         if time.monotonic() > deadline:
             raise EngineError("timeout", "time limit reached")
-        outputs = describe(wd, names, job["limits"]["maxOutputBytes"])
+        outputs = describe(wd, names, job["limits"]["maxOutputBytes"], ctx.output_meta)
         _settle()
         emitter.result(outputs, _cpu_seconds() - cpu_start, time.monotonic() - started)
         return EXIT_OK

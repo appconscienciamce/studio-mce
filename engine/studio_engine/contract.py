@@ -13,7 +13,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 from studio_engine.errors import EngineError
 
 MAX_JOB_BYTES = 1024 * 1024
-IMPLEMENTED_KINDS = frozenset({"probe", "thumbnail"})
+IMPLEMENTED_KINDS = frozenset({"probe", "thumbnail", "extract_audio", "rough_cut", "transcribe_local", "render_reel"})
 
 
 @cache

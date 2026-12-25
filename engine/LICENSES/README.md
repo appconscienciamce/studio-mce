@@ -14,6 +14,11 @@
 | rpds-py | 2026.9.1 | MIT | `requirements.lock` |
 | attrs | 26.1.0 | MIT | `requirements.lock` |
 | typing-extensions | 4.16.0 | PSF-2.0 | `requirements.lock` |
+| Inter (Regular) | 4.001 | OFL-1.1 | `engine/fonts/`, copiada a `/opt/studio/fonts` |
+| Montserrat (ExtraBold) | 9.000 | OFL-1.1 | `engine/fonts/` |
+| Nunito (Black) | 3.602 | OFL-1.1 | `engine/fonts/` |
+| Playfair Display (Bold Italic) | 1.203 | OFL-1.1, nombre reservado "Playfair Display" (se usa sin modificar) | `engine/fonts/` |
 
+El texto de la OFL con los copyright de las cuatro fuentes está en `/opt/studio/fonts/OFL.txt`.
 Los textos completos de las licencias de los paquetes de Debian quedan en `/usr/share/doc/*/copyright` dentro de la imagen.
 El detalle de autoría y los términos de entrega están en `docs/integration/AUTHORSHIP_AND_LICENSES.md` (T-12).

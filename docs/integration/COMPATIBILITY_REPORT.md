@@ -2,7 +2,7 @@
 
 | Dato | Valor |
 |---|---|
-| Versión entregada | `studio-integration-v0.1.0` (E0) |
+| Versión entregada | `studio-integration-v0.1.0` (E0) · `studio-integration-v0.2.0` (motor E4, §12 bis) |
 | Commit | ver `CHECKLIST_v0.1.0.md` |
 | Contrato del kit | 1.0.0 (kit idéntico al paquete, `diff -r` vacío) |
 | Fecha | 2026-12-17 |
@@ -24,7 +24,7 @@ entra a `/marketing/studio` y ve la pantalla vacía según su permiso; todavía 
 | Carrusel manual | no iniciada | — | E1 |
 | Carrusel con IA | no iniciada | — | E2 |
 | Historias | no iniciada | — | E3 |
-| Reels | no iniciada | Motor: `probe` y `thumbnail` | E4 |
+| Reels | parcial | Motor E4 completo en `feat/engine-e4` (§12 bis) | Pantallas y cola de jobs del módulo: E4 en la rama de integración |
 | Publicación | no iniciada | — | E5 |
 
 ## 3. Integraciones
@@ -36,7 +36,7 @@ entra a `/marketing/studio` y ve la pantalla vacía según su permiso; todavía 
 | Base (`Queryable` / `WithTransaction`) | **parcial**: Postgres 17 real, pero las tablas de Business son el stub `harness/db/business-stub.sql` y el adaptador es el del harness (`harness/src/harness/db.ts`) | Migración dos veces, pgTAP 30 aserciones, 4 tests de integración con rollback | Correr la migración contra el esquema real de Business y con su adaptador | MCE |
 | FileStorage | mock (`DiskFileStorage`, comprueba el negocio de cada id) | 7 tests de mocks | Storage de Business | MCE |
 | EngineRunner | mock en el módulo. El motor (CLI y contenedor) corre de verdad, sin mocks, en `selftest`, en `engine-container-check.sh` y en `tests/test_real_download.py` (descarga con el opener y el resolver reales contra un servidor TLS local) | Imagen endurecida, 92 tests, un test por código de salida | El runner de jobs de Business que lanza el contenedor | MCE |
-| TranscriptionRunner | mock | — | Llega en E4 | MCE |
+| TranscriptionRunner | mock | `transcribe_local` en el motor, apagado y sin modelo (S-034) | Que MCE elija proveedor o modelo local | MCE |
 | StudioAi | mock (apagado) | — | E2; siempre por el puerto, sin claves propias | MCE |
 | BrandContextPort | mock | — | E2 | MCE |
 | ContentLink | mock | — | E1 | MCE |
@@ -74,7 +74,7 @@ MCE renumera el archivo al aplicarlo. El stub de Business (`harness/db/business-
 | kind | 30 s | 60 s | 3 min | RAM máx. | CPU·s |
 |---|---|---|---|---|---|
 | `selftest` (probe + thumbnail de un clip sintético de 10 s) | 2,4–3,2 s de punta a punta | — | — | ~70 MB | — |
-| Medición por duración | N/A: la tabla completa es de E4 | | | | |
+| Medición por duración | Ver §12 bis (motor E4) | | | | |
 
 Imagen: 868 MB, base `python:3.12-slim-bookworm@sha256:44cf1793…8c64`, ffmpeg de Debian `7:5.1.9-0+deb12u1`
 (build GPL, ver §11). Medido en el VPS de desarrollo (4 vCPU, 15 GB, Ubuntu), contenedor con `--cpus 4 --memory 8g`.
@@ -122,6 +122,35 @@ El motor suma `jsonschema` 4.25.1 (MIT) y sus dependencias MIT/PSF. Detalle en `
 5. **Base.** Para correr lo mismo que el CI: `docker build -t studio-mce-pg:17 harness/db`, levantarlo en `127.0.0.1` y `pnpm test:db` + `pnpm test:integration` (README).
 6. **Versión fijada del paquete de media.** `engine/Dockerfile` fija `MEDIA_TOOLS_VERSION=7:5.1.9-0+deb12u1`. Cuando Debian publique una actualización de seguridad, esa versión sale del archivo y el build **falla a propósito**: se sube el valor al nuevo `+deb12uN` y se vuelve a correr `tools/engine-container-check.sh` y el escaneo de la imagen.
 7. **Cómo reproducir todo.** El README tiene los comandos; se probaron en un clon limpio con contenedores nuevos de Node 20 y Python 3.12 (evidencia en el checklist).
+
+## 12 bis. Motor E4 · `studio-integration-v0.2.0` (rama `feat/engine-e4`, 2026-12-23)
+
+Esta sección cubre solo el **motor** de E4. La parte del módulo (cola de jobs, subida de video, editor de reel,
+`reel_editor`) sigue en `feat/mce-integration`.
+
+| kind | Estado | Evidencia | Notas |
+|---|---|---|---|
+| `extract_audio` | hecho | Tests FLAC y MP3; sin audio → `unsupported_media` | |
+| `rough_cut` | hecho, sin mirada | 9 reglas portadas del editor actual (`ROUGH_CUT_RULES.md`); determinista; fixture del kit; transcripciones fuera de contrato → `invalid_input` | `gazeDetection` emite aviso y sigue (S-029) |
+| `render_reel` | hecho | 4 estilos; fotos y música; fuente apaisada y sin audio; textos hostiles salen literales; cada salida comprobada contra `INSTAGRAM_LIMITS.reel` (H.264 1080x1920 30 fps, AAC ≤ 48 kHz y ≤ 128 kb/s, `moov` antes de `mdat`, audio y video arrancan en 0 y difieren < 50 ms) | S-030 a S-033 |
+| `transcribe_local` | código hecho, **no disponible en la imagen** | Bandera apagada → `invalid_input`; conversión de palabras a `TranscriptV1` probada | Sin faster-whisper ni modelo en la imagen (S-034). `TranscriptionRunner` sigue **mock** en el módulo |
+
+Integración: el motor corre de verdad en el contenedor endurecido (selftest de los cinco kinds disponibles,
+`tools/engine-container-check.sh` en verde). `EngineRunner` del módulo sigue **mock** hasta que Business lance el
+contenedor.
+
+Medición en el VPS de desarrollo, contenedor `--cpus 4 --memory 8g --read-only --network none`, fuente sintética
+1080x1920 30 fps H.264 8 Mb/s con AAC (`tools/engine-measure.sh`). El reel dura ~80 % de la fuente porque el corte saca
+las pausas.
+
+| kind | 30 s | 60 s | 3 min | RAM máx. | CPU·s (3 min) |
+|---|---|---|---|---|---|
+| `extract_audio` (FLAC 16 kHz mono) | 0,3 s | 0,4 s | 0,6 s | 62 MB | 0,9 |
+| `rough_cut` | < 0,1 s | < 0,1 s | < 0,1 s | 31 MB | 0,4 |
+| `render_reel` `basic` | 7,0 s | 13,7 s | 44,3 s | 467 MB | 133 |
+| `render_reel` `cinema` + música | 7,9 s | 17,6 s | 52,0 s | 758 MB | 127 |
+
+La RAM no crece con la cantidad de cortes (una sola pasada, S-030). Imagen: 869 MB (las fuentes suman 0,6 MB).
 
 ## 13. Declaración
 
