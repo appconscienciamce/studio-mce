@@ -2,7 +2,7 @@
 
 | Dato | Valor |
 |---|---|
-| Versión entregada | `studio-integration-v0.1.0` (E0) · `studio-integration-v0.2.0` (motor E4, §12 bis) |
+| Versión entregada | `studio-integration-v0.1.0` (E0) · `studio-integration-v0.2.0` (motor E4, §12 bis) · `studio-engine-v0.3.0` (motor híbrido, §12 ter) |
 | Commit | ver `CHECKLIST_v0.1.0.md` |
 | Contrato del kit | 1.0.0 (kit idéntico al paquete, `diff -r` vacío) |
 | Fecha | 2026-12-17 |
@@ -151,6 +151,41 @@ las pausas.
 | `render_reel` `cinema` + música | 7,9 s | 17,6 s | 52,0 s | 758 MB | 127 |
 
 La RAM no crece con la cantidad de cortes (una sola pasada, S-030). Imagen: 869 MB (las fuentes suman 0,6 MB).
+
+## 12 ter. Motor híbrido 0.3.0 · `studio-engine-v0.3.0` (rama `feat/engine-hybrid`, 2026-12-23)
+
+Responde a MCE: S-034 (transcripción local), S-029 (mirada), ARM, modo local sin Docker, modelo de Whisper y
+estimación. Detalle de modelos y licencias en `ENGINE_ASSETS.md`; estimación en `ENGINE_NEXT_JOBS.md`.
+
+| Pedido | Estado | Evidencia |
+|---|---|---|
+| Transcripción local (S-035) | hecho | Imagen `ml`, contenedor endurecido sin red y modelos de solo lectura: 72 s de habla real en 60,7 s (4 vCPU), 171 palabras |
+| Mirada con modelo de licencia comercial (S-036) | hecho, detrás de bandera | MediaPipe Face Landmarker, Apache-2.0 (fichas comprobadas). `rough_cut` con mirada: 14,8 s para 72 s, 289 de 289 caras. Test con el modelo real (`STUDIO_ENGINE_TEST_ML=1`, 20 tests) |
+| Bajada en el primer uso con checksum (S-037) | hecho | sha256 fijado por archivo y comprobado en cada uso; en contenedor nunca durante un job. Tests de descarga, sha256 cambiado, red caída y archivo adulterado |
+| Igual en local y en servidor | hecho | Mismo código y modelos; el CI corre los tests con ffmpeg 6.1 y 9.1 |
+| ARM (S-041) | hecho | Imagen multiplataforma; CI `engine-arm64` en `ubuntu-24.04-arm` en verde: construye `runtime` y `ml`, selftest endurecido, baja el modelo de caras |
+| Modo local, un comando, Windows y Mac (S-038) | hecho | Linux (VPS): instalación en 15 s con caché, baja ffmpeg 9.1, selftest de los cinco kinds, `doctor` listo. CI `engine-local` en Windows, Mac arm64, Mac Intel y Linux ARM. En Mac Intel, solo el motor base, sin transcripción ni mirada (S-045) |
+| Recomendación de Whisper | hecho | `large-v3-turbo` (MIT) por defecto, `small` (MIT) para máquinas chicas. Medición en `ENGINE_ASSETS.md` |
+| Estimación de lo del editor actual | hecho | `ENGINE_NEXT_JOBS.md`: 13,5 a 18,5 días de motor, CapCut directo no recomendado |
+
+Comandos del modo local:
+
+```sh
+# Mac y Linux
+curl -fsSL https://raw.githubusercontent.com/appconscienciamce/studio-mce/studio-engine-v0.3.0/engine/install/install.sh | sh
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/appconscienciamce/studio-mce/studio-engine-v0.3.0/engine/install/install.ps1 | iex
+```
+
+Después: `studio-engine doctor` (qué puede correr), `studio-engine run --job job.json --workdir <carpeta>` (el
+contrato de E4). `STUDIO_ENGINE_ML=0` instala sin transcripción ni mirada. El instalador deja en
+`<datos>/engine.json` la ruta del lanzador para el plugin.
+
+Imagen del servidor: `docker build --target ml` para transcripción y mirada, y los modelos con
+`docker run ... studio-engine assets fetch whisper-large-v3-turbo face-landmarker` sobre el volumen de
+`/opt/studio/models`. El destino por defecto (`runtime`) queda como en E4. Trivy HIGH/CRITICAL: 0 en `ml`.
+
+`EngineRunner` y `TranscriptionRunner` del módulo siguen **mock** hasta que Business lance el motor.
 
 ## 13. Declaración
 

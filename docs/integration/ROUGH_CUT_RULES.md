@@ -1,6 +1,6 @@
 # Reglas del corte en bruto (`rough_cut`)
 
-Código: `engine/studio_engine/cut_rules.py` · tests: `engine/tests/test_reel.py` (`test_rough_cut_*`).
+Código: `engine/studio_engine/cut_rules.py` · tests: `engine/tests/test_reel.py` (`test_rough_cut_*`) y `engine/tests/test_gaze.py`.
 Entra una `TranscriptV1`, sale una `EdlV1` (`kit/contracts/reel.ts`). Es una función pura: la misma transcripción
 con los mismos parámetros da siempre el mismo EDL, byte a byte (`edl.json` con claves ordenadas).
 
@@ -31,7 +31,16 @@ Todas comparan el texto normalizado: minúsculas, sin tildes ni puntuación.
 | 8 | Lo que sigue a la charla | Hasta 6 palabras, a menos de 2,5 s de una frase marcada `off_camera` | `review` | `off_camera` |
 | 9 | Murmullo | Hasta 2 palabras y menos de 800 ms, y son muletillas (`eh`, `mm`, `ajá`…) o el transcriptor las reconoció con confianza media < 0,3 en menos de 500 ms | `review` | `mumble` |
 
-`retakeDetection: false` apaga las reglas 1 a 5. Las de charla y murmullo siguen.
+| 10 | Mirada fuera del guion | `gazeDetection: true` y el motor con `STUDIO_ENGINE_GAZE_DETECTION=1`. La frase dura 1 s o más, tiene 3 muestras o más (4 por segundo) y en el 60 % o más la persona no mira a cámara o no hay cara | `review` (nunca `drop`) | `gaze_off_script` |
+
+`retakeDetection: false` apaga las reglas 1 a 5. Las de charla y murmullo siguen. La regla 10 corre después de las
+otras y solo cambia frases que quedaron `keep`.
+
+**Cómo se decide "mira a cámara"** (MediaPipe Face Landmarker, S-036): el giro de la cabeza no pasa los 25° y las
+señales de los ojos no pasan sus topes (de costado 0,40, abajo 0,55, arriba 0,45). La señal "abajo" no cuenta
+mientras el ojo está cerrado (parpadeo 0,35 o más). En video apaisado la cara se busca en tres ventanas cuadradas
+(centro, izquierda, derecha). Con anteojos de sol las señales de los ojos fallan; por eso la regla manda a revisar
+y nunca quita.
 
 ## De decisiones a `clips`
 
@@ -50,7 +59,6 @@ hasta la última palabra, con los mismos márgenes.
 
 ## Pendiente
 
-- `gazeDetection` (mirada fuera del guion, `gaze_off_script`): necesita analizar caras en el video y un modelo
-  empaquetado. Hoy el motor exige el video de entrada, avisa con un evento `log` de nivel `warn` que no está
-  disponible y sigue sin esa regla. Ver `COMPATIBILITY_REPORT.md`.
+- Con la bandera de mirada apagada (imagen `runtime`), `gazeDetection: true` sigue avisando con un `log` `warn` y
+  corta sin la regla 10.
 - Los umbrales salen del editor actual y de sus casos reales; se revisan con el uso.

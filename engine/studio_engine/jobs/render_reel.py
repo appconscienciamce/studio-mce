@@ -5,6 +5,8 @@ final.mp4 is H.264/AAC, 1080x1920, 30 fps, faststart, without edit lists, inside
 
 from __future__ import annotations
 
+import shutil
+
 from studio_engine import media
 from studio_engine.errors import EngineError
 from studio_engine.jobs.base import JobContext
@@ -20,7 +22,7 @@ VIDEO_ARGS = [
     # No B-frames: without edit lists (an Instagram requirement) their reorder delay would start the video
     # two frames after the audio.
     "-bf", "0", "-maxrate", "12M", "-bufsize", "24M",
-    "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+    "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
 ]
 AUDIO_ARGS = ["-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2"]
 MP4_ARGS = ["-movflags", "+faststart", "-use_editlist", "0", "-map_metadata", "-1", "-map_chapters", "-1"]
@@ -78,18 +80,25 @@ def run_render_reel(ctx: JobContext) -> list[str]:
 
     ass = ctx.wd.tmp_path("captions.ass")
     ass.write_text(build_ass(transcript, timeline, style, p), encoding="utf-8")
+    # The fonts are copied next to the captions and named relatively: a filter argument cannot hold every
+    # absolute path safely (a Windows drive colon is a separator there).
+    fonts = ctx.wd.tmp / "fonts"
+    fonts.mkdir(exist_ok=True)
+    if ctx.cfg.fonts_dir.is_dir():
+        for f in sorted(ctx.cfg.fonts_dir.glob("*.ttf")):
+            shutil.copyfile(f, fonts / f.name)
     graph = ctx.wd.tmp_path("graph.txt")
     music_level = p["music"]["level"] if p.get("music") else "soft"
     graph.write_text(
-        build_graph(timeline, style, video_index, has_audio, music_index, music_level, photos, ctx.cfg.fonts_dir,
-                    silence_index),
+        build_graph(timeline, style, video_index, has_audio, music_index, music_level, photos,
+                    "fonts" if any(fonts.iterdir()) else None, silence_index),
         encoding="utf-8",
     )
 
     final = ctx.wd.output_path("final.mp4")
     ctx.emitter.progress(25, "rendering")
     media.run(
-        [*args, "-filter_complex_script", graph.name, "-map", "[vout]", "-map", "[aout]",
+        [*args, *media.filter_script_args(ctx.cfg, graph.name), "-map", "[vout]", "-map", "[aout]",
          *VIDEO_ARGS, *AUDIO_ARGS, "-t", f"{timeline.duration_ms / 1000:.3f}", *MP4_ARGS, str(final)],
         ctx.deadline,
         "decode_failed",
@@ -110,4 +119,5 @@ def run_render_reel(ctx: JobContext) -> list[str]:
     ctx.output_meta["final.mp4"] = {"width": W, "height": H, "durationMs": int(out["durationMs"])}
     for f in (ass, graph):
         f.unlink(missing_ok=True)
+    shutil.rmtree(fonts, ignore_errors=True)
     return ["final.mp4", "cover.jpg"]

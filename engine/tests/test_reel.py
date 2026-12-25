@@ -20,7 +20,7 @@ from studio_engine.cli import execute
 from studio_engine.config import Config
 
 ENGINE = Path(__file__).resolve().parents[1]
-FONTS = ENGINE / "fonts"
+FONTS = ENGINE / "studio_engine" / "fonts"
 
 
 def _ffmpeg(*args: str) -> None:

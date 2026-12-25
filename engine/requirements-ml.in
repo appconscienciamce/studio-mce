@@ -1,0 +1,9 @@
+# Optional `ml` features (transcribe_local and gaze detection), on top of requirements.lock.
+# Compiled for every platform the engine runs on (Linux x86-64/arm64 in the image, Windows and macOS in local mode):
+#   uv pip compile requirements-ml.in --universal --python-version 3.12 --generate-hashes \
+#     --no-emit-package opencv-contrib-python --no-emit-package sounddevice -o requirements-ml.lock
+# mediapipe declares opencv-contrib-python (GUI build) and sounddevice (audio tasks). The face task only needs cv2,
+# so the headless build replaces the first and the second is left out; the lock is installed with --no-deps.
+faster-whisper==1.2.1
+mediapipe==1.5.0
+opencv-python-headless==5.1.0.95

@@ -34,7 +34,7 @@ def _ts(ms: int) -> str:
 
 @dataclass(frozen=True)
 class Look:
-    """Per-style typography. Font names are family names of the files shipped in engine/fonts."""
+    """Per-style typography. Font names are family names of the files shipped in studio_engine/fonts."""
 
     caption_font: str
     caption_size: int
