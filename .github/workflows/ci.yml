@@ -82,7 +82,12 @@ jobs:
         env:
           STUDIO_ENGINE_TEST_ML: '1'
           MPLCONFIGDIR: ${{ runner.temp }}/mpl
-      - run: python -m pip install pip-audit==2.9.0 && pip-audit -r requirements-ml.lock --require-hashes --disable-pip --no-deps
+      # GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath divide, no fixed release yet): Pillow only arrives through matplotlib
+      # for mediapipe and the engine never calls ImageMath (DECISIONS S-044). Same rule as Trivy's --ignore-unfixed.
+      - run: >-
+          python -m pip install pip-audit==2.9.0 &&
+          pip-audit -r requirements-ml.lock --require-hashes --disable-pip --no-deps
+          --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
   engine-arm64:
     name: engine container on arm64 (base and ml images, hardened selftest)

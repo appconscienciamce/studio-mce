@@ -15,6 +15,7 @@ REPO="appconscienciamce/studio-mce"
 REF="${STUDIO_ENGINE_REF:-studio-engine-v0.3.0}"
 UV_VERSION="0.9.18"
 ML="${STUDIO_ENGINE_ML:-1}"
+GAZE="$ML"
 
 say() { printf 'studio-engine: %s\n' "$1" >&2; }
 fail() { say "$1"; exit 1; }
@@ -28,7 +29,8 @@ case "$(uname -s)-$(uname -m)" in
   Darwin-arm64) UV_ASSET="uv-aarch64-apple-darwin.tar.gz"
     UV_SHA="dc3bee4abbb3bac267a3985a23ea7617d19d41ff381dbaf560ba415ad65af68f" ;;
   Darwin-x86_64) UV_ASSET="uv-x86_64-apple-darwin.tar.gz"
-    UV_SHA="f86836c637333c65bbc7902acc9c49888eef9fbd15dccbc1946b10e30b041073" ;;
+    UV_SHA="f86836c637333c65bbc7902acc9c49888eef9fbd15dccbc1946b10e30b041073"
+    GAZE=0 ;;  # mediapipe has no macOS Intel build: transcription only
   Linux-x86_64) UV_ASSET="uv-x86_64-unknown-linux-gnu.tar.gz"
     UV_SHA="c2def3db178ade63933fa15ffc96e882c196ce53e06173dcee05b36c5f6f68f5" ;;
   Linux-aarch64|Linux-arm64) UV_ASSET="uv-aarch64-unknown-linux-gnu.tar.gz"
@@ -94,7 +96,7 @@ cat > "$LAUNCHER" <<EOF
 export STUDIO_ENGINE_MODE=local
 export STUDIO_ENGINE_DATA_DIR="$DATA"
 export STUDIO_ENGINE_LOCAL_TRANSCRIPTION="\${STUDIO_ENGINE_LOCAL_TRANSCRIPTION:-$ML}"
-export STUDIO_ENGINE_GAZE_DETECTION="\${STUDIO_ENGINE_GAZE_DETECTION:-$ML}"
+export STUDIO_ENGINE_GAZE_DETECTION="\${STUDIO_ENGINE_GAZE_DETECTION:-$GAZE}"
 export MPLCONFIGDIR="$DATA/tmp/matplotlib"
 export PYTHONPATH="$DATA/app"
 exec "$VENV/bin/python" -P -m studio_engine "\$@"

@@ -5,5 +5,6 @@
 # mediapipe declares opencv-contrib-python (GUI build) and sounddevice (audio tasks). The face task only needs cv2,
 # so the headless build replaces the first and the second is left out; the lock is installed with --no-deps.
 faster-whisper==1.2.1
-mediapipe==1.5.0
+# No macOS Intel wheel for mediapipe: gaze detection is off there (the installer turns its flag off).
+mediapipe==1.5.0 ; sys_platform != "darwin" or platform_machine != "x86_64"
 opencv-python-headless==5.1.0.95

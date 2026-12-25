@@ -163,8 +163,8 @@ estimación. Detalle de modelos y licencias en `ENGINE_ASSETS.md`; estimación e
 | Mirada con modelo de licencia comercial (S-036) | hecho, detrás de bandera | MediaPipe Face Landmarker, Apache-2.0 (fichas comprobadas). `rough_cut` con mirada: 14,8 s para 72 s, 289 de 289 caras. Test con el modelo real (`STUDIO_ENGINE_TEST_ML=1`, 20 tests) |
 | Bajada en el primer uso con checksum (S-037) | hecho | sha256 fijado por archivo y comprobado en cada uso; en contenedor nunca durante un job. Tests de descarga, sha256 cambiado, red caída y archivo adulterado |
 | Igual en local y en servidor | hecho | Mismo código y modelos; el CI corre los tests con ffmpeg 6.1 y 9.1 |
-| ARM (S-041) | en CI | Imagen multiplataforma; job `engine-arm64` en `ubuntu-24.04-arm` (construye `ml`, selftest endurecido, baja el modelo de caras). **Pendiente de la primera corrida en GitHub** |
-| Modo local, un comando, Windows y Mac (S-038) | hecho en Linux; Windows y Mac en CI | Linux (VPS): instalación en 15 s con caché, baja ffmpeg 9.1, selftest de los cinco kinds, `doctor` listo. Windows, Mac (arm64 e Intel) y Linux ARM: job `engine-local`, **pendiente de la primera corrida en GitHub** |
+| ARM (S-041) | hecho | Imagen multiplataforma; CI `engine-arm64` en `ubuntu-24.04-arm` en verde: construye `runtime` y `ml`, selftest endurecido, baja el modelo de caras |
+| Modo local, un comando, Windows y Mac (S-038) | hecho | Linux (VPS): instalación en 15 s con caché, baja ffmpeg 9.1, selftest de los cinco kinds, `doctor` listo. CI `engine-local` en Windows, Mac arm64, Mac Intel y Linux ARM. En Mac Intel sin mirada (S-045) |
 | Recomendación de Whisper | hecho | `large-v3-turbo` (MIT) por defecto, `small` (MIT) para máquinas chicas. Medición en `ENGINE_ASSETS.md` |
 | Estimación de lo del editor actual | hecho | `ENGINE_NEXT_JOBS.md`: 13,5 a 18,5 días de motor, CapCut directo no recomendado |
 
