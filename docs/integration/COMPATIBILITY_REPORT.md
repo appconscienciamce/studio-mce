@@ -164,7 +164,7 @@ estimación. Detalle de modelos y licencias en `ENGINE_ASSETS.md`; estimación e
 | Bajada en el primer uso con checksum (S-037) | hecho | sha256 fijado por archivo y comprobado en cada uso; en contenedor nunca durante un job. Tests de descarga, sha256 cambiado, red caída y archivo adulterado |
 | Igual en local y en servidor | hecho | Mismo código y modelos; el CI corre los tests con ffmpeg 6.1 y 9.1 |
 | ARM (S-041) | hecho | Imagen multiplataforma; CI `engine-arm64` en `ubuntu-24.04-arm` en verde: construye `runtime` y `ml`, selftest endurecido, baja el modelo de caras |
-| Modo local, un comando, Windows y Mac (S-038) | hecho | Linux (VPS): instalación en 15 s con caché, baja ffmpeg 9.1, selftest de los cinco kinds, `doctor` listo. CI `engine-local` en Windows, Mac arm64, Mac Intel y Linux ARM. En Mac Intel sin mirada (S-045) |
+| Modo local, un comando, Windows y Mac (S-038) | hecho | Linux (VPS): instalación en 15 s con caché, baja ffmpeg 9.1, selftest de los cinco kinds, `doctor` listo. CI `engine-local` en Windows, Mac arm64, Mac Intel y Linux ARM. En Mac Intel, solo el motor base, sin transcripción ni mirada (S-045) |
 | Recomendación de Whisper | hecho | `large-v3-turbo` (MIT) por defecto, `small` (MIT) para máquinas chicas. Medición en `ENGINE_ASSETS.md` |
 | Estimación de lo del editor actual | hecho | `ENGINE_NEXT_JOBS.md`: 13,5 a 18,5 días de motor, CapCut directo no recomendado |
 

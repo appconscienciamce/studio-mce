@@ -30,7 +30,9 @@ case "$(uname -s)-$(uname -m)" in
     UV_SHA="dc3bee4abbb3bac267a3985a23ea7617d19d41ff381dbaf560ba415ad65af68f" ;;
   Darwin-x86_64) UV_ASSET="uv-x86_64-apple-darwin.tar.gz"
     UV_SHA="f86836c637333c65bbc7902acc9c49888eef9fbd15dccbc1946b10e30b041073"
-    GAZE=0 ;;  # mediapipe has no macOS Intel build: transcription only
+    # onnxruntime and mediapipe publish no macOS Intel build: the base engine only, without transcription or gaze.
+    [ "$ML" = 1 ] && say "macOS Intel: installing without local transcription and gaze detection"
+    ML=0 GAZE=0 ;;
   Linux-x86_64) UV_ASSET="uv-x86_64-unknown-linux-gnu.tar.gz"
     UV_SHA="c2def3db178ade63933fa15ffc96e882c196ce53e06173dcee05b36c5f6f68f5" ;;
   Linux-aarch64|Linux-arm64) UV_ASSET="uv-aarch64-unknown-linux-gnu.tar.gz"
