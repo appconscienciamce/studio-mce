@@ -75,7 +75,8 @@ jobs:
           python-version: '3.12'
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libegl1 libgles2
       - run: python -m pip install --require-hashes -r requirements.lock
-      - run: python -m pip install --require-hashes --no-deps --only-binary=:all: -r requirements-ml.lock
+      - run: >-
+          python -m pip install --require-hashes --no-deps --only-binary :all: -r requirements-ml.lock
       - run: python -m pip install --no-deps -e . && python -m pip install pytest==8.4.2
       - run: python -m pytest -q -p no:cacheprovider tests/test_gaze.py
         env:
@@ -108,9 +109,11 @@ jobs:
     timeout-minutes: 30
     env:
       STUDIO_ENGINE_SOURCE: ${{ github.workspace }}/engine
-      STUDIO_ENGINE_DATA_DIR: ${{ runner.temp }}/studio-engine
     steps:
       - uses: actions/checkout@v4
+      - name: data dir in the runner's temp folder
+        shell: bash
+        run: echo "STUDIO_ENGINE_DATA_DIR=$RUNNER_TEMP/studio-engine" >> "$GITHUB_ENV"
       - name: install (macOS, Linux)
         if: runner.os != 'Windows'
         run: sh engine/install/install.sh
