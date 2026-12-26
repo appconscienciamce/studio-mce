@@ -4,8 +4,11 @@
   python tools/build-engine-archive.py --tag engine-v0.1.0 [--out dist]
 
 Writes dist/studio-engine-v0.1.0.tar.gz and dist/studio-engine-v0.1.0.tar.gz.sha256.
-Only entrega/editor-mce-actual/ is packed, minus what a local install does not use (capcut, tests, docs,
-.bak files, caches). The same inputs give the same bytes: sorted entries, fixed timestamps, no owner names.
+Packed: entrega/editor-mce-actual/ minus what a local install does not use (capcut, tests, docs, .bak files,
+caches), plus studio-engine (engine/ without its tests and image files) at editor-mce-actual/studio-engine/ and the
+plugin's start/stop helper at editor-mce-actual/install/studio_setup.py, so one archive installs all of Studio
+(install/install.sh or install.ps1). The same inputs give the same bytes: sorted entries, fixed timestamps, no
+owner names.
 Standard library only.
 """
 import argparse
@@ -21,6 +24,11 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 SOURCE = REPO / "entrega" / "editor-mce-actual"
+ENGINE = REPO / "engine"
+SETUP_HELPER = REPO / "plugin" / "studio-mce" / "scripts" / "studio_setup.py"
+# What of engine/ a local install needs (the launcher runs studio_engine from source, the locks are hashed).
+ENGINE_KEEP = ("studio_engine", "install", "LICENSES", "pyproject.toml", "README.md", "requirements.lock",
+               "requirements-ml.lock", "requirements-ml.in")
 PREFIX = "editor-mce-actual"
 TAG_RE = re.compile(r"^engine-v\d+\.\d+\.\d+$")
 
@@ -53,10 +61,31 @@ def collect(source=SOURCE):
     return sorted(files, key=lambda p: p.as_posix())
 
 
-def build(tag, out_dir, source=SOURCE):
+def collect_engine(engine=ENGINE):
+    """(relative path inside the archive, absolute source path) for the engine part."""
+    out = []
+    for keep in ENGINE_KEEP:
+        top = engine / keep
+        if top.is_file():
+            out.append((Path("studio-engine", keep), top))
+            continue
+        for rel in collect(top):
+            out.append((Path("studio-engine", keep, *rel.parts), top / rel))
+    return out
+
+
+def build(tag, out_dir, source=SOURCE, engine=ENGINE, helper=SETUP_HELPER):
     if not TAG_RE.match(tag):
         sys.exit("tag must look like engine-v1.2.3")
-    files = collect(source)
+    entries = [(f, source / f) for f in collect(source)]
+    if engine is not None:
+        entries += collect_engine(engine)
+    if helper is not None:
+        entries.append((Path("install", "studio_setup.py"), helper))
+    entries.sort(key=lambda e: e[0].as_posix())
+    files = [f for f, _ in entries]
+    if len(set(files)) != len(files):
+        sys.exit("two sources map to the same path in the archive")
     if not any(f.as_posix() == "servidor.py" for f in files):
         sys.exit("servidor.py is missing from the source tree")
     out_dir = Path(out_dir)
@@ -70,8 +99,7 @@ def build(tag, out_dir, source=SOURCE):
             ti = tarfile.TarInfo(d)
             ti.type, ti.mode, ti.mtime = tarfile.DIRTYPE, 0o755, 0
             tf.addfile(ti)
-        for f in files:
-            full = source / f
+        for f, full in entries:
             data = full.read_bytes()
             ti = tarfile.TarInfo(f"{PREFIX}/{f.as_posix()}")
             ti.size = len(data)
