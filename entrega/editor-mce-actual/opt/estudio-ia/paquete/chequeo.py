@@ -26,27 +26,40 @@ def falla(t, arreglo): print(f"  FALTA {t}  ->  {arreglo}"); mal.append(t)
 def aviso(t): print(f"  OJO   {t}"); avisos.append(t)
 
 
+SH.export_env()   # the engine's pinned media tool on PATH, like the server
 print(f"Studio MCE · chequeo · {platform.system()} {platform.machine()} · carpeta {SH.HOME}")
 version = open(os.path.join(AQUI, "VERSION")).read().strip() if os.path.exists(os.path.join(AQUI, "VERSION")) else "?"
 print(f"  versión del motor: {version}")
 
-for estado, nombre, accion in preflight.revisar(str(SH.HOME)):
+for estado, nombre, accion in preflight.revisar(str(SH.HOME), minimo_gb=3):
     {"OK": lambda: ok(nombre), "FALTA": lambda: falla(nombre, accion), "OJO": lambda: aviso(nombre + (f" ({accion})" if accion else ""))}[estado]()
 
 PY = str(SH.VENV / ("Scripts/python.exe" if SH.IS_WIN else "bin/python"))
 if not os.path.exists(PY):
     falla("entorno de Studio MCE (venv)", "correr: python instalar.py")
 else:
-    r2 = subprocess.run([PY, "-c", "import torch, whisperx, faster_whisper, mediapipe, cv2, numpy, PIL, starlette, uvicorn; "
-                                   "print(torch.__version__, torch.cuda.is_available())"], capture_output=True, text=True)
-    if r2.returncode: falla("librerías del motor", "correr de nuevo: python instalar.py")
-    else:
-        tv, cuda = r2.stdout.split()
-        ok(f"motor de IA instalado (torch {tv}{', usando placa NVIDIA' if cuda == 'True' else ', solo procesador'})")
+    r2 = subprocess.run([PY, "-c", "import faster_whisper, cv2, numpy, PIL, starlette, uvicorn, cryptography; print('ok')"],
+                        capture_output=True, text=True)
+    if r2.returncode: falla("librerías del editor", "correr de nuevo: python instalar.py")
+    else: ok("librerías del editor (transcripción de respaldo, imagen y servidor local)")
+    r4 = subprocess.run([PY, "-c", "import mediapipe"], capture_output=True, text=True)
+    ok("detección de cara para encuadrar") if r4.returncode == 0 else aviso("sin detección de cara en esta compu: el video se encuadra al centro")
+import engine_bridge  # noqa: E402
+rep = engine_bridge.doctor(force=True)
+if not rep:
+    falla("motor de Studio (studio-engine)", "correr el instalador de Studio de nuevo")
+else:
+    ok(f"motor de Studio {rep.get('version', '?')}") if rep.get("ready") else falla("motor de Studio", "correr: studio-engine doctor")
+    for nombre, clave in (("transcripción del motor", "transcription"), ("detección de mirada del motor", "gaze")):
+        f = rep.get(clave) or {}
+        if not f.get("enabled"): aviso(f"{nombre}: no disponible en esta compu (se usa la del editor)")
+        elif f.get("modelInstalled") and f.get("ready"): ok(nombre)
+        else: falla(nombre, "correr: studio-engine setup --models")
+ok("ffmpeg del motor (versión fijada)") if SH.ffmpeg_dir() else aviso("ffmpeg: se usa el del sistema")
 cara = SH.MOTOR / "modelos" / "face_landmarker.task"
 ok("modelo de la cara") if cara.exists() and cara.stat().st_size > 1_000_000 else falla("modelo de la cara", "correr: python instalar.py")
 hub = SH.hf_home() / "hub"
-for repo in ("Systran--faster-whisper-medium", "Systran--faster-whisper-small", "jonatasgrosman--wav2vec2-large-xlsr-53-spanish"):
+for repo in ("Systran--faster-whisper-medium", "Systran--faster-whisper-small"):
     pinned = (hub / f"models--{repo}" / "refs" / "main").exists()
     ok(f"modelo de voz {repo.split('--')[1]}") if pinned else falla(f"modelo de voz {repo.split('--')[1]}", "correr: python instalar.py")
 df = SH.deepfilter_bin()
@@ -60,7 +73,6 @@ elif os.path.exists(df) and os.path.getsize(df) > 1_000_000:
     else: aviso("el limpiador de voz con IA no arranca en esta compu: se usa la limpieza simple (el video sale igual)")
 else:
     aviso("sin limpiador de voz con IA: se usa la limpieza simple (para sumarlo: python instalar.py)")
-ok("tokenizador de frases") if (SH.nltk_data() / "tokenizers" / "punkt_tab").is_dir() else falla("tokenizador de frases", "correr: python instalar.py")
 ok("tipografías") if SH.FUENTES.is_dir() and any(f.endswith(".ttf") for f in os.listdir(SH.FUENTES)) else falla("tipografías", "volver a copiar el código con instalar.py --source")
 
 # conexión con Business y opciones
@@ -69,10 +81,9 @@ if origenes.trusted_business(cfg) and cfg["device_token"]: ok("emparejado con MC
 else: aviso("sin emparejar con MCE Business: por ahora solo estilos sin IA. Pedile a Claude: «Conectá Studio con Business»")
 ok("token propio de esta instalación") if SH.TOKEN_FILE.exists() else aviso("el token se crea la primera vez que arranca el servidor")
 if cfg["enable_hyperframes"]:
-    hf = SH.hyperframes_bin()
-    ok("HyperFrames instalado (estilos animados)") if os.path.exists(hf) else falla("HyperFrames", "correr: python instalar.py --animados")
+    ok("estilos animados instalados y probados") if SH.hyperframes_state() else falla("estilos animados", "correr: python animados.py instalar")
 else:
-    aviso("estilos animados apagados (enable_hyperframes). Ver docs/LOCAL_MODE.md")
+    aviso("estilos animados apagados en esta compu (la prueba no se corrió o no salió)")
 
 print()
 if mal:

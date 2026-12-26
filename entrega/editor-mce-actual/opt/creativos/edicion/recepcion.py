@@ -1,7 +1,9 @@
 """RECEPCIÓN de un crudo: entender el video antes de editar y armar un corte en bruto limpio.
 Uso (Python de Studio MCE): python recepcion.py <carpeta> [--modelo medium]
 Entrada: <carpeta>/crudo.(mov|mp4).  Salida en <carpeta>/recepcion/:
-  palabras.json   tiempos de palabra con alineación forzada (WhisperX)
+  palabras.json   tiempos de palabra. Normalmente las escribe el motor (studio-engine transcribe_local) antes de
+                  correr esto; si no están, se transcribe acá con faster-whisper y su VAD Silero (MIT)
+  mirada.json     (opcional, del motor) tramos donde la persona no mira a cámara: la frase se marca, no se corta
   frases.json     frases con su estado: QUEDA / RETOMA (se descarta) / REVISAR (posible charla fuera de cámara)
   informe.md      lo que se cortó y por qué, para que Claude (y el dueño) lo revisen
   keep.json       tramos a conservar (segundos del crudo), listos para el corte
@@ -16,16 +18,19 @@ MODELO = sys.argv[sys.argv.index("--modelo") + 1] if "--modelo" in sys.argv else
 HILOS = max(4, os.cpu_count() or 4)
 BEAM2 = int(os.environ.get("BEAM_ESCUCHA2", "1"))
 RAPIDA = "--rapida" in sys.argv                 # (2026-12-11) transcripcion de CapCut: sin 2da escucha (no se carga Whisper)
+# (2026-12-26) el motor ya transcribió con large-v3-turbo sobre el audio entero: no hay 2da escucha con otro modelo
+RAPIDA = RAPIDA or "--motor" in sys.argv
 SOLO_PALABRAS = "--solo-palabras" in sys.argv   # (2026-12-11) Maxima calidad: escribe palabras.json y sale (se combina con CapCut)
 RESPETAR_ = "--respetar" in sys.argv   # (2026-12-11) todos los núcleos: en la compu del cliente suele haber 8 o más
-_WX = None
-def modelo_wx():
-    """(2026-12-11, velocidad) el modelo se carga UNA vez y sirve para las dos escuchas (cargarlo tarda ~1 min)"""
-    global _WX
-    if _WX is None:
-        import whisperx
-        _WX = whisperx.load_model(MODELO, device="cpu", compute_type="int8", language="es", threads=HILOS)
-    return _WX
+_FW = None
+def modelo_fw():
+    """(2026-12-11, velocidad) el modelo se carga UNA vez y sirve para las dos escuchas (cargarlo tarda ~1 min).
+    (2026-12-26) faster-whisper directo con su VAD Silero: sin WhisperX ni el alineador (S-046)."""
+    global _FW
+    if _FW is None:
+        from faster_whisper import WhisperModel
+        _FW = WhisperModel(MODELO, device="cpu", compute_type="int8", cpu_threads=HILOS, local_files_only=True)
+    return _FW
 OUT = os.path.join(D, "recepcion"); os.makedirs(OUT, exist_ok=True)
 CRUDO = next(os.path.join(D, f) for f in ("crudo.mov", "crudo.mp4", "crudo.MOV") if os.path.exists(os.path.join(D, f)))
 GAP_FRASE, PAUSA_MAX, PAUSA_QUEDA = 0.55, 1.0, 0.22
@@ -39,13 +44,15 @@ pal_f = os.path.join(OUT, "palabras.json")
 if os.path.exists(pal_f):
     W = json.load(open(pal_f, encoding="utf-8"))
 else:
-    import whisperx
-    audio = whisperx.load_audio(CRUDO)
-    m = modelo_wx()
-    r = m.transcribe(audio, batch_size=8, language="es", chunk_size=6)   # pedazos chicos: las retomas seguidas no se fusionan
-    am, meta = whisperx.load_align_model(language_code="es", device="cpu")
-    al = whisperx.align(r["segments"], am, meta, audio, "cpu", return_char_alignments=False)
-    W = [{"w": x["word"], "a": x.get("start"), "b": x.get("end"), "s": round(x.get("score", 0) or 0, 2)} for x in al["word_segments"]]
+    # respaldo cuando el motor no puede transcribir en esta compu: VAD Silero de faster-whisper (MIT); silencios de
+    # medio segundo separan segmentos, así dos retomas seguidas no se fusionan
+    _raw = subprocess.run(["ffmpeg", "-v", "error", "-protocol_whitelist", "file", "-i", CRUDO, "-map", "0:a:0", "-ac", "1",
+                           "-ar", "16000", "-f", "f32le", "-"], capture_output=True).stdout
+    segs, _ = modelo_fw().transcribe(np.frombuffer(_raw, np.float32), language="es", word_timestamps=True, beam_size=5,
+                                     vad_filter=True, vad_parameters={"min_silence_duration_ms": 500, "speech_pad_ms": 200},
+                                     condition_on_previous_text=False)
+    W = [{"w": x.word.strip(), "a": round(x.start, 3), "b": round(x.end, 3), "s": round(x.probability or 0, 2)}
+         for q in segs for x in (q.words or []) if x.word.strip()]
     for i, x in enumerate(W):                      # números sin tiempo (ej. "13.600"): interpolar con los vecinos
         if x["a"] is None:
             pa = next((W[j]["b"] for j in range(i - 1, -1, -1) if W[j]["b"] is not None), 0)
@@ -177,6 +184,16 @@ for f in frases:   # murmullos sueltos: solo sonidos de relleno o algo que el tr
         dudoso = sum(x["s"] for x in f["pal"]) / max(1, len(f["pal"])) < 0.3 and f["b"] - f["a"] < 0.5
         if relleno or dudoso:
             f["estado"], f["motivo"] = "REVISAR", "murmullo suelto (muy corto) -> se saca"
+# (2026-12-26) mirada del motor: una frase dicha casi toda mirando fuera de cámara (leyendo, hablando con alguien)
+# se MARCA para que la persona la vea en «Revisá el corte». Nunca se corta sola: sigue tildada (S-047).
+_mir = os.path.join(OUT, "mirada.json")
+if os.path.exists(_mir):
+    for a_, b_ in json.load(open(_mir, encoding="utf-8")):
+        for f in frases:
+            dentro = min(f["b"], b_) - max(f["a"], a_)
+            if f["estado"] == "QUEDA" and not f.get("mirada") and dentro > 0 and dentro >= 0.6 * max(0.01, f["b"] - f["a"]):
+                f["mirada"] = True
+                f["motivo"] += " no mira a cámara: revisala"
 aj = os.path.join(D, "recepcion_ajustes.json")
 if os.path.exists(aj):
     for k, v in json.load(open(aj, encoding="utf-8")).get("forzar", {}).items():
@@ -215,7 +232,7 @@ for a, b, i in keep:
         fus[-1][1] = max(fus[-1][1], b)
     else: fus.append([a, b, i])
 # ---------- 4b. segunda escucha, tramo por tramo: tartamudeos / retomas que el transcriptor no escribió ----------
-fw = None if (RESPETAR_ or RAPIDA) else modelo_wx().model   # el mismo modelo de la 1ra escucha (sin cargarlo otra vez)
+fw = None if (RESPETAR_ or RAPIDA) else modelo_fw()   # el mismo modelo de la 1ra escucha (sin cargarlo otra vez)
 VAC = {"que", "de", "la", "el", "en", "a", "los", "las", "un", "una", "su", "lo", "es", "se", "con", "por", "mi", "tu"}
 ENFASIS = {"chau", "si", "no", "muy", "mucho", "mucha", "muchas", "muchos", "gracias", "dale", "bueno", "ya", "hola", "nunca", "siempre", "todo"}
 nuevos, log2 = [], []

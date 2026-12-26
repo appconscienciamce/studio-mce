@@ -12,6 +12,7 @@ Layout under the home folder (same relative layout the old server used under /op
   venv/         the Python environment made by the installer
   datos/        the person's data (library, music, brand, token)
   trabajos/     one folder per video job
+  motor/        studio-engine (its own Python, the pinned ffmpeg and the models), see engine_bridge.py
   config.json   settings (see config_defaults)
 
 Only the standard library is used here, because the engine scripts import this module too.
@@ -46,12 +47,13 @@ DATOS = HOME / "datos"
 TRABAJOS = HOME / "trabajos"
 MOTOR = CREATIVOS / "edicion"
 FUENTES = EDITOR / "extras" / "fuentes"
+ENGINE = HOME / "motor"
 CONFIG = HOME / "config.json"
 TOKEN_FILE = DATOS / "local_token"
 
 IS_WIN = sys.platform == "win32"
 
-ENGINE_VERSION = "1.0.0"   # shown by GET /api/version
+ENGINE_VERSION = "1.1.0"   # shown by GET /api/version
 API_VERSION = 2            # the contract Business negotiates against; bump when a route changes shape
 
 
@@ -78,8 +80,15 @@ def ffpath(path):
     return str(path).replace("\\", "/").replace(":", "\\:")
 
 
-def nltk_data():
-    return HOME / "modelos" / "nltk_data"
+def ffmpeg_dir():
+    """The folder of the pinned ffmpeg build that studio-engine installed (motor/assets/ffmpeg-*), or None.
+    The editor uses the same build, so a person never installs ffmpeg by hand. Only a build whose asset.json
+    marker is there counts (the engine writes it after checking every file's sha256)."""
+    exe = "ffmpeg.exe" if IS_WIN else "ffmpeg"
+    for d in sorted((ENGINE / "assets").glob("ffmpeg-*")):
+        if (d / "asset.json").is_file() and (d / exe).is_file() and (d / exe.replace("ffmpeg", "ffprobe")).is_file():
+            return d
+    return None
 
 
 def export_env():
@@ -96,7 +105,9 @@ def export_env():
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     os.environ["HF_DATASETS_OFFLINE"] = "1"
     os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
-    os.environ["NLTK_DATA"] = str(nltk_data())   # whisperx's sentence tokenizer, placed by the installer
+    ff = ffmpeg_dir()
+    if ff is not None and str(ff) not in os.environ.get("PATH", "").split(os.pathsep):
+        os.environ["PATH"] = str(ff) + os.pathsep + os.environ.get("PATH", "")
 
 
 def ensure_dirs():
@@ -128,7 +139,8 @@ def config_defaults():
         "allow_dev_origin": False,     # also accept http://localhost:3000 (a Business dev server); never on in production
         "team_styles": False,          # unlock the team-only styles (none ship in this build)
         "allow_music_download": False,  # music from a link (yt-dlp): off, see docs/LOCAL_MODE.md
-        "enable_hyperframes": False,   # animated styles that need the HyperFrames renderer: off until its license is verified
+        "enable_hyperframes": False,   # animated styles that need the HyperFrames renderer: on only where the installer verified it
+        "serve_ui": None,              # serve the engine's own web page; None = yes until paired, no once paired (Business has the UI)
         "port": 8800,
     }
 
@@ -319,13 +331,64 @@ def copy_fonts(dest_dir):
     (Path(dest_dir) / "fuentes.css").write_text(font_css("fuentes/"), encoding="utf-8", newline="\n")
 
 
-def hyperframes_bin():
-    """HyperFrames CLI installed by `npm ci` from estudio-ia/paquete/package-lock.json (never fetched with npx)."""
-    return str(PAQUETE / "node_modules" / ".bin" / ("hyperframes.cmd" if IS_WIN else "hyperframes"))
+HYPERFRAMES_STATE = HOME / "herramientas" / "hyperframes.json"   # browser path + sha256, written by animados.py
+
+
+def node_bin():
+    """Node 22 placed by the one-command installer (herramientas/node), else the one on PATH."""
+    exe = HOME / "herramientas" / "node" / ("node.exe" if IS_WIN else "bin/node")
+    if exe.is_file():
+        return str(exe)
+    import shutil
+    return shutil.which("node") or "node"
+
+
+def hyperframes_cmd():
+    """The HyperFrames CLI run by Node itself (no .cmd shim, never npx): ["node", ".../hyperframes.mjs"]."""
+    return [node_bin(), str(PAQUETE / "node_modules" / "hyperframes" / "bin" / "hyperframes.mjs")]
+
+
+def hyperframes_state():
+    try:
+        st = json.loads(HYPERFRAMES_STATE.read_text(encoding="utf-8"))
+        return st if os.path.isfile(st.get("browser", "")) else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def hyperframes_env(with_browser=True):
+    """Environment for a HyperFrames render: its caches inside STUDIO_HOME, the browser the installer verified, the
+    engine's pinned ffmpeg, and every phone-home switched off. Nothing is downloaded while rendering."""
+    env = dict(os.environ)
+    node_dir = os.path.dirname(node_bin())
+    env["PATH"] = node_dir + os.pathsep + env.get("PATH", "")
+    env.update({"HYPERFRAMES_CACHE_DIR": str(HOME / "herramientas" / "hyperframes-cache"),
+                "HYPERFRAMES_CONFIG_DIR": str(HOME / "herramientas" / "hyperframes-config"),
+                "HYPERFRAMES_NO_TELEMETRY": "1", "HYPERFRAMES_NO_UPDATE_CHECK": "1", "HYPERFRAMES_SKIP_SKILLS": "1",
+                "DO_NOT_TRACK": "1", "npm_config_update_notifier": "false"})
+    ff = ffmpeg_dir()
+    if ff is not None:
+        suffix = ".exe" if IS_WIN else ""
+        env["HYPERFRAMES_FFMPEG_PATH"] = str(ff / f"ffmpeg{suffix}")
+        env["HYPERFRAMES_FFPROBE_PATH"] = str(ff / f"ffprobe{suffix}")
+    st = hyperframes_state() if with_browser else None
+    if st:
+        env["HYPERFRAMES_BROWSER_PATH"] = st["browser"]
+    return env
 
 
 def hyperframes_enabled():
-    return bool(load_config().get("enable_hyperframes"))
+    return bool(load_config().get("enable_hyperframes")) and hyperframes_state() is not None
+
+
+def serve_ui(cfg=None):
+    """Whether this install serves its own web page. Explicit true/false in config.json wins; by default a
+    computer paired with Business does not (the person uses Business's screens), an unpaired one does."""
+    cfg = cfg if cfg is not None else load_config()
+    v = cfg.get("serve_ui")
+    if isinstance(v, bool):
+        return v
+    return not cfg.get("device_id")
 
 
 # ---------- what the installer does NOT copy ----------

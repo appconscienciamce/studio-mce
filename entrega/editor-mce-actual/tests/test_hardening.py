@@ -42,7 +42,22 @@ class Offline(unittest.TestCase):
             self.assertEqual(os.environ["HF_HUB_OFFLINE"], "1")
             self.assertEqual(os.environ["TRANSFORMERS_OFFLINE"], "1")
             self.assertEqual(os.environ["HF_HOME"], str(SH.hf_home()))
-            self.assertTrue(os.environ["NLTK_DATA"].endswith("nltk_data"))
+
+    def test_export_env_puts_the_engine_media_tool_first(self):
+        name = "ffmpeg.exe" if SH.IS_WIN else "ffmpeg"
+        d = SH.ENGINE / "assets" / "ffmpeg-test-9.1"
+        d.mkdir(parents=True, exist_ok=True)
+        for n in (name, name.replace("ffmpeg", "ffprobe")):
+            (d / n).write_bytes(b"x")
+        try:
+            self.assertIsNone(SH.ffmpeg_dir())            # no asset.json marker: not a checked install
+            (d / "asset.json").write_text("{}", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"PATH": "/usr/bin"}):
+                SH.export_env()
+                self.assertEqual(os.environ["PATH"].split(os.pathsep)[0], str(d))
+        finally:
+            import shutil
+            shutil.rmtree(SH.ENGINE / "assets", ignore_errors=True)
 
 
 class Download(unittest.TestCase):
@@ -105,7 +120,7 @@ class Locks(unittest.TestCase):
     def test_every_requirement_has_hashes(self):
         import re
         req = os.path.join(HERE, "requisitos")
-        for n in ("lock-cpu.txt", "lock-gpu.txt", "pip.lock", "ytdlp.lock"):
+        for n in ("lock-cpu.txt", "pip.lock", "ytdlp.lock"):
             txt = open(os.path.join(req, n), encoding="utf-8").read()
             pk = re.findall(r"^[A-Za-z0-9_.\-]+==", txt, re.M)
             blocks = re.split(r"^(?=[A-Za-z0-9_.\-]+==)", txt, flags=re.M)[1:]

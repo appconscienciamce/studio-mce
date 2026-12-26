@@ -45,9 +45,9 @@ import sys
 import studio_home as _home
 if not _home.hyperframes_enabled():
     sys.exit("Los estilos animados (HyperFrames) están desactivados. Ver docs/LOCAL_MODE.md.")
-HFBIN = _home.hyperframes_bin()
-if not os.path.exists(HFBIN):
-    sys.exit("Falta HyperFrames: correr «npm ci» en la carpeta estudio-ia/paquete (ver docs/LOCAL_MODE.md).")
+HF = _home.hyperframes_cmd()
+if not os.path.exists(HF[-1]) or _home.hyperframes_state() is None:
+    sys.exit("Faltan los estilos animados: correr «python animados.py instalar» en estudio-ia/paquete.")
 D = os.path.abspath(sys.argv[1])
 P = os.path.join(D, "e4")
 R = os.path.join(D, "recepcion")
@@ -56,8 +56,8 @@ plan = json.load(open(os.path.join(D, "plan_e4.json"), encoding="utf-8"))
 WORKERS = sys.argv[sys.argv.index("--workers") + 1] if "--workers" in sys.argv else "auto"
 
 
-def sh(*a, cwd=None):
-    r = subprocess.run(a, capture_output=True, text=True, cwd=cwd)
+def sh(*a, cwd=None, env=None):
+    r = subprocess.run(a, capture_output=True, text=True, cwd=cwd, env=env)
     if r.returncode:
         print((r.stdout or "")[-1500:], (r.stderr or "")[-2500:]); sys.exit(1)
     return r
@@ -428,7 +428,8 @@ if "--solo-armar" in sys.argv:
 # ---------- render + musica ----------
 SIN = os.path.join(D, "_e4_sin_musica.mp4")
 print("renderizando con HyperFrames...", flush=True)
-sh(HFBIN, "render", P, "-o", SIN, "--quality", "draft" if "--borrador" in sys.argv else "looks", "--workers", WORKERS)
+sh(*HF, "render", P, "-o", SIN, "--quality", "draft" if "--borrador" in sys.argv else "looks", "--workers", WORKERS,
+   env=_home.hyperframes_env())   # pinned browser, no telemetry or update check: nothing is downloaded meanwhile
 SAL = os.path.join(D, "final_e4.mp4")
 mus = plan.get("musica")
 if mus:

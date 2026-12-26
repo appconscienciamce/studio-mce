@@ -681,7 +681,7 @@ class Whitelist(unittest.TestCase):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         bad = []
         for rel in ("servidor.py", "recursos.py", "clips_largos.py", "formatos_ia.py", "cambios_audio.py", "subidas.py",
-                    os.path.join("motor", "recepcion.py"), os.path.join("opt", "creativos", "edicion", "recepcion.py")):
+                    os.path.join("opt", "creativos", "edicion", "recepcion.py")):
             for n, ln in enumerate(open(os.path.join(root, rel), encoding="utf-8"), 1):
                 if re.search(r'"ff(mpeg|probe)",', ln) and ('"-i"' in ln or '"ffprobe"' in ln) and "lavfi" not in ln and "concat" not in ln:
                     if "protocol_whitelist" not in ln:

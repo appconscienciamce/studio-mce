@@ -17,6 +17,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 import ai_provider
+import engine_bridge
 import business_token
 import jobprocs
 import emparejar
@@ -345,6 +346,39 @@ def transcribir_con_capcut(t, d, log, escribir):
     t["transcribio"] = "calidad"; return []
 
 
+def escuchar_con_motor(t, d, log):
+    """(2026-12-26) Transcribe con studio-engine (y marca dónde no mira a cámara). Devuelve los argumentos extra para
+    recepcion.py. Si el motor no puede en esta compu, recepcion.py transcribe con su respaldo (faster-whisper)."""
+    rec = d / "recepcion"
+    if (rec / "palabras.json").exists():
+        return ["--motor"] if t.get("transcribio") == "motor" else []
+    rec.mkdir(exist_ok=True)
+    crudo = next((d / f for f in ("crudo.mov", "crudo.mp4", "crudo.MOV") if (d / f).exists()), None)
+    if crudo is None:
+        return []
+    try:
+        r = engine_bridge.listen(crudo, rec, log, d.name, cancelled=lambda: cancelado(d))
+    except engine_bridge.EngineUnavailable:
+        t["transcribio"] = "propia"; return []
+    except engine_bridge.EngineFailed as e:
+        if cancelado(d):
+            raise Cancelado()
+        with open(log, "a", encoding="utf-8") as lf:
+            lf.write(f"[el motor no pudo transcribir ({e.code}): se usa la transcripción propia]\n")
+        for f in ("palabras.json", "mirada.json"):
+            (rec / f).unlink(missing_ok=True)
+        t["transcribio"] = "propia"; return []
+    t["transcribio"] = "motor"; t["mirada"] = r["gaze"]
+    return ["--motor"]
+
+
+def mirada_marcada(d):
+    try:
+        return any(x.get("mirada") for x in json.loads((d / "recepcion" / "frases.json").read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return False
+
+
 def dimensiones(f):
     out = subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-select_streams", "v:0", "-show_entries",
                           "stream=width,height:stream_side_data=rotation", "-of", "json", str(f)], capture_output=True, text=True, timeout=60).stdout
@@ -399,6 +433,8 @@ def _procesar(tid, t):
                 t["audio_hecho"] = limpiar_audio(d, log)
                 t["seg_audio"] = round(time.time() - ta)
             extra_rec = transcribir_con_capcut(t, d, log, escribir)       # rapida / calidad (solo en la compu, con CapCut)
+            if not extra_rec:
+                extra_rec = escuchar_con_motor(t, d, log)
             correr([*script("recepcion"), str(d), *respetar, *extra_rec], MOTOR, log)
             hacer_previa(d, log)          # light 480p copy for the page (a failure never stops the job)
             if t.get("revisar", True) and not respetar:
@@ -408,7 +444,7 @@ def _procesar(tid, t):
         else:
             if (d / "recepcion_ajustes.json").exists() and t.get("ajustado"):
                 paso(3)
-                correr([*script("recepcion"), str(d), *(["--rapida"] if t.get("transcribio") == "rapida" else [])], MOTOR, log)     # rehace los tramos con lo que tildó la persona
+                correr([*script("recepcion"), str(d), *({"rapida": ["--rapida"], "motor": ["--motor"]}.get(t.get("transcribio"), []))], MOTOR, log)     # rehace los tramos con lo que tildó la persona
         paso(3)
         if not (t.get("reusa") and (d / "recepcion" / "bruto.mp4").exists()):   # "otro estilo" reusa el corte ya hecho
             w, h = dimensiones(next(d.glob("crudo.*")))
@@ -418,6 +454,8 @@ def _procesar(tid, t):
         t["aviso"] = None
         if control.exists() and "FRENADO" in control.read_text(encoding="utf-8", errors="ignore"):
             t["aviso"] = "El control automático marcó algo para revisar en el corte (una palabra repetida o partida). Miralo antes de publicar."
+        elif not t.get("revisar", True) and mirada_marcada(d):
+            t["aviso"] = "En algunas frases no mirás a cámara. Quedaron en el video: miralo antes de publicar."
         paso(4)
         bruto = d / "recepcion" / "bruto.mp4"; final = d / "final.mp4"
         if t["formato"] in ESTILOS_IA:
@@ -1482,6 +1520,9 @@ class Guardia:
                     return await self._corto(send, 401, b'{"error":"llave"}', b"application/json")
         if scope["path"] in RUTAS_PUBLICAS and scope["method"] not in ("GET", "HEAD"):
             return await self._corto(send, 405, b'{"error":"metodo"}', b"application/json", extra)
+        if not es_api and not scope["path"].startswith("/fuentes/") and not SH.serve_ui(SH.load_config()):
+            # a paired computer is used from Business's screens: its own page is off unless serve_ui is true (S-049)
+            return await self._corto(send, 404, b"no")
 
         async def con_cabeceras(m):
             if m["type"] == "http.response.start":

@@ -35,7 +35,8 @@ def _version(cmd):
         return None
 
 
-def revisar(home):
+def revisar(home, minimo_gb=10):
+    # 10 GB before installing (the install itself takes ~7); once installed only room to work is needed.
     r = []
     v = sys.version_info
     if PY_MIN <= (v.major, v.minor) <= PY_MAX:
@@ -52,7 +53,9 @@ def revisar(home):
             r.append(("FALTA", "ffmpeg con subtítulos (libass)", "instalá una versión completa de ffmpeg (por ejemplo la de gyan.dev en Windows o brew en Mac)"))
     else:
         r.append(("FALTA", "ffmpeg y ffprobe", "instalá ffmpeg y que quede en el PATH (Windows: ffmpeg.org o winget; Mac: brew install ffmpeg)"))
-    node = shutil.which("node")
+    # The pinned Node the installer placed wins over the one on PATH (that is the one the animated styles use).
+    fijado = os.path.join(home, "herramientas", "node", "node.exe" if os.name == "nt" else os.path.join("bin", "node"))
+    node = fijado if os.path.isfile(fijado) else shutil.which("node")
     nv = _version([node, "--version"]) if node else None
     if nv and nv >= NODE_MIN:
         r.append(("OK", f"Node.js {nv[0]}.{nv[1]} (solo para los estilos animados)", ""))
@@ -64,7 +67,7 @@ def revisar(home):
         open(probe, "w").close(); os.remove(probe)
         r.append(("OK", f"se puede escribir en {home}", ""))
         libre = shutil.disk_usage(home).free / 2**30
-        r.append(("OK" if libre >= 10 else "FALTA", f"espacio libre {libre:.0f} GB (mínimo 10 GB)", "" if libre >= 10 else "liberá espacio en el disco"))
+        r.append(("OK" if libre >= minimo_gb else "FALTA", f"espacio libre {libre:.1f} GB (mínimo {minimo_gb} GB)", "" if libre >= minimo_gb else "liberá espacio en el disco"))
     except OSError as e:
         r.append(("FALTA", f"escribir en {home} ({e})", "elegí otra carpeta con la variable STUDIO_HOME"))
     ram = _ram_gb()

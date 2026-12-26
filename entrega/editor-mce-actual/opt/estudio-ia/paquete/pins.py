@@ -18,15 +18,13 @@ DF_ARCH = {  # (sistema, procesador) -> (archivo del release, sha256)
     ("Linux", "x86_64"): ("x86_64-unknown-linux-musl", "70775e251eee44c0f2451a1e833326cf8bcbbe304d3e7cd12851e6fce72ef7da"),
     ("Linux", "aarch64"): ("aarch64-unknown-linux-gnu", "14e02a1c0028f3ca0bdf83b62b3336e56ba0556894ef295a95e8573f06557166"),
 }
-# Modelos de voz de Hugging Face, fijados por commit (revisión). Licencias: faster-whisper (Systran) MIT; alineación wav2vec2 Apache-2.0.
+# Modelos de voz de Hugging Face, fijados por commit (revisión). Licencia: faster-whisper (Systran) MIT.
+# Los usan los estilos que vuelven a escuchar el corte y el respaldo de la transcripción (S-046). La transcripción
+# del corte la hace studio-engine con su propio modelo (large-v3-turbo, MIT), verificado por sha256.
 MODELOS_HF = [
     ("Systran/faster-whisper-medium", "08e178d48790749d25932bbc082711ddcfdfbc4f"),
     ("Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120"),
-    ("jonatasgrosman/wav2vec2-large-xlsr-53-spanish", "96d7e9b4e4a78af515a3c6d3cee7c0826045d276"),
 ]
-NLTK_URL = "https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/tokenizers/punkt_tab.zip"
-NLTK_SHA = "e57f64187974277726a3417ca6f181ec5403676c717672eef6a748a7b20e0106"
-# whisperx fetches this sentence tokenizer at alignment time if it is missing, so it is installed here (NLTK_DATA points at it).
 
 
 def sha256(path):
