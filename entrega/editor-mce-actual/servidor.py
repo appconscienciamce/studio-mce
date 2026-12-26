@@ -560,7 +560,12 @@ async def sesion(req):
                          "subtitulos": {"estilos": list(SUBS_CONFIG), "disponible": _subs is not None},
                          "capacidades": {"clips": True, "ia": ai_provider.paired(), "subidas": True, "previa": True,
                                          "musica_link": bool(SH.load_config().get("allow_music_download")),
-                                         "animados": SH.hyperframes_enabled()},
+                                         "animados": SH.hyperframes_enabled(),
+                                         # additive (api 2): which animated styles this computer can run, and the photos
+                                         # each photo style needs from Mis fotos y videos
+                                         "estilos_animados": [e for e in getattr(formatos_ia, "ESTILOS_HF", ())
+                                                              if e in formatos_de(v)],
+                                         "fotos_minimas": {e: n for e, n in FOTOS_MINIMAS.items() if e in formatos_de(v)}},
                          "limites": {"reel_bytes": MAX_BYTES, "clips_bytes": _cl.MAX_BYTES, "clips_segundos": _cl.MAX_SEG,
                                  "parte_bytes": subidas.PARTE_MAX},
                          "espacio_libre_bytes": libre})
@@ -827,7 +832,7 @@ def faltan_fotos(k, formato, recursos):
     if formato not in FOTOS_MINIMAS:
         return None
     hay = sum(1 for r in BIBLIO.para_editar(huella(k), album_pedido(recursos, formato), sin_etiqueta=True) if r.get("tipo") == "foto")
-    return None if hay >= FOTOS_MINIMAS[formato] else formatos_ia.FALTAN_FOTOS + "."
+    return None if hay >= FOTOS_MINIMAS[formato] else formatos_ia.faltan_fotos_msg(formato)
 
 
 SIN_CORTE_RE = re.compile(

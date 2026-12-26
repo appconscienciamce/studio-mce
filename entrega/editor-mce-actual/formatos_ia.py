@@ -3,7 +3,7 @@ panel), un PLANIFICADOR (Claude, a través de MCE Business: ver ai_provider.py) 
 después corre el motor de cada estilo. No se generan imágenes: los estilos con fotos usan las que sube la persona (Mis fotos y videos).
 
 Estilos:  basico · basico-fotos · cine · cine-fotos · neon · puntos (con 4 fotos o más de la persona)
-          (+ explicador y paneles si enable_hyperframes está activo)
+          (+ explicador, y paneles con 3 fotos o más, si los estilos animados pasaron su prueba en esta compu)
 Uso:      run(estilo, carpeta_trabajo, bruto_mp4, final_mp4, titulo="", cta="", log=ruta)
 """
 import concurrent.futures as cf
@@ -19,23 +19,27 @@ ESTILOS = {
     "basico": "Básico", "basico-fotos": "Básico con fotos", "neon": "Tarjetas de luz", "puntos": "Ilustración",
     "paneles": "Paneles", "explicador": "Explicador", "cine": "Cine", "cine-fotos": "Cine con imágenes",
 }
-ESTILOS_HF = ("explicador",)                 # necesitan el renderizador HyperFrames: apagados salvo enable_hyperframes
-ESTILOS_SIN_IMAGENES = ("paneles",)   # dependía de imágenes generadas con IA: apagado
+ESTILOS_HF = ("explicador", "paneles")      # necesitan el renderizador HyperFrames: apagados salvo enable_hyperframes
+ESTILOS_SIN_IMAGENES = ()                # ninguno depende ya de imágenes generadas con IA
 # Estilos que se arman SOLO con las fotos de la persona (Mis fotos y videos): piden un mínimo para arrancar.
-FOTOS_MINIMAS = {"neon": 4, "puntos": 4}
+FOTOS_MINIMAS = {"neon": 4, "puntos": 4, "paneles": 3}
 FALTAN_FOTOS = "Subí al menos 4 fotos en Recursos"
+
+
+def faltan_fotos_msg(estilo):
+    return f"Subí al menos {FOTOS_MINIMAS[estilo]} fotos en Recursos."
 for _k in ESTILOS_SIN_IMAGENES + (ESTILOS_HF if not _home.hyperframes_enabled() else ()):
     ESTILOS.pop(_k, None)
 def _cancelado(log):
     return os.path.exists(os.path.join(os.path.dirname(log), "cancelado"))
 
 
-def sh(cmd, log, cwd=None):
+def sh(cmd, log, cwd=None, env=None):
     if _cancelado(log):
         raise Cancelado()
     with open(log, "a", encoding="utf-8") as lf:
         lf.write("\n$ " + " ".join(map(str, cmd)) + "\n"); lf.flush()
-        r = subprocess.run(list(map(str, cmd)), cwd=cwd, stdout=lf, stderr=subprocess.STDOUT, text=True)
+        r = subprocess.run(list(map(str, cmd)), cwd=cwd, env=env, stdout=lf, stderr=subprocess.STDOUT, text=True)
     if _cancelado(log):
         raise Cancelado()
     if r.returncode:
@@ -236,7 +240,7 @@ SIS = ("Sos el editor de video de la base. Recibís la transcripción de un vide
 
 
 # ---------------- estilos ----------------
-ESTILOS_PROPIOS = ("basico", "basico-fotos", "cine", "cine-fotos", "neon", "puntos")   # donde entran las fotos y videos de la persona
+ESTILOS_PROPIOS = ("basico", "basico-fotos", "cine", "cine-fotos", "neon", "puntos", "paneles")   # donde entran las fotos y videos de la persona
 
 
 def fotos_de(recursos):
@@ -281,7 +285,7 @@ def run(estilo, d, bruto, final, titulo="", cta="", log=None, extra="", recursos
     if estilo in FOTOS_MINIMAS:
         recursos = fotos_de(recursos)
         if len(recursos) < FOTOS_MINIMAS[estilo]:
-            raise RuntimeError(FALTAN_FOTOS + ".")
+            raise RuntimeError(faltan_fotos_msg(estilo))
     propios = REGLAS_PROPIAS.format(cat=catalogo(recursos)) + "\n" if recursos else ""
 
 
@@ -406,6 +410,52 @@ Solo fotos de la lista (por su código R), cada una una vez, en el momento en qu
 
     if estilo in ESTILOS_HF and not _home.hyperframes_enabled():
         raise RuntimeError("Este estilo animado está desactivado en esta instalación (ver docs/LOCAL_MODE.md).")
+
+    if estilo == "paneles":
+        import fotos_estilo
+        D3 = os.path.join(d, "e3"); P3 = os.path.join(D3, "proy")
+        os.makedirs(os.path.join(P3, "assets", "img"), exist_ok=True); os.makedirs(os.path.join(P3, "assets", "sfx"), exist_ok=True)
+        plan = llm(SIS, f"""Transcripción ({dur:.1f} s): {tx}
+{propios}Estilo PANELES: título de entrada, la cámara se achica en un marco mientras aparece un panel tipo app, tarjetas en 3D con fotos de la persona, frase grande y placa final.
+Devolvé {{
+ "titulo": {{"over": "2-3 PALABRAS", "texto": "frase corta", "dorada": "una palabra de texto"}},
+ "chat": {{"de": s, "a": s, "pedido": "lo que se le pide a la IA en 1 frase", "items": ["paso 1", "paso 2", "paso 3"]}},
+ "imagenes": {{"de": s, "a": s, "over": "2-4 PALABRAS", "titulo": "frase corta", "dorada": "palabra", "recursos": ["R1", "R2", "R3"]}},
+ "frase": {{"de": s, "a": s, "over": "2-4 PALABRAS", "texto": "frase muy corta", "dorada": "palabra"}},
+ "circulos": [{{"de": s, "a": s, "recurso": "R4", "etiqueta": "1-2 palabras"}}, ... 0 a 2],
+ "claves": [palabras clave del subtítulo]
+}}
+Las tarjetas son 3 fotos distintas de la lista y los círculos otras (cada código una vez).
+Tiempos: título de 0 a 3; chat entre 3 y 9 s de largo; imagenes 3.5 a 4.5 s; frase 2.5 a 3 s; nada se pisa; todo termina antes de {dur - 0.5:.1f}.""", log)
+        im = plan.get("imagenes") or {}
+        tarjetas = [it["r"] for it in elegir_propios([{"recurso": c} for c in (im.get("recursos") or [])], recursos, False)][:3]
+        for r in recursos:                      # siempre 3 tarjetas: completa con las que no eligió
+            if len(tarjetas) >= 3:
+                break
+            if all(r is not x for x in tarjetas):
+                tarjetas.append(r)
+        # R codes count over the whole list; a photo already on a card is not repeated in a circle
+        circ = [c for c in elegir_propios(plan.get("circulos"), recursos, False) if all(c["r"] is not x for x in tarjetas)][:2]
+        for k, c in enumerate(circ):
+            fotos_estilo.recortar(c["r"]["ruta"], os.path.join(P3, "assets", "img", f"g{k}.png"), 600, 600)
+        for k, r in enumerate(tarjetas):
+            fotos_estilo.recortar(r["ruta"], os.path.join(P3, "assets", "img", f"i{k}.png"), 600, 800)
+        plan["circulos"] = [{x: v for x, v in c.items() if x not in ("r", "recurso")} for c in circ]
+        anotar_usados(d, [{"r": r, "de": im.get("de"), "a": im.get("a")} for r in tarjetas] + circ)
+        shutil.copy(bruto, os.path.join(P3, "assets", "cam.mp4"))
+        sfx = _home.MOTOR / "e3" / "proy" / "assets" / "sfx"
+        for f in os.listdir(sfx):
+            shutil.copy(sfx / f, os.path.join(P3, "assets", "sfx", f))
+        silencio(os.path.join(P3, "assets"), dur)
+        plan["dur"] = round(dur, 2)
+        json.dump(plan, open(os.path.join(D3, "plan_e3.json"), "w", encoding="utf-8"), ensure_ascii=False)
+        json.dump([[p, a] for p, a, _ in w], open(os.path.join(D3, "palabras_out.json"), "w", encoding="utf-8"), ensure_ascii=False)
+        sh([PY, str(_home.EDITOR / "armar_e3_plan.py"), P3, os.path.join(D3, "palabras_out.json"), os.path.join(D3, "plan_e3.json")], log,
+           cwd=str(_home.EDITOR))
+        # the installed CLI with the pinned browser, no telemetry or update check: nothing is downloaded while it runs
+        sh([*_home.hyperframes_cmd(), "render", P3, "-o", final, "--quality", "standard", "--workers", "2"], log, cwd=P3,
+           env=_home.hyperframes_env())
+        return
 
     if estilo == "explicador":
         R = os.path.join(d, "e4", "recepcion"); os.makedirs(R, exist_ok=True)

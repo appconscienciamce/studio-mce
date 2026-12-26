@@ -210,6 +210,16 @@ class Server(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.headers["access-control-allow-origin"], BUSINESS)
 
+    def test_session_says_which_animated_and_photo_styles_this_computer_runs(self):
+        cap = self.c.get("/api/sesion", headers=self.hdr()).json()["capacidades"]
+        for old in ("clips", "ia", "subidas", "previa", "musica_link", "animados"):
+            self.assertIn(old, cap, "existing capability fields stay")
+        formatos = self.c.get("/api/sesion", headers=self.hdr()).json()["formatos"]
+        self.assertEqual(cap["estilos_animados"], [e for e in ("explicador", "paneles") if e in formatos])
+        self.assertEqual(bool(cap["estilos_animados"]), cap["animados"])
+        self.assertEqual(cap["fotos_minimas"].get("neon"), 4)
+        self.assertEqual(cap["fotos_minimas"].get("puntos"), 4)
+
     def test_refused_tokens_are_401(self):
         now = int(time.time())
         other, _ = make_key()

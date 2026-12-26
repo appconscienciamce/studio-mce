@@ -28,11 +28,15 @@ PLANES = {
                 "frase": {"de": 8.5, "a": 9.4, "over": "AL FINAL", "texto": "se hace", "dorada": "hace"},
                 "circulos": [{"de": 4.0, "a": 6.0, "recurso": "R4", "etiqueta": "vos"}],
                 "claves": ["paso"]},
-    "explicador": {"escenas": [{"tipo": "gancho", "de": 0, "a": 2.5, "texto": "Esto cambia todo"},
-                               {"tipo": "telefono", "de": 2.5, "a": 6.5, "etiqueta": "mirá"},
-                               {"tipo": "chips", "de": 6.5, "a": 8.5, "items": ["uno", "dos", "tres"]},
-                               {"tipo": "placa_final", "de": 8.5, "a": 10.0, "texto": "Seguime"}],
-                   "marca": {}, "musica": ""},
+    "explicador": {"marca": {"acento": "#C98A1E", "fondo": "#F3E6D8", "tinta": "#2A1F1A", "verde": "#22A55A",
+                             "nombre": "la base", "cierre": "Seguime"},
+                   "claves": ["luz"],
+                   "escenas": [{"tipo": "gancho", "de": 0, "a": 2.5, "arriba": "PASO A PASO", "texto": "Tu primer <em>paso</em>",
+                                "numero": 3, "desde": 1, "abajo": "ideas"},
+                               {"tipo": "telefono", "de": 2.5, "a": 5.5, "etiqueta": "1 solo <em>video</em>"},
+                               {"tipo": "chips", "de": 5.5, "a": 8.5, "items": [["Ordenar", 5.8], ["Grabar", 6.6], ["Publicar", 7.4]]},
+                               {"tipo": "placa_final", "de": 8.5, "a": 10.0}],
+                   "musica": ""},
 }
 
 
@@ -97,6 +101,19 @@ class Render(unittest.TestCase):
     def test_puntos(self):
         d = self.correr("puntos")
         self.assertGreaterEqual(len(json.loads((d / "recursos_usados.json").read_text())), 2)
+
+    def test_paneles(self):
+        d = self.correr("paneles")
+        usados = json.loads((d / "recursos_usados.json").read_text())
+        self.assertEqual(len(usados), 4, "3 cards and 1 circle from the person's photos")
+        proy = d / "e3" / "proy"
+        index = (proy / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="fuentes.css"', index)
+        self.assertIn('src="gsap.min.js"', index)
+        self.assertNotRegex(index, r"https?://", "the composition loads nothing from the network")
+
+    def test_explicador(self):
+        self.correr("explicador")
 
 
 if __name__ == "__main__":

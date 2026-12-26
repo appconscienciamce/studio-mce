@@ -254,8 +254,9 @@ for a, b in MARCOS:
     cam_js.append(f'tl.to("#cam-frame",{{opacity:0,duration:.25}},{b-0.3:.2f});')
 import studio_home as _home
 _home.copy_gsap(D)
+_home.copy_fonts(D)      # bundled fonts only: nothing comes from a font CDN
 open(f"{D}/index.html", "w", encoding="utf-8").write(f"""<!doctype html>
-<html><head><meta charset="utf-8"><script src="gsap.min.js"></script></head>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="fuentes.css"><script src="gsap.min.js"></script></head>
 <body style="margin:0;background:{NEGRO}">
 <div id="root" data-composition-id="main" data-start="0" data-duration="{DUR}" data-width="{W}" data-height="{H}">
   <div id="bg" style="position:absolute;inset:0;background:radial-gradient(circle at 50% 30%,#2a1f14 0%,{NEGRO} 65%);z-index:0"></div>

@@ -72,6 +72,20 @@ class Photos(unittest.TestCase):
             self.assertIn(estilo, formatos_ia.ESTILOS)
             self.assertIn(estilo, formatos_ia.ESTILOS_PROPIOS)
             self.assertEqual(formatos_ia.FOTOS_MINIMAS[estilo], 4)
+        self.assertEqual(formatos_ia.FOTOS_MINIMAS["paneles"], 3, "3 cards; circles are optional")
+        self.assertEqual(formatos_ia.faltan_fotos_msg("paneles"), "Subí al menos 3 fotos en Recursos.")
+        self.assertIn("paneles", formatos_ia.ESTILOS_HF)
+
+    def test_panels_never_use_npx_and_load_local_fonts(self):
+        src = (HERE / "formatos_ia.py").read_text(encoding="utf-8")
+        rama = src[src.index('if estilo == "paneles":'):src.index('if estilo == "explicador":')]
+        self.assertNotIn("npx", rama)
+        self.assertIn("hyperframes_cmd()", rama)
+        self.assertIn("hyperframes_env()", rama)
+        self.assertNotIn("/opt/", rama)
+        plan3 = (HERE / "armar_e3_plan.py").read_text(encoding="utf-8")
+        self.assertIn("copy_fonts(D)", plan3)
+        self.assertIn("copy_gsap(D)", plan3)
 
     def test_no_generated_images_and_neutral_subtitle_mode(self):
         src = (HERE / "formatos_ia.py").read_text(encoding="utf-8")
