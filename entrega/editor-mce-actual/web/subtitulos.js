@@ -5,7 +5,7 @@
 const avz=document.getElementById('avz'); if(!avz)return;
 const CON=['basico','basico-fotos','basica','E8'];          // estilos donde valen (los demás traen los suyos)
 const FUENTES=[['poppins','Clásica',"'Poppins'",600,false],['montserrat','Fuerte',"'Montserrat'",800,true],['anton','Impacto',"'Anton'",400,true],
-  ['bebas','Titular',"'Bebas Neue'",400,true],['playfair','Elegante',"'Playfair Display'",700,false]];
+  ['bebas','Titular',"'Bebas Neue'",400,true],['tiktok','Redes',"'TikTok Sans','Poppins'",800,false],['playfair','Elegante',"'Playfair Display'",700,false]];
 const COLORES=['#F2C94C','#FFD23F','#FF9F1C','#E07A5F','#FF3B5C','#F2B8C6','#4D83FF','#7C6CF2','#3FA7D6','#3FCF8E','#8EF0B5','#FFFFFF'];
 const RES=[['color','Color de letra'],['subrayado','Subrayado'],['fondo','Fondo detrás'],['ninguno','Sin resaltar']];
 const TAM={chica:.8,media:1,grande:1.22};

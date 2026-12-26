@@ -307,6 +307,7 @@ FONT_FACES = [
     ("Playfair Display", 700, "italic", "PlayfairDisplay-BoldItalic.ttf"),
     ("Anton", 400, "normal", "Anton-Regular.ttf"),
     ("Bebas Neue", 400, "normal", "BebasNeue-Regular.ttf"),
+    ("TikTok Sans", 800, "normal", "TikTokSans36pt-ExtraBold.ttf"),     # official 4.000, github.com/tiktok/TikTokSans
     ("Nunito", 900, "normal", "Nunito-Black.ttf"),
     ("Cinzel", 400, "normal", "Cinzel.ttf"),
     ("DM Serif Display", 400, "italic", "DMSerifDisplay-Italic.ttf"),

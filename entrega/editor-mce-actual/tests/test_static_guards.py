@@ -47,8 +47,28 @@ class Guards(unittest.TestCase):
         self.assertEqual(bad, [])
 
     def test_no_font_without_a_license_file(self):
-        self.assertEqual(list(ROOT.rglob("TikTokSans*")), [])
         self.assertTrue((ROOT / "extras" / "fuentes" / "OFL.txt").exists())
+        import hashlib
+        # TikTok Sans only as the official 4.000 release (OFL-1.1), with its own licence text, byte for byte
+        oficiales = {"TikTokSans36pt-ExtraBold.ttf": "a5a77d3a794a655be41ef2fc79a09bebb24afdbe4f95d75dc257c5e77245978c",
+                     "OFL-TikTokSans.txt": "99e743f68f5eac487004c73aaca69c5d80d91ddb7b75c04bdf5f39331d9b7158"}
+        hallados = {p.name for p in ROOT.rglob("TikTokSans*")} | {p.name for p in ROOT.rglob("OFL-TikTokSans*")}
+        self.assertEqual(hallados, set(oficiales), "no other TikTok Sans file")
+        for nombre, sha in oficiales.items():
+            f = ROOT / "extras" / "fuentes" / nombre
+            self.assertEqual(hashlib.sha256(f.read_bytes()).hexdigest(), sha, nombre)
+        self.assertIn("SIL Open Font License, Version 1.1", (ROOT / "extras" / "fuentes" / "OFL-TikTokSans.txt").read_text(encoding="utf-8"))
+        # every .ttf in the editor has an OFL notice for its family
+        for ttf in (ROOT / "extras" / "fuentes").glob("*.ttf"):
+            fam = re.split(r"[-\d]", ttf.stem, maxsplit=1)[0]
+            self.assertTrue(list((ROOT / "extras" / "fuentes").glob(f"OFL-{fam}*.txt")), ttf.name)
+
+    def test_cine_hook_and_social_subtitles_use_tiktok_sans(self):
+        cine = (ROOT / "opt" / "creativos" / "edicion" / "estilos" / "E5-cine" / "cine.py").read_text(encoding="utf-8")
+        self.assertIn("Style: Gancho,TikTok Sans ExtraBold,", cine)
+        import subs_opciones
+        self.assertEqual(subs_opciones.ARCHIVOS["tiktok"], "TikTokSans36pt-ExtraBold.ttf")
+        self.assertIn("['tiktok','Redes'", (ROOT / "web" / "subtitulos.js").read_text(encoding="utf-8"))
 
     def test_subtitle_fonts_exist_on_disk(self):
         import subs_opciones
