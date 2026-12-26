@@ -11,7 +11,7 @@ $ProgressPreference = 'SilentlyContinue'
 $ReleaseRepo = 'appconscienciamce/studio-mce'
 $ReleaseTag = 'engine-v1.1.0'
 $ReleaseAsset = 'studio-engine-v1.1.0.tar.gz'
-$ReleaseSha256 = 'PENDING-RELEASE'
+$ReleaseSha256 = 'c72ef700409c99b945b297f2db6b33ce06aa7e419c079d1f325c831622512f00'
 $UvVersion = '0.9.18'
 $NodeVersion = '22.24.0'
 
