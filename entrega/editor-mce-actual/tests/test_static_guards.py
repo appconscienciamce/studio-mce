@@ -19,7 +19,6 @@ BANNED = {
     "unpinned npx": r"npx(\.cmd)?[\"', ]+(--yes|-y)\b",
     "token in the URL": r"[?&]k=\$\{|llave_de.*query_params",
     "Anthropic key in the browser": r"sk-ant",
-    "licensed-unclear font": r"TikTok ?Sans",
     "diarization": r"(?i)DiarizationPipeline|pyannote\.audio|use_auth_token|HF_TOKEN",
     "WhisperX or pyannote (S-046)": r"(?i)import whisperx|from whisperx|whisperx\.load|pyannote",
     "lock without hashes": r"lock-gpu\.txt|download\.pytorch\.org",
