@@ -197,8 +197,11 @@ jobs:
         working-directory: entrega/editor-mce-actual
         run: |
           tools=$(ls -d "$STUDIO_HOME"/motor/assets/ffmpeg-linux-x64-*)
+          # root only to cut the network; the styles run as the runner user, who owns the install (HyperFrames
+          # refuses a lock folder another account owns)
           sudo unshare -n sh -c 'ip link set lo up && exec "$@"' sh \
-            env "PATH=$tools:/usr/bin:/bin" "STUDIO_STYLE_HOME=$STUDIO_HOME" \
+            setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups \
+            env "PATH=$tools:/usr/bin:/bin" "HOME=$HOME" "STUDIO_STYLE_HOME=$STUDIO_HOME" \
             "$STUDIO_HOME/venv/bin/python" -W ignore -m unittest -v tests.test_styles_render
       - name: server log on failure
         if: failure()
