@@ -187,6 +187,18 @@ Imagen del servidor: `docker build --target ml` para transcripción y mirada, y 
 
 `EngineRunner` y `TranscriptionRunner` del módulo siguen **mock** hasta que Business lance el motor.
 
+## 12 quater. Entrega completa · `engine-v1.1.0` y `studio-engine-v0.4.0` (rama `entrega-completa`, 2026-12-26)
+
+| Integración | Estado | Evidencia |
+|---|---|---|
+| Editor local con el motor (transcripción y mirada por `studio-engine run`) | real (en la compu) | Tests del editor y CI `studio-install` |
+| Instalación con un comando, fijada al Release `engine-v1.1.0` | real | CI en Windows, Mac Apple, Mac Intel y Linux; instalación desde el Release en el servidor de pruebas |
+| Estilos Neón, Puntos, Paneles y Explicador sin red | real | CI en Linux dentro de un espacio sin red |
+| IA del editor | va a Business (`ai_provider.py`); en los tests, mock | |
+| Windows en ARM | pendiente | OpenCV no publica rueda (S-054) |
+
+Detalle completo, con commits, mediciones y lo que falta: `ENTREGA_FINAL.md`.
+
 ## 13. Declaración
 
 Confirmo que lo marcado como "real" fue probado contra el servicio verdadero (nada figura como real en E0: la base es parcial y el motor corre de verdad pero detrás de un runner mock; el motor en su
