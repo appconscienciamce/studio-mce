@@ -490,8 +490,10 @@ def _procesar(tid, t):
         paso(5, "listo")
         for x in d.glob("*_tmp"):
             shutil.rmtree(x, ignore_errors=True)
-    except PermissionError as e:
-        t["estado"] = "error"; t["error"] = str(e); escribir(t)
+    except PermissionError as e:     # the OS text names the file: it goes to detalle, never to the person
+        t["estado"] = "error"
+        t["error"] = "La compu no dejó abrir o guardar un archivo del video. Revisá que la carpeta no esté bloqueada y probá de nuevo."
+        t["detalle"] = str(e)[-600:]; escribir(t)
     except Exception as e:
         if cancelado(d):
             t["estado"] = "cancelado"; escribir(t); return

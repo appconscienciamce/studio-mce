@@ -583,6 +583,21 @@ class WorkspaceThreading(unittest.TestCase):
         self.run_job("wsAAAAAAA")
         self.assertEqual(self.calls, ["wsp-a"])
 
+    def test_a_denied_file_does_not_show_its_path(self):
+        self._job("wsPPPPPPP", dueno="local")
+        cancelado = servidor.cancelado
+        def denied(_d):
+            raise PermissionError(13, "Permission denied", "/home/someone/private/file.mp4")
+        servidor.cancelado = denied
+        try:
+            servidor.procesar("wsPPPPPPP")
+        finally:
+            servidor.cancelado = cancelado
+        t = servidor.leer("wsPPPPPPP")
+        self.assertEqual(t["estado"], "error")
+        self.assertNotIn("/home/", t["error"])
+        self.assertIn("private", t.get("detalle", ""))
+
     def test_a_local_job_sends_none(self):
         self._job("wsLLLLLLL", dueno="local")
         self.run_job("wsLLLLLLL")
