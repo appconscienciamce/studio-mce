@@ -25,6 +25,8 @@ function Assert-Ok([string]$What) { if ($LASTEXITCODE -ne 0) { throw $What } }
 
 $arch = $env:PROCESSOR_ARCHITECTURE
 if ($arch -eq 'ARM64') {
+  # The editor's image library publishes no Windows-on-ARM build yet (DECISIONS S-054).
+  throw 'Windows on ARM is not supported yet: use a Windows x64, macOS or Linux computer'
   $UvAsset = 'uv-aarch64-pc-windows-msvc.zip'; $UvSha = 'fadb43ba13091f44e1786fc3967e65c7786d86192aa205d718307c649927cfc2'
   $NodeAsset = "node-v$NodeVersion-win-arm64.zip"; $NodeSha = '05f458a6f16a9f035b1ee8e007416892b081fc3e3ce89f8f60feba99a8efae61'
 } elseif ($arch -eq 'AMD64') {

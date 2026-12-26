@@ -94,7 +94,7 @@ run(VENV_PY, "-m", "pip", "install", "-q", "--require-hashes", "-r", LOCK_PIP)
 if not os.path.exists(LOCK):
     sys.exit(f"Falta el archivo de versiones {LOCK}. Corré el instalador con --source <carpeta editor-mce-actual>.")
 paso("Instalando transcriptor de respaldo, detección de cara y servidor local (versiones y hashes exactos)")
-run(VENV_PY, "-m", "pip", "install", "-q", "--require-hashes", "--only-binary=:all:", "-r", LOCK,
+run(VENV_PY, "-m", "pip", "install", "-q", "--require-hashes", "--no-deps", "--only-binary=:all:", "-r", LOCK,
     "--index-url", "https://pypi.org/simple")
 
 paso("Modelo de la cara (detecta cuándo mirás el guion)")

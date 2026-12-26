@@ -1,6 +1,11 @@
 # Direct dependencies of the local Studio MCE editor. The lockfile is generated from this list (see ../docs/LOCAL_MODE.md).
 # (2026-12-26, S-046) No torch, WhisperX or pyannote: the cut transcribes with studio-engine, and when the engine
 # cannot (macOS Intel) with faster-whisper and its Silero VAD. That also removes the CUDA lock.
+# Compiled for every platform (same rule as engine/requirements-ml.in, S-040):
+#   uv pip compile studio-local.in --universal --python-version 3.12 --generate-hashes --no-header \
+#     --no-emit-package opencv-contrib-python --no-emit-package sounddevice -o lock-cpu.txt
+# mediapipe declares the GUI build of OpenCV and sounddevice; the headless build gives it cv2 and the lock is
+# installed with --no-deps.
 faster-whisper==1.2.1
 # onnxruntime (Silero VAD) and mediapipe publish no macOS Intel build of their current versions: the last
 # onnxruntime with one is pinned there, and that machine frames the video without face detection.
@@ -12,4 +17,6 @@ numpy==2.5.4
 pillow==13.0.0
 starlette==1.10.0
 uvicorn==0.54.0
-cryptography==51.0.1
+# cryptography 49+ ships macOS builds for Apple chips only; Intel Macs keep the last universal2 release.
+cryptography==51.0.1; sys_platform != 'darwin' or platform_machine != 'x86_64'
+cryptography==48.0.1; sys_platform == 'darwin' and platform_machine == 'x86_64'
