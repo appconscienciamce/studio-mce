@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main, 'feat/**']
+    branches: [main, 'feat/**', entrega-completa]
   pull_request:
 
 permissions:
@@ -135,6 +135,67 @@ jobs:
           "$launcher" assets fetch face-landmarker
           "$launcher" doctor
           "$launcher" selftest
+
+  plugin:
+    name: plugin (manifest, archive and skill checks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests/plugin -v
+
+  studio-install:
+    name: studio clean install (one command, editor on 127.0.0.1:8800, api 2)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, macos-15-intel, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      STUDIO_SOURCE: ${{ github.workspace }}/entrega/editor-mce-actual
+      STUDIO_ENGINE_SOURCE: ${{ github.workspace }}/engine
+      # The Apple runner has 7 GB of RAM; a student's computer needs 8 (the check still runs, with this floor).
+      STUDIO_MIN_RAM_GB: '6.5'
+    steps:
+      - uses: actions/checkout@v4
+      - name: install folder in the runner's temp folder
+        shell: bash
+        run: echo "STUDIO_HOME=$RUNNER_TEMP/studio-mce" >> "$GITHUB_ENV"
+      - name: system libraries the face model needs (present on desktop Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgles2
+      - name: install (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: sh entrega/editor-mce-actual/install/install.sh
+      - name: install (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./entrega/editor-mce-actual/install/install.ps1
+      - name: the editor answers api 2 on 127.0.0.1:8800
+        shell: bash
+        run: |
+          body=$(curl -fsS --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:8800/api/version)
+          echo "$body"
+          case "$body" in *'"api":2'*) ;; *) echo "expected api 2"; exit 1 ;; esac
+      - name: running it again changes nothing and downloads no model
+        if: runner.os == 'Linux'
+        run: |
+          STUDIO_NO_START=1 sh entrega/editor-mce-actual/install/install.sh 2> again.log
+          ! grep -q '"percent"' again.log
+      - name: editor unit tests with the installed environment
+        if: runner.os == 'Linux'
+        working-directory: entrega/editor-mce-actual
+        run: |
+          t=$(mktemp -d)
+          STUDIO_HOME="$t" "$STUDIO_HOME/venv/bin/python" -W ignore -m unittest discover -s tests
+      - name: server log on failure
+        if: failure()
+        shell: bash
+        run: tail -n 80 "$STUDIO_HOME/servidor.log" || true
 
   engine-container:
     name: engine container (hardened selftest)

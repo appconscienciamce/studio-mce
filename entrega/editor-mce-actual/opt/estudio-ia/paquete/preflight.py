@@ -73,7 +73,7 @@ def revisar(home, minimo_gb=10):
     ram = _ram_gb()
     if ram is None:
         r.append(("OJO", "no pude medir la memoria RAM", ""))
-    elif ram < 7.5:
+    elif ram < float(os.environ.get("STUDIO_MIN_RAM_GB") or 7.5):   # override only for CI runners (7 GB Macs)
         r.append(("FALTA", f"memoria RAM {ram:.0f} GB (mínimo 8 GB)", "esta compu no alcanza para el motor"))
     elif ram < 15:
         r.append(("OJO", f"memoria RAM {ram:.0f} GB: alcanza para videos cortos", ""))
