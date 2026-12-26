@@ -192,6 +192,14 @@ jobs:
         run: |
           t=$(mktemp -d)
           STUDIO_HOME="$t" "$STUDIO_HOME/venv/bin/python" -W ignore -m unittest discover -s tests
+      - name: every photo and animated style turns a test clip into a video, with no network
+        if: runner.os == 'Linux'
+        working-directory: entrega/editor-mce-actual
+        run: |
+          tools=$(ls -d "$STUDIO_HOME"/motor/assets/ffmpeg-linux-x64-*)
+          sudo unshare -n sh -c 'ip link set lo up && exec "$@"' sh \
+            env "PATH=$tools:/usr/bin:/bin" "STUDIO_STYLE_HOME=$STUDIO_HOME" \
+            "$STUDIO_HOME/venv/bin/python" -W ignore -m unittest -v tests.test_styles_render
       - name: server log on failure
         if: failure()
         shell: bash
