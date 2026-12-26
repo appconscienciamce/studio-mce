@@ -2,7 +2,8 @@
 panel), un PLANIFICADOR (Claude, a través de MCE Business: ver ai_provider.py) lee lo que dijo la persona y arma el plan;
 después corre el motor de cada estilo. No se generan imágenes: los estilos con fotos usan las que sube la persona (Mis fotos y videos).
 
-Estilos:  basico · basico-fotos · cine · cine-fotos  (+ explicador y paneles si enable_hyperframes está activo)
+Estilos:  basico · basico-fotos · cine · cine-fotos · neon · puntos (con 4 fotos o más de la persona)
+          (+ explicador y paneles si enable_hyperframes está activo)
 Uso:      run(estilo, carpeta_trabajo, bruto_mp4, final_mp4, titulo="", cta="", log=ruta)
 """
 import concurrent.futures as cf
@@ -19,7 +20,10 @@ ESTILOS = {
     "paneles": "Paneles", "explicador": "Explicador", "cine": "Cine", "cine-fotos": "Cine con imágenes",
 }
 ESTILOS_HF = ("explicador",)                 # necesitan el renderizador HyperFrames: apagados salvo enable_hyperframes
-ESTILOS_SIN_IMAGENES = ("neon", "puntos", "paneles")   # dependían de imágenes generadas con IA: apagados
+ESTILOS_SIN_IMAGENES = ("paneles",)   # dependía de imágenes generadas con IA: apagado
+# Estilos que se arman SOLO con las fotos de la persona (Mis fotos y videos): piden un mínimo para arrancar.
+FOTOS_MINIMAS = {"neon": 4, "puntos": 4}
+FALTAN_FOTOS = "Subí al menos 4 fotos en Recursos"
 for _k in ESTILOS_SIN_IMAGENES + (ESTILOS_HF if not _home.hyperframes_enabled() else ()):
     ESTILOS.pop(_k, None)
 def _cancelado(log):
@@ -232,7 +236,36 @@ SIS = ("Sos el editor de video de la base. Recibís la transcripción de un vide
 
 
 # ---------------- estilos ----------------
-ESTILOS_PROPIOS = ("basico", "basico-fotos", "cine", "cine-fotos")   # donde entran las fotos y videos de la persona
+ESTILOS_PROPIOS = ("basico", "basico-fotos", "cine", "cine-fotos", "neon", "puntos")   # donde entran las fotos y videos de la persona
+
+
+def fotos_de(recursos):
+    return [r for r in (recursos or []) if r.get("tipo") == "foto"]
+
+
+def repartir(items, fotos, dur, n, largo):
+    """lo que eligió el planificador, completado con fotos sin usar en los huecos: al menos n momentos, sin pisarse"""
+    usados = {id(it["r"]) for it in items}
+    libres = [f for f in fotos if id(f) not in usados]
+    ok = []
+    for it in sorted(items, key=lambda x: float(x.get("de") or 0)):
+        try:
+            a, b = float(it["de"]), float(it["a"])
+        except (KeyError, TypeError, ValueError):
+            libres.append(it["r"]); continue
+        a, b = max(0.3, a), min(dur - 0.3, b)
+        if b - a >= 1.0 and all(b <= o["de"] or a >= o["a"] for o in ok):
+            ok.append({**it, "de": round(a, 2), "a": round(b, 2)})
+        else:
+            libres.append(it["r"])
+    paso = dur / (n + 1)
+    for k in range(1, n + 1):
+        if len(ok) >= n or not libres:
+            break
+        a = round(k * paso - largo / 2, 2); b = round(a + largo, 2)
+        if a >= 0.3 and b <= dur - 0.3 and all(b <= o["de"] or a >= o["a"] for o in ok):
+            ok.append({"de": a, "a": b, "r": libres.pop(0)})
+    return sorted(ok, key=lambda x: x["de"])
 
 
 def run(estilo, d, bruto, final, titulo="", cta="", log=None, extra="", recursos=None, subs=None):
@@ -245,6 +278,10 @@ def run(estilo, d, bruto, final, titulo="", cta="", log=None, extra="", recursos
     tx = texto_con_tiempos(w)
     tit = titulo_partes(titulo)
     recursos = recursos if estilo in ESTILOS_PROPIOS else []
+    if estilo in FOTOS_MINIMAS:
+        recursos = fotos_de(recursos)
+        if len(recursos) < FOTOS_MINIMAS[estilo]:
+            raise RuntimeError(FALTAN_FOTOS + ".")
     propios = REGLAS_PROPIAS.format(cat=catalogo(recursos)) + "\n" if recursos else ""
 
 
@@ -316,6 +353,52 @@ Devolvé {{"gancho": "frase fija arriba en 2 renglones separados con |, máximo 
             bj = os.path.join(d, "cine_broll.json"); json.dump(broll, open(bj, "w", encoding="utf-8"))
             cmd += ["--broll", bj]
         sh(cmd, log, cwd=d)
+        return
+
+    if estilo in ("neon", "puntos"):
+        import fotos_estilo
+        P = os.path.join(d, "corto"); os.makedirs(os.path.join(P, "imagenes"), exist_ok=True)
+        shutil.copy(bruto, os.path.join(P, "crudo.mp4"))
+        json.dump(w, open(os.path.join(P, "palabras.json"), "w", encoding="utf-8"), ensure_ascii=False)
+        silencio(P, dur)
+        centro, tope, menton = cara(bruto)
+        # los subs van debajo del mentón (le tapaban la cara); el video ya viene cortado: sin otra pasada de silencios ni zoom
+        y_subs = int(min(1600, max(1320, menton + 110)))
+        n_img = max(4, min(14, round(dur / 10), len(recursos)))
+        n_cla = max(4, min(14, round(dur / 12))); n_med = max(3, min(10, round(dur / 15)))
+        que = ("tarjetas", "tarjetas de luz (fotos chicas con borde de neón que aparecen sobre la cabeza cuando nombra algo)", "2 a 3.5")\
+            if estilo == "neon" else ("broll", "fotos de la persona en ilustración de puntitos, a pantalla completa en los momentos fuertes", "1.8 a 3")
+        plan = llm(SIS, f"""Transcripción ({dur:.1f} s): {tx}
+{propios}Estilo: {que[1]}.
+Devolvé {{"claves": [{n_cla} a {n_cla + 3} palabras SUELTAS (una sola palabra cada una, tal como se dice) que salen enormes: las de más peso emocional, repartidas en todo el video], "medianas": [[s, s], ... {n_med} a {n_med + 2} frases cortas de énfasis (1.5 a 4 s) que salen en letra gruesa], "{que[0]}": [{{"de": s, "a": s, "recurso": "R1"}}, ... {n_img - 1} a {n_img + 1}, de {que[2]} s, sin pisarse, repartidas a lo largo de TODO el video]}}
+Solo fotos de la lista (por su código R), cada una una vez, en el momento en que encaja con lo que dice.""", log)
+        largo = 3.0 if estilo == "neon" else 2.4
+        items = repartir(elegir_propios(plan.get(que[0]), recursos, False), recursos, dur, min(n_img, len(recursos)), largo)
+        anotar_usados(d, items)
+        fondo = "sepia" if re.search(r"\bsepia\b", EXTRA, re.I) else "negro"
+        for i, it in enumerate(items):
+            dst = os.path.join(P, "imagenes", f"{'t' if estilo == 'neon' else 'p'}{i}.png")
+            if estilo == "neon":
+                fotos_estilo.recortar(it["r"]["ruta"], dst, 600, 800)       # la tarjeta es 3:4
+            else:
+                fotos_estilo.puntos(it["r"]["ruta"], dst, fondo)         # 9:16, puntos blancos sobre negro o sepia
+        base = {"inicio": 0.0, "fin": round(dur - 0.05, 2), "y_subs": y_subs, "salida": "final.mp4", "cortes": [],
+                "claves": claves_sueltas(plan.get("claves", []))}
+        if estilo == "neon":
+            abajo = int(max(430, min(700, tope - 20)))
+            plan_c = {**base, "subs": "bold_center",
+                      "tarjetas": [{"img": f"t{i}.png", "de": it["de"], "a": it["a"], "cx": 400 if i % 2 == 0 else 690, "abajo": abajo,
+                                    "w": 300, **({"sfx": "whoosh", "vol": 0.15} if i % 2 == 0 else {})} for i, it in enumerate(items)]}
+        else:
+            # sobre la trama de puntos la letra fina se pierde: van los subtítulos de borde negro grueso (DECISIONS S-052)
+            plan_c = {**base, "broll": [{"img": f"p{i}.png", "de": it["de"], "a": it["a"], "sfx": "whoosh", "vol": 0.14}
+                                        for i, it in enumerate(items)]}
+        plan_c["audio_listo"] = True
+        plan_c["sin_silencios"] = True; plan_c["zoom"] = False; plan_c["cara_y"] = int(centro)
+        plan_c["medianas"] = [m[:2] for m in plan.get("medianas", []) if isinstance(m, list) and len(m) >= 2 and all(isinstance(x, (int, float)) for x in m[:2])]
+        json.dump(plan_c, open(os.path.join(P, "plan.json"), "w", encoding="utf-8"), ensure_ascii=False)
+        sh([PY, f"{E}/editar_corto.py", P], log, cwd=P)
+        shutil.copy(os.path.join(P, "final.mp4"), final)
         return
 
     if estilo in ESTILOS_SIN_IMAGENES:

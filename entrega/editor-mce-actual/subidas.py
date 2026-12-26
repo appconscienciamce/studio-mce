@@ -227,6 +227,8 @@ async def crear(req):
         params[a] = b
     if kind == "video" and params.get("formato", "basica") not in S.formatos_de(v):
         return _err("formato", 400, "Ese estilo no existe.")
+    if kind == "video" and (falta := S.faltan_fotos(k, params.get("formato", "basica"), params.get("recursos"))):
+        return _err("fotos", 400, falta)
     if kind == "video":
         params.setdefault("formato", "basica")
     ahora = time.time()

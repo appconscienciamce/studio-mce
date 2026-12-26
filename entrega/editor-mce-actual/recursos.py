@@ -168,7 +168,7 @@ class Biblioteca:
             pts = [max(0.2, dur * p) for p in (0.15, 0.5, 0.85)]
             ins = []
             for p in pts:
-                ins += ["-ss", f"{p:.2f}", "-i", str(sal)]
+                ins += ["-ss", f"{p:.2f}", "-protocol_whitelist", "file", "-i", str(sal)]
             subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex",
                             "".join(f"[{i}:v]scale=-2:420,setsar=1[f{i}];" for i in range(3)) + "[f0][f1][f2]hstack=3",
                             "-frames:v", "1", "-q:v", "4", str(tira)], check=True, capture_output=True, timeout=120)
@@ -218,11 +218,12 @@ class Biblioteca:
         f = self.carpeta(h) / (f"{rid}_mini.jpg" if mini else f"{rid}.{'jpg' if it['tipo'] == 'foto' else 'mp4'}")
         return f if f.exists() else None
 
-    def para_editar(self, h, album):
-        """lo que le llega al planificador: solo lo listo y etiquetado, del álbum elegido ('*' = todos)"""
+    def para_editar(self, h, album, sin_etiqueta=False):
+        """lo que le llega al planificador: solo lo listo y etiquetado, del álbum elegido ('*' = todos).
+        sin_etiqueta: también lo que no tiene descripción (los estilos que se arman solo con fotos las reparten igual)"""
         out = []
         for it in self.indice(h):
-            if it.get("estado") != "listo" or not it.get("etiqueta"):
+            if it.get("estado") != "listo" or not (it.get("etiqueta") or sin_etiqueta):
                 continue
             if album not in ("*", "", None) and (it.get("album") or "") != album:
                 continue

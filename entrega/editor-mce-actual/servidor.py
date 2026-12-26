@@ -459,7 +459,7 @@ def _procesar(tid, t):
         paso(4)
         bruto = d / "recepcion" / "bruto.mp4"; final = d / "final.mp4"
         if t["formato"] in ESTILOS_IA:
-            props = BIBLIO.para_editar(t["dueno"], t["recursos"]) if t.get("recursos") else []
+            props = BIBLIO.para_editar(t["dueno"], t["recursos"], sin_etiqueta=t["formato"] in FOTOS_MINIMAS) if t.get("recursos") else []
             formatos_ia.run(t["formato"], str(d), str(bruto), str(final), t.get("titulo", ""), t.get("cta", ""), str(log),
                             extra=extra_ia(t), recursos=props, subs=t.get("subs"))
             if (d / "recursos_usados.json").exists():
@@ -582,7 +582,7 @@ def crear_reel(k, v, q, nombre, formato, tid, n):
     t = {"id": tid, "dueno": huella(k), "alumno": v["alumno"], "wsp": v.get("wsp"), "nombre": nombre, "formato": formato,
          "formato_nombre": FORMATOS[formato], "titulo": (q.get("titulo") or "")[:140], "cta": (q.get("cta") or "")[:80],
          "revisar": q.get("revisar", "1") != "0" and not sin_corte, "sin_corte": sin_corte, "audio_ia": q.get("audio", "1") != "0", "fase": "recepcion",
-         "indicaciones": (q.get("indicaciones") or "").strip()[:1200], "version": 1, "recursos": album_pedido(q.get("recursos")),
+         "indicaciones": (q.get("indicaciones") or "").strip()[:1200], "version": 1, "recursos": album_pedido(q.get("recursos"), formato),
          "transcripcion": q.get("transcripcion") if q.get("transcripcion") in ("rapida", "calidad") else "whisperx",
          "musica": q.get("musica") if pista_musica(huella(k), q.get("musica")) else None,
          "vol_musica": q.get("vol_musica") if q.get("vol_musica") in VOL_MUSICA else "media",
@@ -603,6 +603,8 @@ async def subir(req):
     formato = q.get("formato", "basica")
     if formato not in formatos_de(v):
         return JSONResponse({"error": "formato"}, 400)
+    if (falta := faltan_fotos(k, formato, q.get("recursos"))):
+        return JSONResponse({"error": falta, "mensaje": falta}, 400)
     nombre = (q.get("nombre") or "video")[:80]
     ext = os.path.splitext(nombre)[1].lower()
     if ext not in EXT_REEL:
@@ -769,9 +771,12 @@ async def otro_estilo(req):
     except Exception:
         q = {}
     formato = q.get("formato", "")
-    if formato not in formatos_de(exigir(req)[1]):
+    k, v = exigir(req)
+    if formato not in formatos_de(v):
         return JSONResponse({"error": "formato"}, 400)
-    rec = album_pedido(q["recursos"]) if "recursos" in q else t.get("recursos", "")
+    rec = album_pedido(q["recursos"], formato) if "recursos" in q else (t.get("recursos") or album_pedido("", formato))
+    if (falta := faltan_fotos(k, formato, rec)):
+        return JSONResponse({"error": falta, "mensaje": falta}, 400)
     return JSONResponse(publico(derivar(t, formato, q.get("titulo"), q.get("cta"), (q.get("indicaciones") or "").strip()[:1200], recursos=rec)))
 
 
@@ -806,10 +811,23 @@ def raiz(t):
     return t
 
 
-def album_pedido(v):
-    """qué parte de Mis fotos y videos usa una edición: '' = nada, '*' = todo, o el nombre de un álbum"""
+def album_pedido(v, formato=None):
+    """qué parte de Mis fotos y videos usa una edición: '' = nada, '*' = todo, o el nombre de un álbum.
+    Los estilos que se arman solo con fotos de la persona usan todo el álbum si no se eligió uno."""
     v = str(v or "").strip()
-    return "*" if v in ("*", "todos", "1") else _rec.limpiar_album(v) if v and v != "0" else ""
+    alb = "*" if v in ("*", "todos", "1") else _rec.limpiar_album(v) if v and v != "0" else ""
+    return alb or ("*" if formato in FOTOS_MINIMAS else "")
+
+
+FOTOS_MINIMAS = getattr(formatos_ia, "FOTOS_MINIMAS", {}) if formatos_ia else {}
+
+
+def faltan_fotos(k, formato, recursos):
+    """el mensaje si el estilo pide fotos propias y no alcanzan (None si está bien o el estilo no las pide)"""
+    if formato not in FOTOS_MINIMAS:
+        return None
+    hay = sum(1 for r in BIBLIO.para_editar(huella(k), album_pedido(recursos, formato), sin_etiqueta=True) if r.get("tipo") == "foto")
+    return None if hay >= FOTOS_MINIMAS[formato] else formatos_ia.FALTAN_FOTOS + "."
 
 
 SIN_CORTE_RE = re.compile(

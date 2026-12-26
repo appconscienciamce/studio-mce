@@ -15,6 +15,13 @@ W, H, FPS = plan.get("ancho", 1080), plan.get("alto", 1920), 30
 CARA_Y = plan.get("cara_y", 620)
 
 def sh(*a):
+    if a and a[0] == "ffmpeg":   # each input reads local files only
+        b = []
+        for i, x in enumerate(a):
+            if x == "-i" and a[i - 1] != "file":
+                b += ["-protocol_whitelist", "file"]
+            b.append(x)
+        a = tuple(b)
     r = subprocess.run(a, capture_output=True, text=True)
     if r.returncode: print(r.stderr[-3000:]); sys.exit(1)
     return r
