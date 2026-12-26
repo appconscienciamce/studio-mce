@@ -13,7 +13,6 @@ import json, os, re, shutil, subprocess, sys
 import studio_home as _home
 PY = _home.venv_python()
 E = str(_home.MOTOR)
-sys.path.insert(0, str(_home.CREATIVOS / "metodo-6c" / "scripts"))
 sys.path.insert(0, str(_home.CREATIVOS))
 ESTILOS = {
     "basico": "Básico", "basico-fotos": "Básico con fotos", "neon": "Tarjetas de luz", "puntos": "Ilustración",

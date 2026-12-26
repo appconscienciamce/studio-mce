@@ -65,8 +65,12 @@ fi
 if [ -n "${STUDIO_ENGINE_SOURCE:-}" ]; then
   SRC="$STUDIO_ENGINE_SOURCE"
 else
+  # Only a pinned download: the sha256 of that tag's source archive must be given (the one-command Studio
+  # installer passes a local folder instead, from its own checked release archive).
+  [ -n "${STUDIO_ENGINE_SHA256:-}" ] || fail "set STUDIO_ENGINE_SOURCE, or STUDIO_ENGINE_SHA256 for $REF"
   say "getting studio-engine $REF"
   fetch "https://github.com/$REPO/archive/refs/tags/$REF.tar.gz" "$TMP/src.tar.gz"
+  [ "$(sha256 "$TMP/src.tar.gz")" = "$STUDIO_ENGINE_SHA256" ] || fail "the engine source does not match its checksum"
   mkdir "$TMP/src"
   tar -xzf "$TMP/src.tar.gz" -C "$TMP/src" --strip-components 1
   SRC="$TMP/src/engine"

@@ -52,9 +52,13 @@ try {
   if ($env:STUDIO_ENGINE_SOURCE) {
     $Src = $env:STUDIO_ENGINE_SOURCE
   } else {
+    # Only a pinned download: the sha256 of that tag's source archive must be given (the one-command Studio
+    # installer passes a local folder instead, from its own checked release archive).
+    if (-not $env:STUDIO_ENGINE_SHA256) { throw "set STUDIO_ENGINE_SOURCE, or STUDIO_ENGINE_SHA256 for $Ref" }
     Say "getting studio-engine $Ref"
     $tgz = Join-Path $Tmp 'src.tar.gz'
     Get-File "https://github.com/$Repo/archive/refs/tags/$Ref.tar.gz" $tgz
+    if ((Get-FileHash -Algorithm SHA256 $tgz).Hash.ToLower() -ne $env:STUDIO_ENGINE_SHA256.ToLower()) { throw 'the engine source does not match its checksum' }
     $SrcRoot = Join-Path $Tmp 'src'
     New-Item -ItemType Directory -Force -Path $SrcRoot | Out-Null
     & tar.exe -xzf $tgz -C $SrcRoot --strip-components 1

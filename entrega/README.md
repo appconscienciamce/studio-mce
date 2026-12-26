@@ -8,7 +8,7 @@ Esta carpeta junta el trabajo de Studio MCE que vivía fuera del clon. La base d
 | `simulador/` | El simulador de Studio dentro de MCE Business, con el diseño de Lauri y todo lo de la llamada del 19/12 (anuncios por voz, Opus, formatos propios, landing). Versión v42. Los `.bak` son versiones anteriores. | Funciona como maqueta navegable con datos ficticios. No tiene backend. |
 | `estudio-mce/` | La piel de Consciencia MCE: `tema.css`, `mce-fondo.js`, `marca/` (logos) y los textos de pantalla. | Ya está aplicada en `legacy/estudio-mce/`; acá van las fuentes. |
 | `descargador-mce/` | `aplicar_mce.py`: le pone la identidad MCE al Descargador (rama `descargador-mce`). | Funciona sobre la app de la rama `transcriptor`. |
-| `instalador/` | `instalar.py` + `arrancar.py`: instalación local del editor anterior. | Igual al `legacy/instalar/`. |
+| `editor-mce-actual/install/` | `install.sh` y `install.ps1`: un comando instala motor, editor y estilos animados, todo fijado con sha256. | Reemplaza al instalador anterior (S-058). |
 | `docs-para-lauri/` | Mensajes y relevamientos enviados a Lauri: aviso E0, CapCut y lo local, pendientes de la llamada del 19/12, estado del 20/12 y conexión de Instagram sin Facebook. | Documentos. |
 
 ## Cómo se abre

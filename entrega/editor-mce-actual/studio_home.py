@@ -95,7 +95,7 @@ def export_env():
     """Make child processes (engine scripts) resolve the same home and import this module."""
     os.environ["STUDIO_HOME"] = str(HOME)
     sep = os.pathsep
-    parts = [str(EDITOR), str(CREATIVOS / "metodo-6c" / "scripts"), str(CREATIVOS)]
+    parts = [str(EDITOR), str(CREATIVOS)]
     old = os.environ.get("PYTHONPATH", "")
     os.environ["PYTHONPATH"] = sep.join(parts + ([old] if old else []))
     # models live inside STUDIO_HOME (pinned by the installer) and are never fetched while editing
