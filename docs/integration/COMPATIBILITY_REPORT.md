@@ -2,7 +2,7 @@
 
 | Dato | Valor |
 |---|---|
-| Versión entregada | `studio-integration-v0.1.0` (E0) |
+| Versión entregada | `studio-integration-v0.1.0` (E0) · `studio-integration-v0.2.0` (motor E4, §12 bis) · `studio-engine-v0.3.0` (motor híbrido, §12 ter) |
 | Commit | ver `CHECKLIST_v0.1.0.md` |
 | Contrato del kit | 1.0.0 (kit idéntico al paquete, `diff -r` vacío) |
 | Fecha | 2026-12-17 |
@@ -24,7 +24,7 @@ entra a `/marketing/studio` y ve la pantalla vacía según su permiso; todavía 
 | Carrusel manual | no iniciada | — | E1 |
 | Carrusel con IA | no iniciada | — | E2 |
 | Historias | no iniciada | — | E3 |
-| Reels | no iniciada | Motor: `probe` y `thumbnail` | E4 |
+| Reels | parcial | Motor E4 completo en `feat/engine-e4` (§12 bis) | Pantallas y cola de jobs del módulo: E4 en la rama de integración |
 | Publicación | no iniciada | — | E5 |
 
 ## 3. Integraciones
@@ -36,7 +36,7 @@ entra a `/marketing/studio` y ve la pantalla vacía según su permiso; todavía 
 | Base (`Queryable` / `WithTransaction`) | **parcial**: Postgres 17 real, pero las tablas de Business son el stub `harness/db/business-stub.sql` y el adaptador es el del harness (`harness/src/harness/db.ts`) | Migración dos veces, pgTAP 30 aserciones, 4 tests de integración con rollback | Correr la migración contra el esquema real de Business y con su adaptador | MCE |
 | FileStorage | mock (`DiskFileStorage`, comprueba el negocio de cada id) | 7 tests de mocks | Storage de Business | MCE |
 | EngineRunner | mock en el módulo. El motor (CLI y contenedor) corre de verdad, sin mocks, en `selftest`, en `engine-container-check.sh` y en `tests/test_real_download.py` (descarga con el opener y el resolver reales contra un servidor TLS local) | Imagen endurecida, 92 tests, un test por código de salida | El runner de jobs de Business que lanza el contenedor | MCE |
-| TranscriptionRunner | mock | — | Llega en E4 | MCE |
+| TranscriptionRunner | mock | `transcribe_local` en el motor, apagado y sin modelo (S-034) | Que MCE elija proveedor o modelo local | MCE |
 | StudioAi | mock (apagado) | — | E2; siempre por el puerto, sin claves propias | MCE |
 | BrandContextPort | mock | — | E2 | MCE |
 | ContentLink | mock | — | E1 | MCE |
@@ -74,7 +74,7 @@ MCE renumera el archivo al aplicarlo. El stub de Business (`harness/db/business-
 | kind | 30 s | 60 s | 3 min | RAM máx. | CPU·s |
 |---|---|---|---|---|---|
 | `selftest` (probe + thumbnail de un clip sintético de 10 s) | 2,4–3,2 s de punta a punta | — | — | ~70 MB | — |
-| Medición por duración | N/A: la tabla completa es de E4 | | | | |
+| Medición por duración | Ver §12 bis (motor E4) | | | | |
 
 Imagen: 868 MB, base `python:3.12-slim-bookworm@sha256:44cf1793…8c64`, ffmpeg de Debian `7:5.1.9-0+deb12u1`
 (build GPL, ver §11). Medido en el VPS de desarrollo (4 vCPU, 15 GB, Ubuntu), contenedor con `--cpus 4 --memory 8g`.
@@ -122,6 +122,70 @@ El motor suma `jsonschema` 4.25.1 (MIT) y sus dependencias MIT/PSF. Detalle en `
 5. **Base.** Para correr lo mismo que el CI: `docker build -t studio-mce-pg:17 harness/db`, levantarlo en `127.0.0.1` y `pnpm test:db` + `pnpm test:integration` (README).
 6. **Versión fijada del paquete de media.** `engine/Dockerfile` fija `MEDIA_TOOLS_VERSION=7:5.1.9-0+deb12u1`. Cuando Debian publique una actualización de seguridad, esa versión sale del archivo y el build **falla a propósito**: se sube el valor al nuevo `+deb12uN` y se vuelve a correr `tools/engine-container-check.sh` y el escaneo de la imagen.
 7. **Cómo reproducir todo.** El README tiene los comandos; se probaron en un clon limpio con contenedores nuevos de Node 20 y Python 3.12 (evidencia en el checklist).
+
+## 12 bis. Motor E4 · `studio-integration-v0.2.0` (rama `feat/engine-e4`, 2026-12-23)
+
+Esta sección cubre solo el **motor** de E4. La parte del módulo (cola de jobs, subida de video, editor de reel,
+`reel_editor`) sigue en `feat/mce-integration`.
+
+| kind | Estado | Evidencia | Notas |
+|---|---|---|---|
+| `extract_audio` | hecho | Tests FLAC y MP3; sin audio → `unsupported_media` | |
+| `rough_cut` | hecho, sin mirada | 9 reglas portadas del editor actual (`ROUGH_CUT_RULES.md`); determinista; fixture del kit; transcripciones fuera de contrato → `invalid_input` | `gazeDetection` emite aviso y sigue (S-029) |
+| `render_reel` | hecho | 4 estilos; fotos y música; fuente apaisada y sin audio; textos hostiles salen literales; cada salida comprobada contra `INSTAGRAM_LIMITS.reel` (H.264 1080x1920 30 fps, AAC ≤ 48 kHz y ≤ 128 kb/s, `moov` antes de `mdat`, audio y video arrancan en 0 y difieren < 50 ms) | S-030 a S-033 |
+| `transcribe_local` | código hecho, **no disponible en la imagen** | Bandera apagada → `invalid_input`; conversión de palabras a `TranscriptV1` probada | Sin faster-whisper ni modelo en la imagen (S-034). `TranscriptionRunner` sigue **mock** en el módulo |
+
+Integración: el motor corre de verdad en el contenedor endurecido (selftest de los cinco kinds disponibles,
+`tools/engine-container-check.sh` en verde). `EngineRunner` del módulo sigue **mock** hasta que Business lance el
+contenedor.
+
+Medición en el VPS de desarrollo, contenedor `--cpus 4 --memory 8g --read-only --network none`, fuente sintética
+1080x1920 30 fps H.264 8 Mb/s con AAC (`tools/engine-measure.sh`). El reel dura ~80 % de la fuente porque el corte saca
+las pausas.
+
+| kind | 30 s | 60 s | 3 min | RAM máx. | CPU·s (3 min) |
+|---|---|---|---|---|---|
+| `extract_audio` (FLAC 16 kHz mono) | 0,3 s | 0,4 s | 0,6 s | 62 MB | 0,9 |
+| `rough_cut` | < 0,1 s | < 0,1 s | < 0,1 s | 31 MB | 0,4 |
+| `render_reel` `basic` | 7,0 s | 13,7 s | 44,3 s | 467 MB | 133 |
+| `render_reel` `cinema` + música | 7,9 s | 17,6 s | 52,0 s | 758 MB | 127 |
+
+La RAM no crece con la cantidad de cortes (una sola pasada, S-030). Imagen: 869 MB (las fuentes suman 0,6 MB).
+
+## 12 ter. Motor híbrido 0.3.0 · `studio-engine-v0.3.0` (rama `feat/engine-hybrid`, 2026-12-23)
+
+Responde a MCE: S-034 (transcripción local), S-029 (mirada), ARM, modo local sin Docker, modelo de Whisper y
+estimación. Detalle de modelos y licencias en `ENGINE_ASSETS.md`; estimación en `ENGINE_NEXT_JOBS.md`.
+
+| Pedido | Estado | Evidencia |
+|---|---|---|
+| Transcripción local (S-035) | hecho | Imagen `ml`, contenedor endurecido sin red y modelos de solo lectura: 72 s de habla real en 60,7 s (4 vCPU), 171 palabras |
+| Mirada con modelo de licencia comercial (S-036) | hecho, detrás de bandera | MediaPipe Face Landmarker, Apache-2.0 (fichas comprobadas). `rough_cut` con mirada: 14,8 s para 72 s, 289 de 289 caras. Test con el modelo real (`STUDIO_ENGINE_TEST_ML=1`, 20 tests) |
+| Bajada en el primer uso con checksum (S-037) | hecho | sha256 fijado por archivo y comprobado en cada uso; en contenedor nunca durante un job. Tests de descarga, sha256 cambiado, red caída y archivo adulterado |
+| Igual en local y en servidor | hecho | Mismo código y modelos; el CI corre los tests con ffmpeg 6.1 y 9.1 |
+| ARM (S-041) | hecho | Imagen multiplataforma; CI `engine-arm64` en `ubuntu-24.04-arm` en verde: construye `runtime` y `ml`, selftest endurecido, baja el modelo de caras |
+| Modo local, un comando, Windows y Mac (S-038) | hecho | Linux (VPS): instalación en 15 s con caché, baja ffmpeg 9.1, selftest de los cinco kinds, `doctor` listo. CI `engine-local` en Windows, Mac arm64, Mac Intel y Linux ARM. En Mac Intel, solo el motor base, sin transcripción ni mirada (S-045) |
+| Recomendación de Whisper | hecho | `large-v3-turbo` (MIT) por defecto, `small` (MIT) para máquinas chicas. Medición en `ENGINE_ASSETS.md` |
+| Estimación de lo del editor actual | hecho | `ENGINE_NEXT_JOBS.md`: 13,5 a 18,5 días de motor, CapCut directo no recomendado |
+
+Comandos del modo local:
+
+```sh
+# Mac y Linux
+curl -fsSL https://raw.githubusercontent.com/appconscienciamce/studio-mce/studio-engine-v0.3.0/engine/install/install.sh | sh
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/appconscienciamce/studio-mce/studio-engine-v0.3.0/engine/install/install.ps1 | iex
+```
+
+Después: `studio-engine doctor` (qué puede correr), `studio-engine run --job job.json --workdir <carpeta>` (el
+contrato de E4). `STUDIO_ENGINE_ML=0` instala sin transcripción ni mirada. El instalador deja en
+`<datos>/engine.json` la ruta del lanzador para el plugin.
+
+Imagen del servidor: `docker build --target ml` para transcripción y mirada, y los modelos con
+`docker run ... studio-engine assets fetch whisper-large-v3-turbo face-landmarker` sobre el volumen de
+`/opt/studio/models`. El destino por defecto (`runtime`) queda como en E4. Trivy HIGH/CRITICAL: 0 en `ml`.
+
+`EngineRunner` y `TranscriptionRunner` del módulo siguen **mock** hasta que Business lance el motor.
 
 ## 13. Declaración
 

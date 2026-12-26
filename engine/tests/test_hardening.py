@@ -191,7 +191,7 @@ def test_selftest_with_invalid_configuration_fails_cleanly(monkeypatch: pytest.M
 
 def test_selftest_canceled_by_sigterm_exits_with_the_canceled_code(monkeypatch: pytest.MonkeyPatch,
                                                                     capsys: pytest.CaptureFixture[str]) -> None:
-    def term() -> int:
+    def term(_cfg: object = None) -> int:
         raise Canceled()
 
     monkeypatch.setattr(selftest, "_selftest", term)

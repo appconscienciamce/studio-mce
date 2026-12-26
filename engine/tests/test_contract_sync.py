@@ -35,11 +35,16 @@ def test_kit_probe_fixture_is_accepted() -> None:
     validate_job(job)
 
 
-def test_kinds_not_built_yet_are_rejected_as_invalid_input() -> None:
+def test_every_contract_kind_is_implemented() -> None:
+    from studio_engine.contract import IMPLEMENTED_KINDS
+    from studio_engine.jobs import HANDLERS
+
+    schema = json.loads((KIT / "engine" / "job.schema.json").read_text("utf-8"))
+    # The kinds are the only plain-word constants in the job schema (the schema id carries "/" and "@").
+    contract_kinds = set(re.findall(r'"const":\s*"([a-z_]+)"', json.dumps(schema)))
+    assert contract_kinds == set(IMPLEMENTED_KINDS) == set(HANDLERS)
     job = json.loads((KIT / "fixtures" / "engine-job-render-reel.json").read_text("utf-8"))["job"]
-    with pytest.raises(EngineError) as e:
-        validate_job(job)
-    assert e.value.code == "invalid_input"
+    validate_job(job)
 
 
 @pytest.mark.parametrize(

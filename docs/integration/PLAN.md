@@ -1,6 +1,6 @@
 # Plan de integración · MCE Studio
 
-`contract v1.0.0` · rama `feat/mce-integration` · actualizado 2026-12-17
+`contract v1.0.0` · rama `feat/mce-integration` · actualizado 2026-12-23
 
 Orden del roadmap (`specs/03_…`). Cada entrega cierra con: checklist `CHECKLIST_vX.Y.Z.md` con evidencia →
 `COMPATIBILITY_REPORT.md` → revisión en sesión nueva (`06_…` §3) → tag `studio-integration-vX.Y.Z` (push con OK de
@@ -47,7 +47,7 @@ crear → T-17 editor → T-18 export JPEG + `registerExport` + E2E. Control E1.
 |---|---|---|
 | E2 Carrusel con IA | T-20 `studio_planner`, T-21 borrador en el editor, T-22 marca por `BrandContextPort` | IA en modo `mock`; sin ApiMart |
 | E3 Historias | T-23 secuencias, T-24 biblioteca, T-25 ZIP, T-26 versiones | |
-| E4 Reels | T-27 jobs, T-28 audio y transcripción local, T-29 corte en bruto, T-30 render y 4 estilos, T-31 subida de video, T-32 editor de reel, T-33 `reel_editor` | Medición del motor en el VPS limitado a 4 vCPU / 8 GB |
+| E4 Reels | T-27 jobs, T-28 audio y transcripción local, T-29 corte en bruto, T-30 render y 4 estilos, T-31 subida de video, T-32 editor de reel, T-33 `reel_editor` | Medición del motor en el VPS limitado a 4 vCPU / 8 GB. **Motor hecho en `feat/engine-e4` (2026-12-23, v0.2.0)**: los seis kinds, T-28 (audio; transcripción local detrás de la bandera, sin modelo en la imagen, S-034), T-29 (`ROUGH_CUT_RULES.md`) y T-30 (4 estilos, fuentes en la imagen). Medición en `COMPATIBILITY_REPORT.md` §7 (`tools/engine-measure.sh`). La parte del módulo (cola de jobs en `studio_jobs`, T-31 a T-33) sigue en la rama de integración. **Motor híbrido 0.3.0 en `feat/engine-hybrid`** (pedido de MCE, 2026-12-23): transcripción local con modelo, mirada (MediaPipe), ARM, modo local sin Docker con instalador de un comando y estimación de trabajos nuevos (`ENGINE_NEXT_JOBS.md`) |
 | E5 Publicación | T-34 máquina de estados, T-35 `SocialPublisher` contra respuestas grabadas | Queda **mock** hasta T-36 (MCE + Meta) |
 
 ## Riesgos propios de este repo

@@ -43,7 +43,9 @@ def jpeg_size(path: Path) -> tuple[int, int] | None:
             f.seek(length - 2, 1)
 
 
-def describe(wd: Workdir, names: list[str], max_output_bytes: int) -> list[dict[str, Any]]:
+def describe(
+    wd: Workdir, names: list[str], max_output_bytes: int, meta: dict[str, dict[str, int]] | None = None
+) -> list[dict[str, Any]]:
     produced = sorted(p.name for p in wd.outputs.iterdir())
     if produced != sorted(names):
         raise EngineError("internal", "outputs do not match the kind contract")
@@ -71,5 +73,8 @@ def describe(wd: Workdir, names: list[str], max_output_bytes: int) -> list[dict[
             dims = jpeg_size(path)
             if dims:
                 entry["width"], entry["height"] = dims
+        for key, value in (meta or {}).get(name, {}).items():
+            if key in {"width", "height", "durationMs"}:
+                entry[key] = int(value)
         outputs.append(entry)
     return outputs

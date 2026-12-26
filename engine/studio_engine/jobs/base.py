@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
@@ -17,6 +17,8 @@ class JobContext:
     wd: Workdir
     emitter: Emitter
     deadline: float
+    # Extra contract fields per output name (width, height, durationMs) that describe() cannot read from the file.
+    output_meta: dict[str, dict[str, int]] = field(default_factory=dict)
 
     @property
     def params(self) -> dict[str, Any]:
