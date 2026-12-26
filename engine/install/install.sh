@@ -12,7 +12,7 @@
 set -eu
 
 REPO="appconscienciamce/studio-mce"
-REF="${STUDIO_ENGINE_REF:-studio-engine-v0.3.0}"
+REF="${STUDIO_ENGINE_REF:-studio-engine-v0.4.0}"
 UV_VERSION="0.9.18"
 ML="${STUDIO_ENGINE_ML:-1}"
 GAZE="$ML"

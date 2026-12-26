@@ -22,7 +22,7 @@ from studio_engine.fetch import Opener, Resolver, fetch_inputs
 from studio_engine.jobs import HANDLERS
 from studio_engine.jobs.base import JobContext
 from studio_engine.outputs import describe
-from studio_engine.workdir import Workdir
+from studio_engine.workdir import Workdir, sha256_of
 
 
 def _cpu_seconds() -> float:
@@ -115,6 +115,31 @@ def execute(
         return 1
 
 
+def check_local_inputs(job_path: Path, workdir: Path, cfg: Config) -> None:
+    """`run --local-inputs`: the inputs are already in <workdir>/in and must be exactly what the job declares."""
+    job = load_job(job_path)
+    wd = Workdir(workdir, cfg.workdir_root)
+    for sub in ("in", "out", "tmp"):
+        d = wd.root / sub
+        if d.is_symlink():
+            raise EngineError("invalid_input", "workdir contains a symlink")
+        d.mkdir(exist_ok=True)
+    if any(wd.outputs.iterdir()) or any(wd.tmp.iterdir()):
+        raise EngineError("invalid_input", "workdir is not clean")
+    declared = {i["name"]: i for i in job["inputs"]}
+    present = {p.name for p in wd.inputs.iterdir()}
+    if present != set(declared):
+        raise EngineError("invalid_input", "local inputs do not match the job")
+    if sum(i["sizeBytes"] for i in declared.values()) > job["limits"]["maxInputBytes"]:
+        raise EngineError("input_too_large", "inputs are larger than the job allows")
+    for name, item in declared.items():
+        path = wd.input_path(name)
+        if path.is_symlink() or not path.is_file() or path.stat().st_size != item["sizeBytes"]:
+            raise EngineError("invalid_input", "local input does not match its declared size")
+        if "sha256" in item and sha256_of(path) != item["sha256"]:
+            raise EngineError("invalid_input", "local input does not match its checksum")
+
+
 def with_local_tools(cfg: Config, log: Any = None) -> Config:
     """Local mode: point at the pinned ffmpeg build for this machine, downloading it on first use."""
     if cfg.mode != "local" or cfg.ffmpeg_explicit:
@@ -190,6 +215,20 @@ def _doctor(cfg: Config) -> int:
     return 0 if ok else 1
 
 
+def _progress_printer(name: str, total: int) -> Any:
+    """Download progress on stderr, one line every 5 % (a person waits for 1.6 GB before the first video)."""
+    state = {"done": 0, "shown": -1}
+
+    def step(n: int) -> None:
+        state["done"] += n
+        pct = min(100, state["done"] * 100 // max(1, total))
+        if pct // 5 != state["shown"] // 5:
+            state["shown"] = pct
+            print(json.dumps({"asset": name, "percent": pct}), file=sys.stderr, flush=True)
+
+    return step
+
+
 def _setup(cfg: Config, with_models: bool) -> int:
     """Local mode, after install: fetch the pinned ffmpeg, then selftest. The models of the enabled features are
     left for their first use unless asked for (`setup --models`)."""
@@ -204,7 +243,7 @@ def _setup(cfg: Config, with_models: bool) -> int:
     for n in wanted:
         print(f"preparing {n} ({assets.ASSETS[n].size // 1_000_000} MB)", file=sys.stderr)
         try:
-            assets.install(cfg.models_dir, n)
+            assets.install(cfg.models_dir, n, progress=_progress_printer(n, assets.ASSETS[n].size))
         except EngineError as e:
             print(f"{n}\t{e.code}: {e.message}", file=sys.stderr)
             return e.policy.exit
@@ -226,6 +265,9 @@ def main(argv: list[str] | None = None) -> int:
     run_p = sub.add_parser("run")
     run_p.add_argument("--job", required=True, type=Path)
     run_p.add_argument("--workdir", required=True, type=Path)
+    # The caller already placed every input in <workdir>/in (a person's own files in local mode): nothing is
+    # fetched, and each file must match the size (and sha256, when given) the job declares.
+    run_p.add_argument("--local-inputs", action="store_true")
     sub.add_parser("selftest")
     sub.add_parser("doctor")
     setup_p = sub.add_parser("setup")
@@ -256,6 +298,13 @@ def main(argv: list[str] | None = None) -> int:
         except EngineError as e:
             emitter.error(e.code, e.message)
             return e.policy.exit
+        if args.local_inputs:
+            try:
+                check_local_inputs(args.job, args.workdir, cfg)
+            except EngineError as e:
+                emitter.error(e.code, e.message)
+                return e.policy.exit
+            return execute(args.job, args.workdir, cfg, prefetched=True)
         return execute(args.job, args.workdir, cfg)
     if args.command == "selftest":
         from studio_engine.selftest import selftest

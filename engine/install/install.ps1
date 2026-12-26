@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $Repo = 'appconscienciamce/studio-mce'
-$Ref = if ($env:STUDIO_ENGINE_REF) { $env:STUDIO_ENGINE_REF } else { 'studio-engine-v0.3.0' }
+$Ref = if ($env:STUDIO_ENGINE_REF) { $env:STUDIO_ENGINE_REF } else { 'studio-engine-v0.4.0' }
 $UvVersion = '0.9.18'
 $Ml = if ($env:STUDIO_ENGINE_ML -eq '0') { '0' } else { '1' }
 $Data = if ($env:STUDIO_ENGINE_DATA_DIR) { $env:STUDIO_ENGINE_DATA_DIR } else { Join-Path $env:LOCALAPPDATA 'studio-engine' }
