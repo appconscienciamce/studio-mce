@@ -15,7 +15,7 @@ set -eu
 REPO="appconscienciamce/studio-mce"
 DEFAULT_REF="studio-engine-v0.4.1"
 # sha256 of GitHub's source archive of DEFAULT_REF, written in the commit after the tag (an archive cannot hold it).
-DEFAULT_SHA256="PENDING-RELEASE"
+DEFAULT_SHA256="af08b36a939ce4e41aa2f8d181d9ad0ccba0bebab1179a5c2222f8085fafa2e6"
 REF="${STUDIO_ENGINE_REF:-$DEFAULT_REF}"
 UV_VERSION="0.9.18"
 ML="${STUDIO_ENGINE_ML:-1}"

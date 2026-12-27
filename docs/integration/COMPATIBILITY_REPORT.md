@@ -199,6 +199,20 @@ Imagen del servidor: `docker build --target ml` para transcripción y mirada, y 
 
 Detalle completo, con commits, mediciones y lo que falta: `ENTREGA_FINAL.md`.
 
+## 12 quinquies. Versión 1.1.1 · `engine-v1.1.1` y `studio-engine-v0.4.1` (rama `entrega-completa`, 2026-12-26)
+
+| Integración | Estado | Evidencia |
+|---|---|---|
+| El archivo del Release se instala solo (`<SOURCE>/install/install.sh` o `install.ps1`) | real | Prueba plugin → fetch → instalación → editor con api 2 en el servidor de pruebas (puerto 8899 con `STUDIO_PORT`, porque ahí el 8800 está ocupado); el 8800 por defecto, en el CI |
+| Instalación de alumno desde la dirección raw de un commit fijo, sin `STUDIO_SOURCE` | real | CI `studio-release-install` en Windows, Mac Apple y Linux |
+| Navegador de los estilos animados fijado por sha256 por plataforma | real | `pins.CHROME_HS`; `animados.instalar` frena si no coincide |
+| Modelos de voz fijados por commit y sha256 de cada archivo | real | `pins.MODELOS_HF`; reinstalación en el servidor de pruebas |
+| Once fuentes de subtítulos nuevas (SIL OFL 1.1) y `subtitulos.fuentes` en `GET /api/sesion` | real | Render de 3 s por fuente con libass, sin reemplazos |
+| Clips de una toma larga con estilos de fotos | real | `ClipPhotoStyles` en `test_uploads.py` |
+| API 2 | sin cambios de contrato | Todo cambio es aditivo (`LOCAL_API.md`) |
+
+Detalle completo, con commits y sha256: sección «v1.1.1» de `ENTREGA_FINAL.md`.
+
 ## 13. Declaración
 
 Confirmo que lo marcado como "real" fue probado contra el servicio verdadero (nada figura como real en E0: la base es parcial y el motor corre de verdad pero detrás de un runner mock; el motor en su

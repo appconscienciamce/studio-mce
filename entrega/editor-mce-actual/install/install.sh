@@ -17,9 +17,9 @@
 set -eu
 
 RELEASE_REPO="appconscienciamce/studio-mce"
-RELEASE_TAG="engine-v1.1.0"
-RELEASE_ASSET="studio-engine-v1.1.0.tar.gz"
-RELEASE_SHA256="c72ef700409c99b945b297f2db6b33ce06aa7e419c079d1f325c831622512f00"
+RELEASE_TAG="engine-v1.1.1"
+RELEASE_ASSET="studio-engine-v1.1.1.tar.gz"
+RELEASE_SHA256="ac5e6d054291248b7f3d54179c3a6c16b8d1f58bcf912d89e8ebd825f949fe14"
 UV_VERSION="0.9.18"
 NODE_VERSION="22.24.0"
 

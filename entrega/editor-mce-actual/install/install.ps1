@@ -11,9 +11,9 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $ReleaseRepo = 'appconscienciamce/studio-mce'
-$ReleaseTag = 'engine-v1.1.0'
-$ReleaseAsset = 'studio-engine-v1.1.0.tar.gz'
-$ReleaseSha256 = 'c72ef700409c99b945b297f2db6b33ce06aa7e419c079d1f325c831622512f00'
+$ReleaseTag = 'engine-v1.1.1'
+$ReleaseAsset = 'studio-engine-v1.1.1.tar.gz'
+$ReleaseSha256 = 'ac5e6d054291248b7f3d54179c3a6c16b8d1f58bcf912d89e8ebd825f949fe14'
 $UvVersion = '0.9.18'
 $NodeVersion = '22.24.0'
 
