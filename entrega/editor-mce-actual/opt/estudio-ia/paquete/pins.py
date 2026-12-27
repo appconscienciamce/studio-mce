@@ -23,20 +23,20 @@ DF_ARCH = {  # (sistema, procesador) -> (archivo del release, sha256)
 # del corte la hace studio-engine con su propio modelo (large-v3-turbo, MIT), verificado por sha256.
 # Cada modelo trae, además del commit, el sha256 de cada archivo que se usa: el instalador baja solo esos archivos y
 # los compara uno por uno antes de darlos por buenos (los de LFS coinciden con el oid que publica Hugging Face).
-_TOKENIZER = "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
-_VOCAB = "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
+_SHA_TOKENIZER_JSON = "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
+_SHA_VOCABULARY_TXT = "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
 MODELOS_HF = [
     ("Systran/faster-whisper-medium", "08e178d48790749d25932bbc082711ddcfdfbc4f", {
         "config.json": "3622a2ddc41ec0e0fd4e68c13c6830f03b90c38d89aaad184de02c8c642cf807",
         "model.bin": "9b45e1009dcc4ab601eff815b61d80e60ce3fd8c74c1a14f4a282258286b51ae",
-        "tokenizer.json": _TOKENIZER,
-        "vocabulary.txt": _VOCAB,
+        "tokenizer.json": _SHA_TOKENIZER_JSON,
+        "vocabulary.txt": _SHA_VOCABULARY_TXT,
     }),
     ("Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120", {
         "config.json": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828",
         "model.bin": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
-        "tokenizer.json": _TOKENIZER,
-        "vocabulary.txt": _VOCAB,
+        "tokenizer.json": _SHA_TOKENIZER_JSON,
+        "vocabulary.txt": _SHA_VOCABULARY_TXT,
     }),
 ]
 # Navegador de HyperFrames: chrome-headless-shell (Chrome for Testing, BSD-3-Clause), versión fija. sha256 del
