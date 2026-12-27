@@ -142,7 +142,7 @@ class Pair(Base):
             self.assertEqual(SH.load_config()["device_token"], "")
 
     def test_address_rules(self):
-        for bad in ("http://example.com", "ftp://x.com", "https://u:p@x.com", "https://x.com/path", "https://x.com?a=1", "", "http://127.0.0.1:99999"):
+        for bad in ("http://example.com", "ftp://x.example", "https://u:p@x.example", "https://x.example/path", "https://x.example?a=1", "", "http://127.0.0.1:99999"):
             with self.assertRaises(EM.PairError, msg=bad):
                 EM.business_base(bad, dev=True)
         with self.assertRaises(EM.PairError):
@@ -285,7 +285,7 @@ def _sign(priv, kid, claims):
 
 
 class HostRules(Base):
-    HOST = "https://business.partner-example.com"
+    HOST = "https://business.partner.example"
 
     def fake_pair(self, origin=None):
         return (200, {"device_id": "dev-9", "device_token": TOKEN, "business_origin": origin or self.HOST, "signing_keys": [KEY_A]})
@@ -301,7 +301,7 @@ class HostRules(Base):
             rq.assert_not_called()                                                       # nothing was sent to that host
             seen = []
             r = EM.pair("ABCDE-23456", self.HOST, custom=True, confirm=lambda h: seen.append(h) or True)
-        self.assertEqual(seen, ["business.partner-example.com"])
+        self.assertEqual(seen, ["business.partner.example"])
         cfg = SH.load_config()
         self.assertTrue(cfg["custom_business"])
         self.assertEqual(cfg["allowed_origins"], [self.HOST])
@@ -316,7 +316,7 @@ class HostRules(Base):
         self.assertFalse(cfg["custom_business"]); self.assertEqual(cfg["business_url"], d)
 
     def test_cli_refuses_a_custom_host_without_a_terminal(self):
-        with mock.patch.object(EM, "_request") as rq, mock.patch.object(sys, "stdin", io.StringIO("business.partner-example.com\n")):
+        with mock.patch.object(EM, "_request") as rq, mock.patch.object(sys, "stdin", io.StringIO("business.partner.example\n")):
             err = io.StringIO()
             with mock.patch.object(sys, "stderr", err):
                 self.assertEqual(EM.main(["pair", "ABCDE-23456", "--custom-business", "--business", self.HOST]), 1)
