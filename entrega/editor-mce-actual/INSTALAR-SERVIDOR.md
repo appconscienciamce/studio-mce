@@ -29,4 +29,4 @@ Se puede cambiar con la variable de entorno `STUDIO_HOME`. Todo el código lee l
 - La descarga del instalador de Windows desde el servidor.
 - La llave de ApiMart: la IA sale por MCE Business (ver `docs/LOCAL_MODE.md`).
 
-La instalación la hará un plugin de Claude Code que pide permiso en cada paso. Hasta entonces, `opt/estudio-ia/paquete/instalar.py` y `chequeo.py` preparan y revisan la carpeta.
+La instalación la hace el plugin de Claude Code (`plugin/studio-mce`), que pide permiso en cada paso y corre `install/install.sh` o `install.ps1` desde el Release verificado. `chequeo.py` revisa la carpeta instalada.

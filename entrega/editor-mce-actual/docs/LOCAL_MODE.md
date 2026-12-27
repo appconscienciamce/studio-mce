@@ -116,7 +116,7 @@ Ninguno debe copiarse a mensajes, repos ni capturas.
 | Generación de imágenes con IA (`gen_img.py`, `formatos_ia.imagenes`) | Eliminada. | Dependía de una cuenta de ApiMart de terceros (clave y gasto por imagen). |
 | Estilos *Tarjetas de luz*, *Ilustración* y *Paneles* | Fuera de la lista. | Existían para mostrar imágenes generadas. Volver a prenderlos requiere que usen fotos de la biblioteca de la persona o del negocio. |
 | *Básico con fotos* y *Cine con imágenes* | Andan, pero **solo con las fotos y videos de «Mis fotos y videos»** (los que sube la persona o el negocio). Sin biblioteca se comportan como *Básico* y *Cine*. | No se generan imágenes. |
-| Estilo *Explicador* (HyperFrames) | Apagado: `enable_hyperframes: false`. | (1) El renderizador baja un navegador propio la primera vez que corre y puede traer fuentes web y modelos al renderizar. (2) La animación usa GSAP, cuya licencia («standard no-charge», `vendor/gsap/README.md`) no es de código abierto y hay que revisarla para este uso. HyperFrames en sí figura como Apache-2.0 en su paquete de npm. Para probarlo: `python instalar.py --animados` y `enable_hyperframes: true`. **No se probó el render en esta entrega.** |
+| Estilos *Explicador* y *Paneles* (HyperFrames) | Prendidos solo en la compu donde la instalación pasó la prueba sin red (`animados.py instalar`, que deja `enable_hyperframes: true`). | El navegador de HyperFrames (chrome-headless-shell 152.0.7977.30) se baja una vez, en la instalación, y se compara con el sha256 de su plataforma en `pins.py`; si no coincide, o la plataforma no tiene uno, quedan apagados. GSAP 3.12.5 va copiado en `vendor/gsap` con su licencia estándar gratuita. Durante un render nada sale a internet (S-055, S-060). |
 | Música desde un link (yt-dlp) | Apagado: `allow_music_download: false`. La pantalla oculta la opción. | Bajar audio de YouTube, Instagram o TikTok puede ir contra sus condiciones de uso. Si alguien lo prende, es bajo su responsabilidad; se ofrece subir el archivo. Para prenderlo hay que instalar a propósito `instalar.py --musica-link` (yt-dlp fijado con hashes; el servidor **no** usa un yt-dlp del PATH ni otra versión) y el link tiene que ser público: se rechazan direcciones internas, usuario y contraseña en el link y puertos raros. |
 | Transcripción con CapCut (`capcut/`, `transcripcion.py`) | El código queda en el repo pero **no se instala** (`NOT_INSTALLED` en `studio_home.py`) y `servidor.CAPCUT = False`. | Maneja la app de escritorio de CapCut con el mouse y el teclado, solo en Windows. |
 | Diarización (separar hablantes) | Nunca se llama. | Los modelos de pyannote para diarizar son restringidos (acceso con condiciones) y de licencia dudosa. Hay un test que falla si aparece `DiarizationPipeline`, `use_auth_token` o `HF_TOKEN`. |
@@ -152,16 +152,18 @@ Todos se descargan una sola vez al instalar, **fijados por commit**, dentro de `
 
 ## 10. Instalar y revisar
 
-Sin permisos de administrador. Primero se revisa, después se instala:
+Sin permisos de administrador, con un comando (`install/install.sh` en macOS y Linux, `install/install.ps1` en Windows).
+Desde una carpeta del Release ya verificada (lo que hace el plugin) o desde un clon:
 
 ```
-python opt/estudio-ia/paquete/instalar.py --solo-revisar      # crea STUDIO_HOME y dice qué falta; no descarga nada
-python opt/estudio-ia/paquete/instalar.py --source .          # copia el código, arma el venv, baja lo fijado
+STUDIO_SOURCE=<carpeta editor-mce-actual> sh <carpeta editor-mce-actual>/install/install.sh
 python STUDIO_HOME/estudio-ia/paquete/chequeo.py              # revisa todo y el estado del emparejado
-python STUDIO_HOME/editor/servidor.py                         # arranca en 127.0.0.1
 ```
 
-Necesita Python 3.12 exacto (numpy 2.5 y las versiones fijadas de torch y WhisperX lo exigen), ffmpeg con subtítulos y 10 GB libres. Node 22.19 o más nuevo solo para los estilos animados.
+Instala studio-engine con su Python 3.12 privado, el ffmpeg fijado y sus modelos; el editor con `--require-hashes`;
+Node 22.24.0 y los estilos animados; y deja el editor andando en 127.0.0.1:8800. Sin `STUDIO_SOURCE` baja el Release
+que tiene fijado y lo compara con su sha256. `instalar.py` solo (`opt/estudio-ia/paquete/instalar.py`) es un paso de ese
+instalador y necesita el motor ya instalado.
 
 Tests (no tocan la red ni la carpeta real): `STUDIO_HOME=<carpeta temporal> python -m unittest discover -s tests`.
 
