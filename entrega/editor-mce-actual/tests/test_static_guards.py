@@ -74,6 +74,38 @@ class Guards(unittest.TestCase):
         for name in subs_opciones.ARCHIVOS.values():
             self.assertTrue((ROOT / "extras" / "fuentes" / name).exists(), name)
 
+    def test_subtitle_font_catalogue(self):
+        import hashlib
+        import subs_opciones as so
+        ids = list(so.FUENTES)
+        # the ids of before keep their place, name and look; anything unknown still falls back to poppins
+        self.assertEqual(ids[:6], ["poppins", "montserrat", "anton", "bebas", "tiktok", "playfair"])
+        self.assertEqual(so.FUENTES["poppins"], ("Poppins SemiBold", 0, False, 84))
+        self.assertEqual(so.FUENTES["bebas"], ("Bebas Neue", 0, True, 118))
+        self.assertEqual(so.limpiar({"fuente": "nada"})["fuente"], "poppins")
+        for k in ("cinzel", "dmserif", "instrument", "nunito", "inter", "oswald", "archivo", "bangers", "lilita",
+                  "rubik", "outfit"):
+            self.assertIn(k, so.FUENTES)
+            self.assertEqual(so.limpiar({"fuente": k})["fuente"], k)
+        self.assertEqual(set(so.ARCHIVOS), set(so.FUENTES))
+        self.assertEqual(set(so.CATALOGO), set(so.FUENTES))
+        cat = so.catalogo()
+        self.assertEqual([c["id"] for c in cat], ids)
+        self.assertTrue(all(c["cursiva"] == (c["id"] in so.CURSIVA) for c in cat))
+        # italic-only fonts ask libass for italics instead of faking them
+        self.assertIn(",0,1,0,0,100,100,", so.estilo(so.limpiar({"fuente": "dmserif"})))
+        self.assertIn(",0,0,0,0,100,100,", so.estilo(so.limpiar({"fuente": "poppins"})))
+        # each font file is in the licence inventory with its sha256, and its CSS family is served by /fuentes/
+        tsv = {r.split("\t")[0]: r.split("\t")[-1] for r in (ROOT / "LICENSES" / "fonts.tsv").read_text(encoding="utf-8").splitlines()[1:]}
+        import studio_home
+        faces = {(fam, w) for fam, w, _st, _fn in studio_home.FONT_FACES}
+        for c in cat:
+            fn = so.ARCHIVOS[c["id"]]
+            self.assertEqual(hashlib.sha256((ROOT / "extras" / "fuentes" / fn).read_bytes()).hexdigest(), tsv.get(fn), fn)
+            self.assertIn((c["familia"], c["peso"]), faces, c["id"])
+        for lic in [n for n in tsv if n.startswith("OFL")]:
+            self.assertEqual(hashlib.sha256((ROOT / "extras" / "fuentes" / lic).read_bytes()).hexdigest(), tsv[lic], lic)
+
     def test_capcut_is_not_installed_and_stays_off(self):
         import studio_home
         self.assertIn("capcut", studio_home.NOT_INSTALLED)

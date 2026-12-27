@@ -220,6 +220,24 @@ class Server(unittest.TestCase):
         self.assertEqual(cap["fotos_minimas"].get("neon"), 4)
         self.assertEqual(cap["fotos_minimas"].get("puntos"), 4)
 
+    def test_session_lists_the_subtitle_fonts_in_order(self):
+        import servidor
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "opt", "creativos", "edicion"))
+        import subs_opciones
+        antes = servidor._subs
+        servidor._subs = None                    # without the module (an empty test home) the field is simply absent
+        try:
+            sin = self.c.get("/api/sesion", headers=self.hdr()).json()["subtitulos"]
+            servidor._subs = subs_opciones
+            sub = self.c.get("/api/sesion", headers=self.hdr()).json()["subtitulos"]
+        finally:
+            servidor._subs = antes
+        self.assertEqual((sin["disponible"], "fuentes" in sin), (False, False))
+        self.assertEqual((sub["disponible"], set(sub["estilos"])), (True, set(servidor.SUBS_CONFIG)))
+        self.assertEqual([f["id"] for f in sub["fuentes"]], list(subs_opciones.FUENTES))
+        for f in sub["fuentes"]:
+            self.assertEqual(set(f), {"id", "nombre", "familia", "peso", "mayusculas", "cursiva"})
+
     def test_refused_tokens_are_401(self):
         now = int(time.time())
         other, _ = make_key()

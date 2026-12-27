@@ -4,7 +4,7 @@ resalta la palabra que se está diciendo (color de letra, subrayado o fondo detr
 Charla limpia) y subtitular_reel.py (Básico / Básico con fotos). Sin opciones esos scripts quedan EXACTAMENTE como antes.
 
 opciones = {"fuente": "poppins", "palabras": 3, "tam": "media", "color": "#F2C94C", "resalte": "color"}
-  fuente:   poppins | montserrat | anton | bebas | tiktok | playfair   (todas con licencia OFL; tiktok = «Redes»)
+  fuente:   un id de FUENTES (todas con licencia OFL; tiktok = «Redes»). Lo desconocido va a poppins.
   palabras: 1 a 5 por renglón (3 recomendado)
   tam:      chica | media | grande
   resalte:  color | subrayado | fondo | ninguno
@@ -18,7 +18,40 @@ FUENTES = {   # nombre en la app -> (familia ASS, negrita, mayúsculas, tamaño 
     "bebas": ("Bebas Neue", 0, True, 118),
     "tiktok": ("TikTok Sans ExtraBold", 0, False, 84),     # official TikTok Sans 4.000 (OFL-1.1), extras/fuentes/OFL-TikTokSans.txt
     "playfair": ("Playfair Display", 1, False, 88),
+    # (2026-12-26, v1.1.1) Más letras. Tamaño base parejo con las de arriba: el que da el mismo tamaño visual (media
+    # geométrica del ancho de una frase y del alto de la mayúscula) que la mediana de las seis primeras, a tam «media»
+    # en 1080x1920. Cada una se probó con libass (render de 3 s, que la encuentre por su nombre). DECISIONS S-061.
+    "cinzel": ("Cinzel", 0, True, 74),
+    "dmserif": ("DM Serif Display", 0, False, 91),            # solo la cursiva (CURSIVA)
+    "instrument": ("Instrument Serif", 0, False, 91),         # solo la cursiva (CURSIVA)
+    "nunito": ("Nunito ExtraLight Black", 0, False, 81),   # así se llama por dentro (como en cine.py y subs_bold_center)
+    "inter": ("Inter", 1, False, 85),                         # solo la Regular: la negrita la hace libass
+    "oswald": ("Oswald", 1, True, 97),
+    "archivo": ("Archivo Black", 0, True, 70),
+    "bangers": ("Bangers", 0, True, 119),
+    "lilita": ("Lilita One", 0, False, 74),
+    "rubik": ("Rubik", 1, False, 74),
+    "outfit": ("Outfit", 1, False, 77),
 }
+CURSIVA = {"dmserif", "instrument"}       # letras que solo vienen en cursiva: el estilo ASS la pide para no simularla
+# Para la app (GET /api/sesion -> subtitulos.fuentes): id -> (nombre en pantalla, familia CSS de /fuentes/, peso CSS).
+CATALOGO = {
+    "poppins": ("Clásica", "Poppins", 600), "montserrat": ("Fuerte", "Montserrat", 800),
+    "anton": ("Impacto", "Anton", 400), "bebas": ("Titular", "Bebas Neue", 400),
+    "tiktok": ("Redes", "TikTok Sans", 800), "playfair": ("Elegante", "Playfair Display", 700),
+    "cinzel": ("Romana", "Cinzel", 400), "dmserif": ("Revista", "DM Serif Display", 400),
+    "instrument": ("Editorial", "Instrument Serif", 400), "nunito": ("Redondeada", "Nunito", 900),
+    "inter": ("Simple", "Inter", 400), "oswald": ("Angosta", "Oswald", 700),
+    "archivo": ("Bloque", "Archivo Black", 400), "bangers": ("Historieta", "Bangers", 400),
+    "lilita": ("Divertida", "Lilita One", 400), "rubik": ("Moderna", "Rubik", 700),
+    "outfit": ("Geométrica", "Outfit", 700),
+}
+
+
+def catalogo():
+    """[{"id","nombre","familia","peso","mayusculas","cursiva"}] en el orden de FUENTES (lo que muestra la app)"""
+    return [{"id": k, "nombre": CATALOGO[k][0], "familia": CATALOGO[k][1], "peso": CATALOGO[k][2],
+             "mayusculas": FUENTES[k][2], "cursiva": k in CURSIVA} for k in FUENTES]
 TAMS = {"chica": 0.8, "media": 1.0, "grande": 1.22}
 RESALTES = ("color", "subrayado", "fondo", "ninguno")
 
@@ -59,7 +92,8 @@ def estilo(op):
     """línea Style: SubOp para el [V4+ Styles]"""
     fam, bold, _, base = FUENTES[op["fuente"]]
     tam = round(base * TAMS[op["tam"]])
-    return (f"Style: SubOp,{fam},{tam},&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,{bold},0,0,0,100,100,0,0,1,5,2,5,60,60,0,1")
+    cur = 1 if op["fuente"] in CURSIVA else 0
+    return (f"Style: SubOp,{fam},{tam},&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,{bold},{cur},0,0,100,100,0,0,1,5,2,5,60,60,0,1")
 
 
 def grupos(words, n):
@@ -75,7 +109,11 @@ def grupos(words, n):
 
 
 ARCHIVOS = {"poppins": "Poppins-SemiBold.ttf", "montserrat": "Montserrat-ExtraBold.ttf", "anton": "Anton-Regular.ttf",
-            "bebas": "BebasNeue-Regular.ttf", "tiktok": "TikTokSans36pt-ExtraBold.ttf", "playfair": "PlayfairDisplay-Bold.ttf"}
+            "bebas": "BebasNeue-Regular.ttf", "tiktok": "TikTokSans36pt-ExtraBold.ttf", "playfair": "PlayfairDisplay-Bold.ttf",
+            "cinzel": "Cinzel.ttf", "dmserif": "DMSerifDisplay-Italic.ttf", "instrument": "InstrumentSerif-Italic.ttf",
+            "nunito": "Nunito-Black.ttf", "inter": "Inter-Regular.ttf", "oswald": "Oswald-Bold.ttf",
+            "archivo": "ArchivoBlack-Regular.ttf", "bangers": "Bangers-Regular.ttf", "lilita": "LilitaOne-Regular.ttf",
+            "rubik": "Rubik-Bold.ttf", "outfit": "Outfit-Bold.ttf"}
 import studio_home as _home
 DIR_FUENTES = str(_home.FUENTES)
 ANCHO_UTIL = 960            # 1080 menos los márgenes: un renglón más ancho se achica para que no se salga

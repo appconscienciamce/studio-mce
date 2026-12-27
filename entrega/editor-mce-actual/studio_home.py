@@ -312,6 +312,12 @@ FONT_FACES = [
     ("Cinzel", 400, "normal", "Cinzel.ttf"),
     ("DM Serif Display", 400, "italic", "DMSerifDisplay-Italic.ttf"),
     ("Instrument Serif", 400, "italic", "InstrumentSerif-Italic.ttf"),
+    ("Oswald", 700, "normal", "Oswald-Bold.ttf"),
+    ("Archivo Black", 400, "normal", "ArchivoBlack-Regular.ttf"),
+    ("Bangers", 400, "normal", "Bangers-Regular.ttf"),
+    ("Lilita One", 400, "normal", "LilitaOne-Regular.ttf"),
+    ("Rubik", 700, "normal", "Rubik-Bold.ttf"),
+    ("Outfit", 700, "normal", "Outfit-Bold.ttf"),
 ]
 
 

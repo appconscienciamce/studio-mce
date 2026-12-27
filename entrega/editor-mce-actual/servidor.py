@@ -559,7 +559,8 @@ async def sesion(req):
         libre = None
     return JSONResponse({"ok": True, "api": SH.API_VERSION, "version": SH.ENGINE_VERSION,
                          "formatos": formatos_de(v),
-                         "subtitulos": {"estilos": list(SUBS_CONFIG), "disponible": _subs is not None},
+                         "subtitulos": {"estilos": list(SUBS_CONFIG), "disponible": _subs is not None,
+                                        **({"fuentes": _subs.catalogo()} if _subs is not None else {})},
                          "capacidades": {"clips": True, "ia": ai_provider.paired(), "subidas": True, "previa": True,
                                          "musica_link": bool(SH.load_config().get("allow_music_download")),
                                          "animados": SH.hyperframes_enabled(),

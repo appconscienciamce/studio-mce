@@ -180,7 +180,9 @@ Lo que necesita una página para dibujar las pantallas. Reemplaza a `/api/entrar
 {
   "ok": true, "api": 2, "version": "<ENGINE_VERSION>",
   "formatos": {"<id>": "<nombre>"},
-  "subtitulos": {"estilos": ["basico", "basico-fotos", "basica", "E8"], "disponible": true},
+  "subtitulos": {"estilos": ["basico", "basico-fotos", "basica", "E8"], "disponible": true,
+                 "fuentes": [{"id": "poppins", "nombre": "Clásica", "familia": "Poppins", "peso": 600,
+                              "mayusculas": false, "cursiva": false}]},
   "capacidades": {
     "clips": true, "ia": true, "subidas": true, "previa": true,
     "musica_link": false, "animados": false,
@@ -195,6 +197,7 @@ Lo que necesita una página para dibujar las pantallas. Reemplaza a `/api/entrar
 |---|---|
 | `formatos` | Estilos que este dueño puede usar (`formatos_de`). Los estilos animados solo aparecen si están habilitados. |
 | `subtitulos.estilos` | Estilos donde valen las opciones de subtítulos (`SUBS_CONFIG`). `disponible` = el módulo `subs_opciones` del motor cargó. |
+| `subtitulos.fuentes` | Opcional (desde 1.1.1, solo si `disponible`): las letras que acepta `subs.fuente`, en el orden de `subs_opciones.FUENTES`. `familia` y `peso` son los de `/fuentes/fuentes.css` para mostrar la muestra; `mayusculas` dice si el subtítulo sale en mayúsculas y `cursiva` si la letra es cursiva. Un `fuente` desconocido se toma como `poppins`. |
 | `capacidades.clips` | Siempre `true`. |
 | `capacidades.ia` | `ai_provider.paired()`: hay emparejado para llamar a la IA de Business. |
 | `capacidades.subidas`, `previa` | Siempre `true`. |
