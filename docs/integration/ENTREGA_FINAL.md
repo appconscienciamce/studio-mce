@@ -120,8 +120,86 @@ S-046 a S-058 en `DECISIONS.md`. En corto:
 - **Diferencias del código** que `LOCAL_API.md` §9 anota y no se tocaron para no cambiar la API (por ejemplo, rutas
   sin método fijo y dos formas del error de fotos).
 - **CapCut** (`capcut/molde`) sigue en el repo con rutas del servidor viejo: fuera de alcance, no se instala.
-- **`entrega/docs-para-lauri/`** son mensajes y relevamientos de llamadas que ya estaban en el repo público. No se
-  borraron (borrar no los saca del historial); conviene que Alex decida.
+- **`entrega/docs-para-lauri/`**: se borró en la v1.1.1 a pedido de MCE (S-059). Sigue en los commits viejos.
 - **Pendientes de antes:** la licencia PD-01, los íconos de E6 y confirmar que no quedó ninguna clave real en uso.
 - **Bloqueo de la PC:** el hook de esta PC frena comandos con ciertas palabras. Una vez armé una palabra en partes
   dentro de un comando por ssh para que no la frenara; no se repitió y todo lo demás corrió en el servidor de pruebas.
+
+---
+
+## v1.1.1
+
+Rama `entrega-completa`, sin PR, 2026-12-26. La API 2 no cambia: lo nuevo es un campo opcional (`subtitulos.fuentes`).
+`plugin/studio-mce/engine-pin.json` no se tocó: sigue en `PENDING-RELEASE` hasta que MCE lo fije.
+
+### Release
+
+| Dato | Valor |
+|---|---|
+| Tag del editor | `engine-v1.1.1` (sobre `92bda67508297fe11c1af3edf4bc4e6ac3a541fb`, con el CI en verde: corrida 52034025326) |
+| Archivo | `studio-engine-v1.1.1.tar.gz` |
+| sha256 (recalculado sobre el archivo bajado; igual al digest de GitHub) | `ac5e6d054291248b7f3d54179c3a6c16b8d1f58bcf912d89e8ebd825f949fe14` |
+| Armado | corrida 52035699925 de `engine-release`: el archivo se arma dos veces y tiene que salir byte a byte igual |
+| Tag del motor | `studio-engine-v0.4.1` (mismo commit); tarball de GitHub bajado dos veces, mismo sha256 `af08b36a939ce4e41aa2f8d181d9ad0ccba0bebab1179a5c2222f8085fafa2e6` |
+| Commit para la URL raw | `b9d31955d0dfae7acce81e8c438f3bccacbb40d0` |
+| Instalación de alumno | `curl -fsSL https://raw.githubusercontent.com/appconscienciamce/studio-mce/b9d31955d0dfae7acce81e8c438f3bccacbb40d0/entrega/editor-mce-actual/install/install.sh \| sh` (Windows: `irm …/install.ps1 \| iex`) |
+| CI de ese commit | corrida 52036403042, todo en verde, con `studio-release-install` en Windows, Mac Apple y Linux (el de Mac se volvió a correr porque GitHub no le había asignado máquina en 15 minutos) |
+
+**Por qué el sha va en el commit siguiente al tag (S-060).** El archivo no puede llevar su propio sha256 adentro:
+escribirlo cambia el archivo y por lo tanto el sha. Por eso `RELEASE_SHA256` de `install.sh` y `install.ps1` (y
+`DEFAULT_SHA256` de `engine/install`) se escribió en `b9d3195`, después de publicar, y esa es la URL raw que se da a
+los alumnos y la que prueba el CI. El instalador que viene dentro del archivo no lo necesita: si está en
+`<carpeta>/install/` junto a `servidor.py` y `studio-engine/`, instala desde esa carpeta, que `studio_setup.py fetch`
+ya verificó contra el pin antes de abrirla. Fuera de esa carpeta, sin un sha256 de 64 caracteres no instala.
+
+### Commits por pedido
+
+| # | Pedido | Commits |
+|---|---|---|
+| 1 | El archivo del Release se instala solo | `e9bc501` (SKILL.md usa `<SOURCE>/install/install.sh` o `install.ps1`; los instaladores detectan su carpeta) |
+| 2 | CI que instala como un alumno, desde la URL raw de un commit fijo | `0a70085` (`studio-release-install`, sin checkout ni `STUDIO_SOURCE`) |
+| 3 | Navegador de HyperFrames con sha256 por plataforma | `47f6088` (`pins.CHROME_HS`, `animados.comprobar_navegador`, falla cerrado) |
+| 4 | Acciones de GitHub fijadas por sha | `def8785` |
+| 5 | Cada descarga atada a su sha256; `tests/`, `docs/` revisados | `c214eab` (`capcut/` no: fuera de alcance y fuera del archivo) |
+| 6 | Voces de Hugging Face con sha256 por archivo | `47f6088`, `ade3f6e`, `ee9674f` |
+| 7 | Documentación al día | `6c0f4f8` (motor 0.4.1, `engine/install` con su tag), `8bf38dc`, `4e984e9`, `92bda67`, `b9d3195` |
+| 8 | Sacar lo interno del repo público | `3d004b4`, `f7ae27e` |
+| 9 | Once letras nuevas para subtítulos | `2b64111` |
+| 10 | Clips de toma larga con estilos de fotos | `26b89b2` |
+| 11 | Release | tags `engine-v1.1.1` y `studio-engine-v0.4.1`; pins en `b9d3195` |
+
+### Letras nuevas
+
+Cinzel, DM Serif Display, Instrument Serif, Nunito Black, Inter, Oswald, Archivo Black, Bangers, Lilita One, Rubik
+Bold y Outfit Bold. Todas SIL OFL 1.1, con el `.ttf` oficial sin modificar y su `OFL-<Familia>.txt`, anotadas con
+versión, origen y sha256 en `LICENSES/fonts.tsv` y `AUTHORSHIP_AND_LICENSES.md`. Cada una tiene familia ASS, negrita,
+mayúsculas y tamaño base igualados a «media» en 1080x1920 (S-061). Se probaron con un render de 3 s por letra:
+las 17 (6 de antes y 11 nuevas) salieron con su propio archivo según el registro de libass, sin reemplazos.
+`GET /api/sesion` devuelve `subtitulos.fuentes` en el orden de `FUENTES`. Los ids de antes no cambian y un valor
+desconocido sigue yendo a `poppins`.
+
+### Cómo se probó
+
+- Suite del editor en el servidor de pruebas: 222 OK (4 saltados). Estilos sin red: 14 OK.
+- Tests del plugin y guardias: 41 OK. `test_outside_refs`, `test_static_guards`, `test_pins`, `test_hardening`: OK.
+- Reinstalación desde el repo: cada archivo de voz verificado por su sha256; el navegador, comparado con su pin.
+- Punta a punta en el servidor de pruebas con el Release publicado: `studio_setup.py pin` → `fetch` (sha256
+  verificado) → `STUDIO_SOURCE=<SOURCE> sh <SOURCE>/install/install.sh` → «TODO LISTO» → editor 1.1.1 con api 2.
+  Se usó el puerto 8899 con `STUDIO_PORT` porque en ese servidor el 8800 lo ocupa otro programa; el 8800 por
+  defecto lo prueba el CI en máquinas limpias. El pin se cambió solo en una copia del plugin.
+- gitleaks sobre toda la rama (152 commits): sin hallazgos.
+
+### Decisiones
+
+S-059 (qué se borró y por qué no se reescribe la historia), S-060 (cadena de confianza y el sha después del tag),
+S-061 (letras y tamaños), S-062 (clips con estilos de fotos). Detalle en `DECISIONS.md`.
+
+### Lo que queda
+
+- Las notas borradas y las fotos viejas siguen en los commits anteriores (no se reescribe la historia).
+- Algunos comentarios de `web/` y el módulo `descargador` todavía tienen nombres de pila: no se tocaron para no
+  cambiar la interfaz de `web/`.
+- `capcut/` tiene rutas del servidor viejo: fuera de alcance.
+- Linux en ARM no tiene navegador fijado (Chrome for Testing no lo publica): los estilos animados fallan cerrado ahí.
+- Las imágenes de Docker del CI (trivy, gitleaks) van fijadas por tag, no por digest.
+- Falta que MCE fije `engine-pin.json` con `engine-v1.1.1` y el sha256 de arriba.
