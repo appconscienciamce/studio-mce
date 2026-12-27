@@ -8,7 +8,9 @@
 #   4. starts the editor on 127.0.0.1:8800 and checks GET /api/version
 # Options (environment):
 #   STUDIO_HOME          install folder (default: ~/Library/Application Support/StudioMCE or ~/.local/share/studio-mce)
-#   STUDIO_SOURCE        a local editor-mce-actual/ folder instead of the release archive (CI, development)
+#   STUDIO_SOURCE        a local editor-mce-actual/ folder instead of the release archive (CI, development).
+#                        Run from inside an unpacked archive (sh <folder>/install/install.sh), that folder is used
+#                        on its own: an archive cannot carry its own sha256, and it was already verified when unpacked.
 #   STUDIO_ENGINE_SOURCE a local engine/ folder (default: the studio-engine/ folder inside the archive)
 #   STUDIO_ANIMATED=0    skip Node and the animated styles
 #   STUDIO_NO_START=1    install only, do not start the editor
@@ -60,11 +62,21 @@ trap 'rm -rf "$TMP"' EXIT
 TOOLS="$HOME_DIR/herramientas"
 mkdir -p "$TOOLS"
 
-# 0. The code: the pinned release archive, or a local folder.
+# 0. The code: a local folder, the unpacked archive this script sits in, or the pinned release archive.
+HERE_SRC=""
+case "$0" in
+  */install/install.sh) [ -f "$0" ] && HERE_SRC="$(cd "$(dirname "$0")/.." && pwd)" ;;
+esac
+if [ -n "$HERE_SRC" ] && { [ ! -f "$HERE_SRC/servidor.py" ] || [ ! -d "$HERE_SRC/studio-engine" ]; }; then
+  HERE_SRC=""                                              # a repo checkout: not an archive, the release is used
+fi
 if [ -n "${STUDIO_SOURCE:-}" ]; then
   SRC="$(cd "$STUDIO_SOURCE" && pwd)"
+elif [ -n "$HERE_SRC" ]; then
+  SRC="$HERE_SRC"
+  say "installing from the unpacked archive in $SRC"
 else
-  [ "$RELEASE_SHA256" != "PENDING-RELEASE" ] || fail "this installer is not pinned to a release yet"
+  printf '%s' "$RELEASE_SHA256" | grep -Eq '^[0-9a-f]{64}$' || fail "this installer is not pinned to a release yet"
   say "getting Studio MCE ($RELEASE_TAG)"
   fetch "https://github.com/$RELEASE_REPO/releases/download/$RELEASE_TAG/$RELEASE_ASSET" "$TMP/studio.tar.gz"
   [ "$(sha256 "$TMP/studio.tar.gz")" = "$RELEASE_SHA256" ] || fail "the download does not match its checksum"

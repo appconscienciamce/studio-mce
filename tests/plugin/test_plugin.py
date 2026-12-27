@@ -453,7 +453,9 @@ class SkillText(unittest.TestCase):
         for h in ("## Instalar", "## Iniciar", "## Emparejar", "## Estado", "## Detener", "## Actualizar", "## Desinstalar"):
             self.assertIn(h, self.text)
         self.assertIn("emparejar.py", self.text)
-        self.assertIn("--solo-revisar", self.text)
+        self.assertIn('STUDIO_SOURCE="<SOURCE>" sh "<SOURCE>/install/install.sh"', self.text)
+        self.assertIn('install\\install.ps1', self.text)
+        self.assertNotIn("instalar.py", self.text)      # the editor installer alone needs the engine first
         self.assertIn("unpair", self.text)
 
     def test_no_secrets_or_emails_anywhere(self):

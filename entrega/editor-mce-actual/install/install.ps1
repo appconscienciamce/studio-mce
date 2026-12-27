@@ -3,6 +3,8 @@
 # Same steps as install.sh: ONE pinned archive checked against the sha256 written here, then studio-engine (its own
 # Python, pinned ffmpeg, models before the first video), the editor (hashed lockfile), Node 22 and the animated
 # styles with their pinned browser, and the editor running on 127.0.0.1:8800.
+# Run from inside an unpacked archive (-File <folder>\install\install.ps1), that folder is used on its own: an
+# archive cannot carry its own sha256, and it was already verified when unpacked.
 # Options (environment): STUDIO_HOME, STUDIO_SOURCE (local editor-mce-actual\ folder), STUDIO_ENGINE_SOURCE,
 # STUDIO_ANIMATED=0 (no animated styles), STUDIO_NO_START=1 (install only).
 $ErrorActionPreference = 'Stop'
@@ -41,11 +43,19 @@ $Tmp = Join-Path ([IO.Path]::GetTempPath()) ("studio-mce-" + [Guid]::NewGuid().T
 New-Item -ItemType Directory -Force -Path $Tmp | Out-Null
 
 try {
-  # 0. The code: the pinned release archive, or a local folder.
+  # 0. The code: a local folder, the unpacked archive this script sits in, or the pinned release archive.
+  $HereSrc = ''
+  if ($PSScriptRoot -and (Split-Path -Leaf $PSScriptRoot) -eq 'install') {
+    $cand = Split-Path -Parent $PSScriptRoot
+    if ((Test-Path (Join-Path $cand 'servidor.py')) -and (Test-Path (Join-Path $cand 'studio-engine'))) { $HereSrc = $cand }
+  }
   if ($env:STUDIO_SOURCE) {
     $Src = (Resolve-Path $env:STUDIO_SOURCE).Path
+  } elseif ($HereSrc) {
+    $Src = $HereSrc
+    Say "installing from the unpacked archive in $Src"
   } else {
-    if ($ReleaseSha256 -eq 'PENDING-RELEASE') { throw 'this installer is not pinned to a release yet' }
+    if ($ReleaseSha256 -notmatch '^[0-9a-f]{64}$') { throw 'this installer is not pinned to a release yet' }
     Say "getting Studio MCE ($ReleaseTag)"
     $tgz = Join-Path $Tmp 'studio.tar.gz'
     Get-File "https://github.com/$ReleaseRepo/releases/download/$ReleaseTag/$ReleaseAsset" $tgz
