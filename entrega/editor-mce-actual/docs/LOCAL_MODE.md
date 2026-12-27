@@ -68,7 +68,7 @@ El archivo se escribe con permisos de dueño donde el sistema lo permite. Las cl
 
 | Ruta | Token | Respuesta |
 |---|---|---|
-| `GET /api/version` | no (pasa por Host y Origin) | `{"app":"studio-mce","api":2,"version":"1.1.0","device_id":null\|"…","paired":bool}`. Con esto la página encuentra «su» compu y negocia versión (`api` sube cuando una ruta cambia de forma). |
+| `GET /api/version` | no (pasa por Host y Origin) | `{"app":"studio-mce","api":2,"version":"1.1.1","device_id":null\|"…","paired":bool}`. Con esto la página encuentra «su» compu y negocia versión (`api` sube cuando una ruta cambia de forma). |
 | `GET /api/sesion` | sí | `{ok, api, version, formatos, subtitulos:{estilos,disponible}, capacidades:{clips,ia,subidas,previa,musica_link,animados,estilos_animados,fotos_minimas}, limites:{reel_bytes,clips_bytes,clips_segundos,parte_bytes}, espacio_libre_bytes}`. Reemplaza a `/api/entrar` para Business. |
 
 ## 5. Contrato del endpoint de IA (lo que MCE Business tiene que ofrecer)
