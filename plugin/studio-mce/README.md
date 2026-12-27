@@ -9,13 +9,13 @@ It installs and runs the Studio MCE video engine **on your own computer** (Windo
 Requires Claude Code with plugin support. In a Claude Code session:
 
 ```text
-/plugin marketplace add appconscienciamce/studio-mce#entrega-completa
+/plugin marketplace add appconscienciamce/studio-mce
 /plugin install studio-mce@consciencia-mce
 ```
 
-(Once this branch is merged to `main`, drop the `#entrega-completa` part.) Then run `/studio-mce:instalar`.
+Then run `/studio-mce:instalar`.
 
-From a terminal instead: `claude plugin marketplace add appconscienciamce/studio-mce#entrega-completa` and `claude plugin install studio-mce@consciencia-mce`.
+From a terminal instead: `claude plugin marketplace add appconscienciamce/studio-mce` and `claude plugin install studio-mce@consciencia-mce`.
 
 ## Commands
 

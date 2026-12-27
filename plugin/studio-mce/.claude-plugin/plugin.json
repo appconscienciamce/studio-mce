@@ -1,7 +1,7 @@
 {
   "name": "studio-mce",
   "displayName": "Studio MCE",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Installs, pairs and runs the Studio MCE video engine on your own computer, step by step and asking permission each time. Internal testing only.",
   "author": {
     "name": "Consciencia MCE"

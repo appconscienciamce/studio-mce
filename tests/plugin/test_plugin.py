@@ -48,7 +48,7 @@ class Manifests(unittest.TestCase):
         self.assertEqual(p["name"], "studio-mce")
         self.assertRegex(p["name"], r"^[a-z0-9]+(-[a-z0-9]+)*$")
         self.assertFalse(p["name"].startswith(RESERVED_PREFIXES))
-        self.assertEqual(p["version"], "0.1.0")
+        self.assertEqual(p["version"], "0.2.0")
         self.assertTrue(p["description"])
         self.assertEqual(set(p) - PLUGIN_FIELDS, set(), "unknown top-level fields")
         self.assertIn("name", p["author"])
@@ -89,9 +89,10 @@ class Pin(unittest.TestCase):
         f.write_text(json.dumps(base))
         return f
 
-    def test_shipped_pin_fails_closed(self):
-        with self.assertRaises(SystemExit):
-            setup.load_pin(PLUGIN / "engine-pin.json")
+    def test_shipped_pin_is_a_real_release(self):
+        pin = setup.load_pin(PLUGIN / "engine-pin.json")
+        self.assertEqual(pin["tag"], "engine-v1.1.1")
+        self.assertEqual(pin["asset"], "studio-engine-v1.1.1.tar.gz")
 
     def test_valid_pin(self):
         self.assertEqual(setup.load_pin(self.pin())["tag"], "engine-v1.0.0")

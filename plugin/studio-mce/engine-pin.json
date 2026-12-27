@@ -1,7 +1,7 @@
 {
-  "_comment": "FAILS CLOSED. The skill refuses to install until tag and sha256 are real values from a published engine release. See docs/PLUGIN_RELEASE.md.",
+  "_comment": "Pinned by MCE after its security review of engine-v1.1.1 (2026-12-27). The skill verifies this sha256 before installing anything. See docs/PLUGIN_RELEASE.md.",
   "repo": "appconscienciamce/studio-mce",
-  "tag": "PENDING-RELEASE",
-  "asset": "studio-engine-PENDING-RELEASE.tar.gz",
-  "sha256": "PENDING-RELEASE"
+  "tag": "engine-v1.1.1",
+  "asset": "studio-engine-v1.1.1.tar.gz",
+  "sha256": "ac5e6d054291248b7f3d54179c3a6c16b8d1f58bcf912d89e8ebd825f949fe14"
 }

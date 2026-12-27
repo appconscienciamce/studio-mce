@@ -1,6 +1,6 @@
 # Releasing the engine for the Studio MCE plugin
 
-The plugin installs a **pinned** engine archive from a GitHub Release of this public repository. Nothing is pinned yet: `plugin/studio-mce/engine-pin.json` holds `PENDING-RELEASE`, and the plugin refuses to install until a real tag and sha256 are set.
+The plugin installs a **pinned** engine archive from a GitHub Release of this public repository. Pinned today: `engine-v1.1.1` (plugin 0.2.0), set by MCE after its security review on 2026-12-27. A pin that is not a real tag and sha256 makes the plugin refuse to install.
 
 ## One-time setup: enable the workflows
 
