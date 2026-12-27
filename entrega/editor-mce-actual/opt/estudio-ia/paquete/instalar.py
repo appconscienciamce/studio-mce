@@ -11,6 +11,7 @@ Lo corre el instalador de un comando (install/install.sh o install.ps1), que ant
 Todo vive dentro de STUDIO_HOME (ver studio_home.py). Todo lo que baja está fijado: versiones exactas de paquetes,
 y cada archivo que no es un paquete se verifica contra un SHA-256 escrito acá. Si no coincide, se borra y se frena.
 """
+import json
 import os
 import platform
 import shutil
@@ -124,12 +125,30 @@ else:
 paso("Modelos de voz (versión exacta de cada uno; una sola vez, puede tardar unos minutos)")
 env = dict(os.environ, HF_HOME=str(SH.hf_home()), HF_HUB_DISABLE_TELEMETRY="1")
 env.pop("HF_HUB_OFFLINE", None)
-for repo, rev in MODELOS_HF:
-    run(VENV_PY, "-c",
-        "import sys, pathlib; from huggingface_hub import snapshot_download; "
-        "repo, rev = sys.argv[1], sys.argv[2]; p = snapshot_download(repo_id=repo, revision=rev); "
-        "ref = pathlib.Path(p).parents[1] / 'refs' / 'main'; ref.parent.mkdir(parents=True, exist_ok=True); ref.write_text(rev); "
-        "print(repo, rev[:8], 'OK')", repo, rev, env=env)
+BAJAR_HF = """
+import hashlib, json, pathlib, sys
+from huggingface_hub import snapshot_download
+repo, rev, want = sys.argv[1], sys.argv[2], json.loads(sys.argv[3])
+p = pathlib.Path(snapshot_download(repo_id=repo, revision=rev, allow_patterns=sorted(want)))
+def sha(f):
+    h = hashlib.sha256()
+    with open(f, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+bad = [n for n, s in sorted(want.items()) if not (p / n).is_file() or sha(p / n) != s]
+for n in bad:
+    (p / n).resolve().unlink(missing_ok=True)
+if bad:
+    sys.exit(f"FALLO: {repo}: {bad} no coincide con su sha256. No se instaló.")
+ref = p.parents[1] / "refs" / "main"
+ref.parent.mkdir(parents=True, exist_ok=True)
+ref.write_text(rev)
+print(repo, rev[:8], "OK (sha256 de cada archivo)")
+"""
+for repo, rev, archivos in MODELOS_HF:
+    # Solo los archivos fijados, y cada uno con su sha256: si uno no coincide se borra y la instalación frena.
+    run(VENV_PY, "-c", BAJAR_HF, repo, rev, json.dumps(archivos), env=env)
 
 if "--musica-link" in sys.argv:
     paso("Música desde un link: instalando yt-dlp fijado (versión y hashes del lockfile). Leé el aviso de docs/LOCAL_MODE.md")

@@ -21,10 +21,35 @@ DF_ARCH = {  # (sistema, procesador) -> (archivo del release, sha256)
 # Modelos de voz de Hugging Face, fijados por commit (revisión). Licencia: faster-whisper (Systran) MIT.
 # Los usan los estilos que vuelven a escuchar el corte y el respaldo de la transcripción (S-046). La transcripción
 # del corte la hace studio-engine con su propio modelo (large-v3-turbo, MIT), verificado por sha256.
+# Cada modelo trae, además del commit, el sha256 de cada archivo que se usa: el instalador baja solo esos archivos y
+# los compara uno por uno antes de darlos por buenos (los de LFS coinciden con el oid que publica Hugging Face).
+_TOKENIZER = "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
+_VOCAB = "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
 MODELOS_HF = [
-    ("Systran/faster-whisper-medium", "08e178d48790749d25932bbc082711ddcfdfbc4f"),
-    ("Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120"),
+    ("Systran/faster-whisper-medium", "08e178d48790749d25932bbc082711ddcfdfbc4f", {
+        "config.json": "3622a2ddc41ec0e0fd4e68c13c6830f03b90c38d89aaad184de02c8c642cf807",
+        "model.bin": "9b45e1009dcc4ab601eff815b61d80e60ce3fd8c74c1a14f4a282258286b51ae",
+        "tokenizer.json": _TOKENIZER,
+        "vocabulary.txt": _VOCAB,
+    }),
+    ("Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120", {
+        "config.json": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828",
+        "model.bin": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
+        "tokenizer.json": _TOKENIZER,
+        "vocabulary.txt": _VOCAB,
+    }),
 ]
+# Navegador de HyperFrames: chrome-headless-shell (Chrome for Testing, BSD-3-Clause), versión fija. sha256 del
+# ejecutable que queda en disco, por plataforma; animados.py lo compara antes de usarlo y falla cerrado si no coincide
+# o si la plataforma no está en la lista. Sale de chrome-for-testing-public/152.0.7977.30/<plataforma>/ en
+# storage.googleapis.com (lo baja HyperFrames con @puppeteer/browsers); entre paréntesis, el sha256 del .zip.
+CHROME_HS_VER = "152.0.7977.30"
+CHROME_HS = {  # (sistema, procesador) -> sha256 del ejecutable
+    ("Linux", "x86_64"): "6642ab58861e8dedcd195e1fe090f76dae4cff8476f971911a11781e7ec7d2da",   # (zip 1b150320...42d55221)
+    ("Darwin", "arm64"): "ed7c5c6aff7cc4dd88ee7746c0df97f08a454180b62b7063fc961ba42e10b6a1",   # (zip 1db16c16...c996e8c79)
+    ("Darwin", "x86_64"): "916b5f5fb511e0d4c19c2c2ad6d6d30bb614ca56ed006cfae185a91aae09c023",  # (zip 48bf06f3...a0033a)
+    ("Windows", "AMD64"): "909fa4a0d2866f5b5b6cabd0a3b3545edeaf84db361148dbc8e992e25e61e7e6",  # (zip 5d7df999...6e4275e)
+}
 
 
 def sha256(path):

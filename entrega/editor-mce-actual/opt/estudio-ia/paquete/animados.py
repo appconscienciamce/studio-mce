@@ -2,9 +2,10 @@
 
 Uso (lo corre el instalador de un comando, con Node 22 fijado en el PATH):
   python animados.py instalar    npm ci del paquete fijado (package-lock.json, sin scripts), el navegador fijado de
-                                 HyperFrames (chrome-headless-shell; HyperFrames verifica su sha256) y un render de
-                                 prueba sin red. Si el render sale bien, prende enable_hyperframes en esta compu.
-  python animados.py verificar   el navegador sigue siendo el mismo archivo (sha256 anotado al instalar)
+                                 HyperFrames (chrome-headless-shell, comparado con el sha256 de su plataforma en
+                                 pins.py; si no coincide falla cerrado y no se prende nada) y un render de prueba
+                                 sin red. Si el render sale bien, prende enable_hyperframes en esta compu.
+  python animados.py verificar   el navegador sigue siendo el archivo fijado en pins.py
   python animados.py probar      solo el render de prueba
 
 Durante un render del editor (studio_home.hyperframes_env) el navegador viene de la ruta anotada acá
@@ -13,6 +14,7 @@ Durante un render del editor (studio_home.hyperframes_env) el navegador viene de
 import hashlib
 import json
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -24,6 +26,8 @@ for cand in (os.path.join(AQUI, "..", "..", "..", "studio_home.py"), os.path.joi
         sys.path.insert(0, os.path.dirname(os.path.abspath(cand)))
         break
 import studio_home as SH  # noqa: E402
+sys.path.insert(0, AQUI)
+from pins import CHROME_HS, CHROME_HS_VER  # noqa: E402
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -35,6 +39,26 @@ def _sha(path):
         for b in iter(lambda: f.read(1 << 20), b""):
             h.update(b)
     return h.hexdigest()
+
+
+def navegador_fijado():
+    """sha256 esperado del navegador en esta compu, o None si la plataforma no tiene uno fijado."""
+    return CHROME_HS.get((platform.system(), platform.machine()))
+
+
+def comprobar_navegador(path):
+    """Falla cerrado: el ejecutable tiene que ser el chrome-headless-shell fijado para esta plataforma."""
+    want = navegador_fijado()
+    if not want:
+        sys.exit(f"FALLO: no hay navegador fijado para {platform.system()} {platform.machine()}; "
+                 "los estilos animados quedan apagados en esta compu.")
+    if CHROME_HS_VER not in path.replace("\\", "/"):
+        sys.exit(f"FALLO: HyperFrames no dejó la versión fijada del navegador ({CHROME_HS_VER}).")
+    got = _sha(path)
+    if got != want:
+        sys.exit(f"FALLO: el navegador de HyperFrames no coincide con su sha256 fijado (esperado {want}, "
+                 f"salió {got}). No se usa y los estilos animados quedan apagados.")
+    return got
 
 
 def _run(cmd, env, cwd=None, timeout=1800):
@@ -52,14 +76,17 @@ def instalar():
     env = SH.hyperframes_env(with_browser=False)
     print("==> HyperFrames con las versiones del lockfile (npm ci, sin scripts)", flush=True)
     _run([npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--prefix", str(SH.PAQUETE)], env)
-    print("==> Navegador fijado de HyperFrames (se verifica su sha256)", flush=True)
+    print(f"==> Navegador fijado de HyperFrames ({CHROME_HS_VER}, se compara con su sha256)", flush=True)
+    if not navegador_fijado():
+        comprobar_navegador("")       # unsupported platform: stop before downloading anything
     hf = SH.hyperframes_cmd()
     _run([*hf, "browser", "ensure"], env)
     path = _run([*hf, "browser", "path"], env).strip().splitlines()[-1].strip()
     if not os.path.isfile(path):
         sys.exit("FALLO: HyperFrames no dejó el navegador donde dijo.")
+    sha = comprobar_navegador(path)
     SH.HYPERFRAMES_STATE.parent.mkdir(parents=True, exist_ok=True)
-    SH.HYPERFRAMES_STATE.write_text(json.dumps({"browser": path, "sha256": _sha(path),
+    SH.HYPERFRAMES_STATE.write_text(json.dumps({"browser": path, "sha256": sha,
                                                 "node": _run([node, "--version"], env).strip()}, indent=1),
                                     encoding="utf-8")
     probar()
@@ -69,6 +96,8 @@ def verificar():
     st = SH.hyperframes_state()
     if not st:
         sys.exit("estilos animados no instalados")
+    if st["sha256"] != navegador_fijado():
+        sys.exit("FALLO: el navegador anotado no es el fijado en pins.py; volvé a correr animados.py instalar")
     if _sha(st["browser"]) != st["sha256"]:
         sys.exit("FALLO: el navegador de HyperFrames cambió desde la instalación")
     print("ok")
