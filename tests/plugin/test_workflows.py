@@ -25,6 +25,15 @@ class Workflows(unittest.TestCase):
         self.assertGreater(seen, 0)
         self.assertEqual(bad, [])
 
+    def test_the_real_install_path_runs_without_a_local_source(self):
+        ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
+        job = ci.split("  studio-release-install:", 1)[1].split("\n  engine-container:", 1)[0]
+        self.assertIn("${{ github.sha }}", job)
+        self.assertNotIn("STUDIO_SOURCE", job)
+        self.assertNotIn("actions/checkout", job)
+        for os_ in ("windows-latest", "macos-latest", "ubuntu-24.04"):
+            self.assertIn(os_, job)
+
     def test_the_guard_catches_a_tag(self):
         self.assertIsNone(PINNED.match("actions/checkout@v4"))
         self.assertIsNotNone(PINNED.match("actions/checkout@" + "a" * 40))
