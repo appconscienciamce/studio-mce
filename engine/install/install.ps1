@@ -8,7 +8,10 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $Repo = 'appconscienciamce/studio-mce'
-$Ref = if ($env:STUDIO_ENGINE_REF) { $env:STUDIO_ENGINE_REF } else { 'studio-engine-v0.4.0' }
+$DefaultRef = 'studio-engine-v0.4.1'
+# sha256 of GitHub's source archive of $DefaultRef, written in the commit after the tag (an archive cannot hold it).
+$DefaultSha256 = 'PENDING-RELEASE'
+$Ref = if ($env:STUDIO_ENGINE_REF) { $env:STUDIO_ENGINE_REF } else { $DefaultRef }
 $UvVersion = '0.9.18'
 $Ml = if ($env:STUDIO_ENGINE_ML -eq '0') { '0' } else { '1' }
 $Data = if ($env:STUDIO_ENGINE_DATA_DIR) { $env:STUDIO_ENGINE_DATA_DIR } else { Join-Path $env:LOCALAPPDATA 'studio-engine' }
@@ -54,11 +57,12 @@ try {
   } else {
     # Only a pinned download: the sha256 of that tag's source archive must be given (the one-command Studio
     # installer passes a local folder instead, from its own checked release archive).
-    if (-not $env:STUDIO_ENGINE_SHA256) { throw "set STUDIO_ENGINE_SOURCE, or STUDIO_ENGINE_SHA256 for $Ref" }
+    $Want = if ($env:STUDIO_ENGINE_SHA256) { $env:STUDIO_ENGINE_SHA256.ToLower() } elseif ($Ref -eq $DefaultRef) { $DefaultSha256 } else { '' }
+    if ($Want -notmatch '^[0-9a-f]{64}$') { throw "set STUDIO_ENGINE_SOURCE, or STUDIO_ENGINE_SHA256 for $Ref" }
     Say "getting studio-engine $Ref"
     $tgz = Join-Path $Tmp 'src.tar.gz'
     Get-File "https://github.com/$Repo/archive/refs/tags/$Ref.tar.gz" $tgz
-    if ((Get-FileHash -Algorithm SHA256 $tgz).Hash.ToLower() -ne $env:STUDIO_ENGINE_SHA256.ToLower()) { throw 'the engine source does not match its checksum' }
+    if ((Get-FileHash -Algorithm SHA256 $tgz).Hash.ToLower() -ne $Want) { throw 'the engine source does not match its checksum' }
     $SrcRoot = Join-Path $Tmp 'src'
     New-Item -ItemType Directory -Force -Path $SrcRoot | Out-Null
     & tar.exe -xzf $tgz -C $SrcRoot --strip-components 1

@@ -3,7 +3,8 @@
 #   curl -LsSf https://raw.githubusercontent.com/appconscienciamce/studio-mce/<tag>/engine/install/install.sh | sh
 # Options (environment):
 #   STUDIO_ENGINE_SOURCE  a local engine/ folder (CI, development) instead of downloading the tagged release
-#   STUDIO_ENGINE_REF     tag to download (default below)
+#   STUDIO_ENGINE_REF     tag to download (default below, with its sha256 pinned here)
+#   STUDIO_ENGINE_SHA256  sha256 of that tag's source archive (needed only for a tag other than the default)
 #   STUDIO_ENGINE_ML=0    skip transcription and gaze detection (smaller install)
 #   STUDIO_ENGINE_DATA_DIR  where everything goes (default: per-user data folder)
 # What it does: gets a pinned uv (sha256 checked), a private Python 3.12, installs the hashed locks with
@@ -12,7 +13,10 @@
 set -eu
 
 REPO="appconscienciamce/studio-mce"
-REF="${STUDIO_ENGINE_REF:-studio-engine-v0.4.0}"
+DEFAULT_REF="studio-engine-v0.4.1"
+# sha256 of GitHub's source archive of DEFAULT_REF, written in the commit after the tag (an archive cannot hold it).
+DEFAULT_SHA256="PENDING-RELEASE"
+REF="${STUDIO_ENGINE_REF:-$DEFAULT_REF}"
 UV_VERSION="0.9.18"
 ML="${STUDIO_ENGINE_ML:-1}"
 GAZE="$ML"
@@ -67,10 +71,12 @@ if [ -n "${STUDIO_ENGINE_SOURCE:-}" ]; then
 else
   # Only a pinned download: the sha256 of that tag's source archive must be given (the one-command Studio
   # installer passes a local folder instead, from its own checked release archive).
-  [ -n "${STUDIO_ENGINE_SHA256:-}" ] || fail "set STUDIO_ENGINE_SOURCE, or STUDIO_ENGINE_SHA256 for $REF"
+  WANT="${STUDIO_ENGINE_SHA256:-}"
+  [ -n "$WANT" ] || [ "$REF" != "$DEFAULT_REF" ] || WANT="$DEFAULT_SHA256"
+  printf '%s' "$WANT" | grep -Eq '^[0-9a-f]{64}$' || fail "set STUDIO_ENGINE_SOURCE, or STUDIO_ENGINE_SHA256 for $REF"
   say "getting studio-engine $REF"
   fetch "https://github.com/$REPO/archive/refs/tags/$REF.tar.gz" "$TMP/src.tar.gz"
-  [ "$(sha256 "$TMP/src.tar.gz")" = "$STUDIO_ENGINE_SHA256" ] || fail "the engine source does not match its checksum"
+  [ "$(sha256 "$TMP/src.tar.gz")" = "$WANT" ] || fail "the engine source does not match its checksum"
   mkdir "$TMP/src"
   tar -xzf "$TMP/src.tar.gz" -C "$TMP/src" --strip-components 1
   SRC="$TMP/src/engine"
