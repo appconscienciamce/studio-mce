@@ -1,0 +1,11 @@
+# Add this job under `jobs:` in .github/workflows/ci.yml (it runs the plugin static checks).
+  plugin:
+    name: plugin (manifest, archive and skill checks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests/plugin -v

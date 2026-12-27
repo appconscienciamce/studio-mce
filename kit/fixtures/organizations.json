@@ -1,0 +1,6 @@
+{
+  "_mock": "SYNTHETIC FIXTURE. Not real data. contract v1.0.0",
+  "organizations": [
+    { "id": "00000000-0000-4000-8000-000000000001", "name": "Organización Demo" }
+  ]
+}

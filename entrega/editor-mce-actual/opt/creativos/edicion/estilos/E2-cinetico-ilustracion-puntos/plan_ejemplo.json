@@ -1,0 +1,19 @@
+{"inicio": 1.30, "fin": 71.42, "subs": "kinetico", "y_subs": 1240, "salida": "final_v3_9x16.mp4",
+ "cortes": [[33.80, 36.10], [41.95, 43.10], [45.07, 45.78], [62.33, 63.93], [67.55, 68.74]],
+ "claves": ["claude", "vídeo", "interpretar", "imágenes", "egipto", "recorrido", "iniciaci", "dinero", "resolvemos", "hecho",
+            "espiritualidad", "conciencia", "pirámides", "tanga", "edición"],
+ "broll": [
+  {"img": "a-mente.png", "de": 9.85, "a": 11.65, "sfx": "whoosh", "vol": 0.16},
+  {"img": "b-manos-orbe.png", "de": 13.5, "a": 16.1},
+  {"img": "c-piramides-sol.png", "de": 23.3, "a": 25.6, "sfx": "intro-rev", "vol": 0.15},
+  {"img": "d-templo.png", "de": 28.45, "a": 30.4},
+  {"img": "e-iniciacion.png", "de": 30.9, "a": 33.8, "sfx": "whoosh", "vol": 0.14},
+  {"img": "f-ascenso.png", "de": 38.2, "a": 40.4}
+ ],
+ "blancas": [[40.6, 43.95]],
+ "sfx_extra": [["pop-loud", 43.1, 0.14]],
+ "tarjetas": [
+  {"img": "g-conciencia.png", "de": 52.0, "a": 57.5, "cx": 820, "abajo": 930, "w": 340, "sfx": "crystal-bell", "vol": 0.16},
+  {"img": "h-piramides-noche.png", "de": 58.1, "a": 61.3, "cx": 260, "abajo": 1000, "w": 340},
+  {"censura": true, "de": 61.7, "a": 67.5, "cx": 820, "abajo": 930, "w": 340, "sfx": "glitch", "vol": 0.22}
+ ]}

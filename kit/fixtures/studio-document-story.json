@@ -1,0 +1,31 @@
+{
+  "_mock": "SYNTHETIC FIXTURE. A valid StudioDocumentV1 (story sequence, preset suave, objective launch) for project 0302. contract v1.0.0",
+  "projectId": "00000000-0000-4000-8000-000000000302",
+  "documentVersion": 1,
+  "document": {
+    "schema": "studio-doc@1",
+    "kind": "story_sequence",
+    "canvas": "story_9x16",
+    "preset": "suave",
+    "paletteId": "combo_3",
+    "brandSnapshot": { "version": null, "capturedAt": "2026-12-16T13:05:00-03:00" },
+    "objective": "launch",
+    "caption": null,
+    "pages": [
+      {
+        "id": "s1", "stage": "anticipación", "stickerHint": "poll", "notes": "Encuesta: ¿te sumás?",
+        "background": { "kind": "image", "assetId": "00000000-0000-4000-8000-000000000402", "fit": "cover", "overlay": { "color": "#FFFFFF", "opacity": 0.15 } },
+        "layers": [
+          { "id": "t1", "name": "Texto", "type": "text", "role": "title", "text": "Algo nuevo llega el *lunes*", "fontId": "poppins", "fontSize": 72, "fontWeight": 700, "lineHeight": 1.15, "letterSpacingEm": 0, "align": "center", "color": "#1F3A5F", "x": 90, "y": 760, "width": 900, "height": 400, "rotation": 0, "opacity": 1, "locked": false, "hidden": false, "background": { "kind": "line_boxes", "color": "#FAFAF7", "paddingPx": 14, "radiusPx": 10 }, "emphasis": { "kind": "color", "color": "#C2410C" } }
+        ]
+      },
+      {
+        "id": "s2", "stage": "revelación", "stickerHint": "link", "notes": "El link se agrega a mano al publicar.",
+        "background": { "kind": "color", "color": "#F2C14E" },
+        "layers": [
+          { "id": "t2", "name": "Texto", "type": "text", "role": "cta", "text": "Taller de torno: inscripciones abiertas", "fontId": "poppins", "fontSize": 64, "fontWeight": 700, "lineHeight": 1.2, "letterSpacingEm": 0, "align": "center", "color": "#1F3A5F", "x": 90, "y": 820, "width": 900, "height": 300, "rotation": 0, "opacity": 1, "locked": false, "hidden": false, "background": { "kind": "none", "color": "#000000", "paddingPx": 0, "radiusPx": 0 }, "emphasis": null }
+        ]
+      }
+    ]
+  }
+}

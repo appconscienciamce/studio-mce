@@ -1,0 +1,18 @@
+{
+  "_mock": "SYNTHETIC FIXTURE. What BrandContextPort returns for 'Negocio Demo'. contract v1.0.0",
+  "brand": {
+    "version": 3,
+    "visual": {
+      "logoUrl": null,
+      "colors": ["#1F3A5F", "#F2C14E", "#FAFAF7"],
+      "fonts": ["Montserrat", "Playfair Display"],
+      "styleNotes": "Fotos luminosas, mucho aire, nada de degradés."
+    },
+    "renderedText": "Negocio Demo. Rubro: cursos de cerámica (dato de ejemplo). Tono: cercano, en voseo. Colores: #1F3A5F, #F2C14E, #FAFAF7. Tipografías: Montserrat, Playfair Display."
+  },
+  "brandEmpty": {
+    "version": null,
+    "visual": { "logoUrl": null, "colors": [], "fonts": [], "styleNotes": null },
+    "renderedText": "Sin ADN de marca cargado todavía."
+  }
+}

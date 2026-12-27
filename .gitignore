@@ -15,3 +15,10 @@ trabajos/
 *.mp4
 *.mov
 *.wav
+*.egg-info/
+.pytest_cache/
+.next/
+.harness-files/
+*.tsbuildinfo
+dist/
+dist-check/

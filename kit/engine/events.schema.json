@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "studio-engine/events@1",
+  "title": "EngineEvent",
+  "description": "ONE line of studio-engine stdout (NDJSON). Contract v1.0.0 (2026-12-16). Mirrors kit/contracts/engine.ts. Rules: stdout carries ONLY these events (anything else goes to stderr and is discarded); exactly one terminal event (`result` or `error`) and it is the last line; no user content, file names supplied by users or personal data in any message.",
+  "oneOf": [
+    {
+      "type": "object", "additionalProperties": false, "required": ["type", "pct", "stage"],
+      "properties": {
+        "type": { "const": "progress" },
+        "pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "stage": { "type": "string", "pattern": "^[a-z_]{1,40}$" }
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false, "required": ["type", "level", "message"],
+      "properties": {
+        "type": { "const": "log" },
+        "level": { "enum": ["debug", "info", "warn", "error"] },
+        "message": { "type": "string", "maxLength": 500 }
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false, "required": ["type", "outputs", "metrics"],
+      "properties": {
+        "type": { "const": "result" },
+        "outputs": {
+          "type": "array", "minItems": 1, "maxItems": 20,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["name", "path", "contentType", "sizeBytes", "sha256"],
+            "properties": {
+              "name": { "type": "string", "pattern": "^(?!\\.{1,2}$)[a-z0-9_.-]{1,64}$" },
+              "path": { "type": "string", "pattern": "^out/(?!\\.{1,2}$)[a-z0-9_.-]{1,64}$" },
+              "contentType": { "type": "string", "minLength": 3, "maxLength": 100 },
+              "sizeBytes": { "type": "integer", "minimum": 1 },
+              "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "width": { "type": "integer", "minimum": 1 },
+              "height": { "type": "integer", "minimum": 1 },
+              "durationMs": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "metrics": {
+          "type": "object", "additionalProperties": false, "required": ["cpuSeconds", "wallSeconds"],
+          "properties": { "cpuSeconds": { "type": "number", "minimum": 0 }, "wallSeconds": { "type": "number", "minimum": 0 } }
+        }
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false, "required": ["type", "code", "message", "retryable"],
+      "properties": {
+        "type": { "const": "error" },
+        "code": { "enum": ["invalid_input", "input_fetch_failed", "input_too_large", "unsupported_media", "decode_failed", "media_too_long", "timeout", "output_too_large", "resource_exhausted", "canceled", "internal"] },
+        "message": { "type": "string", "maxLength": 500 },
+        "retryable": { "type": "boolean" }
+      },
+      "if": { "properties": { "code": { "enum": ["input_fetch_failed", "resource_exhausted", "timeout"] } } },
+      "then": { "properties": { "retryable": { "const": true } } },
+      "else": { "properties": { "retryable": { "const": false } } }
+    }
+  ],
+  "$comment": "Exit codes (ENGINE_ERROR_POLICY): 0 ok, last event `result`. 2 retryable: input_fetch_failed, resource_exhausted, timeout. 3 never retried: invalid_input, input_too_large, unsupported_media, decode_failed, media_too_long, output_too_large. 4 canceled (SIGTERM). 1 bug: internal, or no terminal event. The engine never retries by itself."
+}

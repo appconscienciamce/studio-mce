@@ -1,0 +1,300 @@
+name: ci
+
+on:
+  push:
+    branches: [main, 'feat/**', entrega-completa]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  module:
+    name: module (typecheck, lint, tests, boundaries, security scan, audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm audit --audit-level high
+
+  engine:
+    name: engine (ruff, mypy, pytest without network, pip-audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: python -m pip install --require-hashes -r requirements.lock
+      - run: python -m pip install --no-deps -e . && python -m pip install pytest==8.4.2 ruff==0.17.8 mypy==2.5.0 types-jsonschema==4.25.1.20251009
+      - run: ruff check .
+      - run: mypy
+      # Own network namespace: only loopback (for the local TLS server), no route outside.
+      - run: sudo unshare -n sh -c 'ip link set lo up && exec env "PATH=$0" python -m pytest -q -p no:cacheprovider' "$PATH"
+      - run: python -m pip install pip-audit==2.9.0 && pip-audit -r requirements.lock --require-hashes --disable-pip
+      # The local mode ships ffmpeg 9.1 (pinned, checked by sha256): the same suite runs against it too.
+      - run: python -m studio_engine assets fetch ffmpeg-linux-x64
+        env:
+          STUDIO_ENGINE_MODELS_DIR: ${{ runner.temp }}/assets
+      - run: >
+          sudo unshare -n sh -c 'ip link set lo up && exec env "PATH=$0" python -m pytest -q -p no:cacheprovider'
+          "${{ runner.temp }}/assets/ffmpeg-linux-x64-9.1:$PATH"
+
+  engine-ml:
+    name: engine ml (transcription and gaze with the real models)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libegl1 libgles2
+      - run: python -m pip install --require-hashes -r requirements.lock
+      - run: >-
+          python -m pip install --require-hashes --no-deps --only-binary :all: -r requirements-ml.lock
+      - run: python -m pip install --no-deps -e . && python -m pip install pytest==8.4.2
+      - run: python -m pytest -q -p no:cacheprovider tests/test_gaze.py
+        env:
+          STUDIO_ENGINE_TEST_ML: '1'
+          MPLCONFIGDIR: ${{ runner.temp }}/mpl
+      # GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath divide, no fixed release yet): Pillow only arrives through matplotlib
+      # for mediapipe and the engine never calls ImageMath (DECISIONS S-044). Same rule as Trivy's --ignore-unfixed.
+      - run: >-
+          python -m pip install pip-audit==2.9.0 &&
+          pip-audit -r requirements-ml.lock --require-hashes --disable-pip --no-deps
+          --ignore-vuln GHSA-rr9w-vmjp-9cg9
+
+  engine-arm64:
+    name: engine container on arm64 (base and ml images, hardened selftest)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: bash tools/engine-container-check.sh
+      - run: docker build -t studio-engine:ml engine/ --target ml
+      - run: >
+          docker run --rm --read-only --tmpfs /tmp --network none --cap-drop ALL --security-opt no-new-privileges
+          --user 10001 studio-engine:ml selftest
+      - run: >
+          docker run --rm --tmpfs /tmp --user 10001 -v studio-models:/opt/studio/models studio-engine:ml
+          assets fetch face-landmarker
+
+  engine-local:
+    name: engine local mode (one-command install, no Docker)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, macos-15-intel, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      STUDIO_ENGINE_SOURCE: ${{ github.workspace }}/engine
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: data dir in the runner's temp folder
+        shell: bash
+        run: echo "STUDIO_ENGINE_DATA_DIR=$RUNNER_TEMP/studio-engine" >> "$GITHUB_ENV"
+      - name: install (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: sh engine/install/install.sh
+      - name: install (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./engine/install/install.ps1
+      - name: the launcher answers, the ml stack imports and a job runs on this platform
+        shell: bash
+        run: |
+          py=$(command -v python3 || command -v python)
+          launcher=$("$py" -c 'import json,os,sys;print(json.load(open(sys.argv[1]))["launcher"])' "$STUDIO_ENGINE_DATA_DIR/engine.json")
+          "$launcher" --version
+          "$launcher" assets fetch face-landmarker
+          "$launcher" doctor
+          "$launcher" selftest
+
+  plugin:
+    name: plugin (manifest, archive and skill checks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests/plugin -v
+
+  studio-install:
+    name: studio clean install (one command, editor on 127.0.0.1:8800, api 2)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, macos-15-intel, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      STUDIO_SOURCE: ${{ github.workspace }}/entrega/editor-mce-actual
+      STUDIO_ENGINE_SOURCE: ${{ github.workspace }}/engine
+      # The Apple runner has 7 GB of RAM; a student's computer needs 8 (the check still runs, with this floor).
+      STUDIO_MIN_RAM_GB: '6.5'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: install folder in the runner's temp folder
+        shell: bash
+        run: echo "STUDIO_HOME=$RUNNER_TEMP/studio-mce" >> "$GITHUB_ENV"
+      - name: system libraries the face model needs (present on desktop Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgles2
+      - name: install (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: sh entrega/editor-mce-actual/install/install.sh
+      - name: install (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./entrega/editor-mce-actual/install/install.ps1
+      - name: the editor answers api 2 on 127.0.0.1:8800
+        shell: bash
+        run: |
+          body=$(curl -fsS --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:8800/api/version)
+          echo "$body"
+          case "$body" in *'"api":2'*) ;; *) echo "expected api 2"; exit 1 ;; esac
+      - name: running it again changes nothing and downloads no model
+        if: runner.os == 'Linux'
+        run: |
+          STUDIO_NO_START=1 sh entrega/editor-mce-actual/install/install.sh 2> again.log
+          ! grep -q '"percent"' again.log
+      - name: editor unit tests with the installed environment
+        if: runner.os == 'Linux'
+        working-directory: entrega/editor-mce-actual
+        run: |
+          t=$(mktemp -d)
+          STUDIO_HOME="$t" "$STUDIO_HOME/venv/bin/python" -W ignore -m unittest discover -s tests
+      - name: every photo and animated style turns a test clip into a video, with no network
+        if: runner.os == 'Linux'
+        working-directory: entrega/editor-mce-actual
+        run: |
+          tools=$(ls -d "$STUDIO_HOME"/motor/assets/ffmpeg-linux-x64-*)
+          # root only to cut the network; the styles run as the runner user, who owns the install (HyperFrames
+          # refuses a lock folder another account owns)
+          sudo unshare -n sh -c 'ip link set lo up && exec "$@"' sh \
+            setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups \
+            env "PATH=$tools:/usr/bin:/bin" "HOME=$HOME" "STUDIO_STYLE_HOME=$STUDIO_HOME" \
+            "$STUDIO_HOME/venv/bin/python" -W ignore -m unittest -v tests.test_styles_render
+      - name: server log on failure
+        if: failure()
+        shell: bash
+        run: tail -n 80 "$STUDIO_HOME/servidor.log" || true
+
+  studio-release-install:
+    # The path a student takes: the installer fetched from the raw URL of this exact commit (40-character sha), with
+    # no local source folder, so it downloads the release it pins, checks its sha256 and installs from it.
+    name: studio install from the pinned release (raw URL of this commit, no local source)
+    if: github.event_name == 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      RAW: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/entrega/editor-mce-actual/install
+      STUDIO_MIN_RAM_GB: '6.5'
+    steps:
+      - name: install folder in the runner's temp folder, no checkout
+        shell: bash
+        run: |
+          echo "STUDIO_HOME=$RUNNER_TEMP/studio-mce" >> "$GITHUB_ENV"
+          case "$GITHUB_SHA" in *[!0-9a-f]*) exit 1 ;; esac
+          [ "${#GITHUB_SHA}" = 40 ]
+      - name: system libraries the face model needs (present on desktop Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgles2
+      - name: install (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: curl --proto '=https' --tlsv1.2 -fsSL "$RAW/install.sh" | sh
+      - name: install (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: irm "$env:RAW/install.ps1" | iex
+      - name: the editor answers api 2 on 127.0.0.1:8800
+        shell: bash
+        run: |
+          body=$(curl -fsS --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:8800/api/version)
+          echo "$body"
+          case "$body" in *'"api":2'*) ;; *) echo "expected api 2"; exit 1 ;; esac
+      - name: server log on failure
+        if: failure()
+        shell: bash
+        run: tail -n 80 "$STUDIO_HOME/servidor.log" || true
+
+  engine-container:
+    name: engine container (hardened selftest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: bash tools/engine-container-check.sh
+      - name: image scan (fixed HIGH/CRITICAL fail the build)
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.66.0
+          image --quiet --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 studio-engine:check
+
+  database:
+    name: database (migrations twice, pgTAP, integration)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: docker build -t studio-mce-pg:17 harness/db
+      - run: |
+          docker run -d --name studio-mce-pg -p 127.0.0.1:5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust studio-mce-pg:17
+          for i in $(seq 1 30); do docker exec studio-mce-pg pg_isready -U postgres && break; sleep 1; done
+      - run: pnpm test:db
+        env:
+          PSQL: docker exec -i studio-mce-pg psql -U postgres
+      - run: pnpm test:integration
+        env:
+          STUDIO_TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
+
+  secrets:
+    name: secrets (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - run: >
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1
+          git /repo --redact --no-banner --exit-code 1

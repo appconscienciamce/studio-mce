@@ -1,0 +1,25 @@
+{
+  "_mock": "SYNTHETIC FIXTURE. TranscriptV1 with a retake (p1 repeated as p2). Text is untrusted data. contract v1.0.0",
+  "transcript": {
+    "schema": "studio-transcript@1",
+    "language": "es",
+    "durationMs": 9800,
+    "source": "provider",
+    "words": [
+      { "text": "Hoy", "startMs": 400, "endMs": 620, "confidence": 0.98 },
+      { "text": "te", "startMs": 640, "endMs": 720, "confidence": 0.97 },
+      { "text": "cuento", "startMs": 740, "endMs": 1100, "confidence": 0.95 },
+      { "text": "Hoy", "startMs": 2600, "endMs": 2820, "confidence": 0.99 },
+      { "text": "te", "startMs": 2840, "endMs": 2920, "confidence": 0.98 },
+      { "text": "cuento", "startMs": 2940, "endMs": 3300, "confidence": 0.97 },
+      { "text": "cómo", "startMs": 3320, "endMs": 3560, "confidence": 0.96 },
+      { "text": "arranco", "startMs": 3580, "endMs": 4040, "confidence": 0.94 },
+      { "text": "el", "startMs": 4060, "endMs": 4140, "confidence": 0.99 },
+      { "text": "día", "startMs": 4160, "endMs": 4520, "confidence": 0.98 }
+    ],
+    "phrases": [
+      { "id": "p1", "wordStart": 0, "wordEnd": 2 },
+      { "id": "p2", "wordStart": 3, "wordEnd": 9 }
+    ]
+  }
+}

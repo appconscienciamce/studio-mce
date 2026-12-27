@@ -1,0 +1,299 @@
+package	version	licenses (copyright file)
+adduser	3.134	GPL-2+
+apt	2.6.2	BSD-3-clause;Expat;GPL-2;GPL-2+
+base-files	12.4+deb12u15	(sin campo License: ver /usr/share/doc/base-files/copyright)
+base-passwd	3.6.1	GPL-2;public-domain
+bash	5.2.15-2+b13	BSD-4-clause-UC;BSD-4-clause-UC and MIT-like;GFDL-NIV-1.3;GPL-2+;GPL-3+;GPL-3+ with Bison exception;Latex2e;MIT-like;permissive
+bsdutils	1:2.38.1-5+deb12u4	BSD-3-clause;BSD-4-clause;BSLA;GPL-2;GPL-2+;GPL-3+;LGPL;LGPL-2+;LGPL-2.1+;LGPL-3+;MIT;public-domain
+ca-certificates	20250419~deb12u2	GPL-2+;MPL-2.0
+coreutils	9.1-1	BSD-4-clause-UC;FSFULLR;GFDL-NIV-1.3;GPL-3+;GPL-3+ and BSD-4-clause-UC;GPL-3+ and ISC;ISC
+dash	0.5.12-2	BSD-3-Clause;BSD-3-clause;GPL-2+;public-domain
+debconf	1.5.82	BSD-2-clause
+debian-archive-keyring	2023.3+deb12u2	(sin campo License: ver /usr/share/doc/debian-archive-keyring/copyright)
+debianutils	5.7-0.5~deb12u1	GPL-2+;SMAIL-GPL;public-domain
+diffutils	1:3.8-4	FSFAP;FSFULLR;GFDL-NIV-1.3;GPL-2+;GPL-3+;GPL-3+ and FSFULLR;GPL-3+ with autoconf exception;GPL-3+ with texinfo exception;LGPL-2.0+;LGPL-2.1+;LGPL-3.0+;LGPL-3.0+ or GPL-2+;X11;public-domain
+dpkg	1.21.23	BSD-2-clause;GPL-2;GPL-2+;public-domain-s-s-d
+e2fsprogs	1.47.0-2+b2	Apache-2;BSD-3-Clause;GPL or MIT-US-export;GPL-2;GPL-2+ with Texinfo exception;ISC;Kazlib;LGPL-2;Latex2e
+ffmpeg	7:5.1.9-0+deb12u1	BSD-1-clause;BSD-2-clause;BSD-3-clause;BSL;Expat;GPL-2+;GPL-3+;IJG;ISC;LGPL-2+;LGPL-2.1+;LGPL-2.1+ and BSD-2-clause;LGPL-2.1+ and BSD-3-clause;LGPL-2.1+ and BSL;LGPL-2.1+ and Expat;LGPL-2.1+ and Sundry;Sundry;Zlib;man-page;public-domain
+findutils	4.9.0-4	BSD-3-clause;BSD-3-clause and/or GPL-3+;FSFAP;FSFULLR;GFDL-NIV-1.3+;GPL with automake exception;GPL-2+;GPL-2+ with Autoconf-data exception;GPL-3+;GPL-3+ with Autoconf-data exception;GPL-3+ with Bison-2.2 exception;ISC;ISC and/or LGPL-2.1+;LGPL-2+;LGPL-2.1+;LGPL-3;LGPL-3+;X11;public-domain
+fontconfig	2.14.1-4	(sin campo License: ver /usr/share/doc/fontconfig/copyright)
+fontconfig-config	2.14.1-4	(sin campo License: ver /usr/share/doc/fontconfig-config/copyright)
+fonts-dejavu-core	2.37-6	GPL-2+;bitstream-vera
+gcc-12-base	12.2.0-14+deb12u1	(sin campo License: ver /usr/share/doc/gcc-12-base/copyright)
+gpgv	2.2.40-1.1+deb12u2	BSD-3-clause;CC0-1.0;Expat;GPL-3+;GPL-3+ or BSD-3-clause;LGPL-2.1+;LGPL-3+;RFC-Reference;TinySCHEME;permissive
+grep	3.8-5	GPL-3+
+gzip	1.12-1	FSF-manpages;GFDL-1.3+-no-invariant;GPL-3+
+hostname	3.23+nmu1	GPL-2
+init-system-helpers	1.65.2+deb12u1	BSD-3-clause;GPL-2+
+libacl1	2.3.1-3	GPL-2+;LGPL-2+
+libaom3	3.6.0-1+deb12u3	BSD-2-Clause;BSD-2-clause;BSD-3-clause;Expat;ISC;public-domain-md5
+libapt-pkg6.0	2.6.2	BSD-3-clause;Expat;GPL-2;GPL-2+
+libasound2	1.2.8-1+b1	LPGL-2.1+
+libasound2-data	1.2.8-1	LPGL-2.1+
+libass9	1:0.17.1-1+deb12u1	GPL-2+;ISC;other-1
+libasyncns0	0.8-6+b3	LGPL-2.1+
+libattr1	1:2.5.1-4	GPL-2+;LGPL-2+
+libaudit-common	1:3.0.9-1	GPL-2;LGPL-2.1
+libaudit1	1:3.0.9-1	GPL-2;LGPL-2.1
+libavc1394-0	0.5.4-5	GPL-2+;LGPL-2.1+
+libavcodec59	7:5.1.9-0+deb12u1	BSD-1-clause;BSD-2-clause;BSD-3-clause;BSL;Expat;GPL-2+;GPL-3+;IJG;ISC;LGPL-2+;LGPL-2.1+;LGPL-2.1+ and BSD-2-clause;LGPL-2.1+ and BSD-3-clause;LGPL-2.1+ and BSL;LGPL-2.1+ and Expat;LGPL-2.1+ and Sundry;Sundry;Zlib;man-page;public-domain
+libavdevice59	7:5.1.9-0+deb12u1	BSD-1-clause;BSD-2-clause;BSD-3-clause;BSL;Expat;GPL-2+;GPL-3+;IJG;ISC;LGPL-2+;LGPL-2.1+;LGPL-2.1+ and BSD-2-clause;LGPL-2.1+ and BSD-3-clause;LGPL-2.1+ and BSL;LGPL-2.1+ and Expat;LGPL-2.1+ and Sundry;Sundry;Zlib;man-page;public-domain
+libavfilter8	7:5.1.9-0+deb12u1	BSD-1-clause;BSD-2-clause;BSD-3-clause;BSL;Expat;GPL-2+;GPL-3+;IJG;ISC;LGPL-2+;LGPL-2.1+;LGPL-2.1+ and BSD-2-clause;LGPL-2.1+ and BSD-3-clause;LGPL-2.1+ and BSL;LGPL-2.1+ and Expat;LGPL-2.1+ and Sundry;Sundry;Zlib;man-page;public-domain
+libavformat59	7:5.1.9-0+deb12u1	BSD-1-clause;BSD-2-clause;BSD-3-clause;BSL;Expat;GPL-2+;GPL-3+;IJG;ISC;LGPL-2+;LGPL-2.1+;LGPL-2.1+ and BSD-2-clause;LGPL-2.1+ and BSD-3-clause;LGPL-2.1+ and BSL;LGPL-2.1+ and Expat;LGPL-2.1+ and Sundry;Sundry;Zlib;man-page;public-domain
+libavutil57	7:5.1.9-0+deb12u1	BSD-1-clause;BSD-2-clause;BSD-3-clause;BSL;Expat;GPL-2+;GPL-3+;IJG;ISC;LGPL-2+;LGPL-2.1+;LGPL-2.1+ and BSD-2-clause;LGPL-2.1+ and BSD-3-clause;LGPL-2.1+ and BSL;LGPL-2.1+ and Expat;LGPL-2.1+ and Sundry;Sundry;Zlib;man-page;public-domain
+libblas3	3.11.0-2	BSD-3-clause;BSD-3-clause-intel
+libblkid1	2.38.1-5+deb12u4	BSD-3-clause;BSD-4-clause;BSLA;GPL-2;GPL-2+;GPL-3+;LGPL;LGPL-2+;LGPL-2.1+;LGPL-3+;MIT;public-domain
+libbluray2	1:1.3.4-1	BSD-3-clause;GPL-2+;LGPL-2.1+;MPL-1.0;MPL-1.0 or GPL-2+ or LGPL-2.1+;custom
+libbrotli1	1.0.9-2+deb12u1	MIT
+libbs2b0	3.1.0+dfsg-7	Expat;FSF-unlimited;GPL-2+;GPL-3+;MIT+FSF-public
+libbsd0	0.11.7-2	BSD-2-clause;BSD-2-clause-NetBSD;BSD-2-clause-author;BSD-2-clause-verbatim;BSD-3-clause;BSD-3-clause-John-Birrell;BSD-3-clause-Regents;BSD-3-clause-Regents and BSD-2-clause-NetBSD;BSD-3-clause-author;BSD-4-clause-Niels-Provos;Beerware;Expat;ISC;ISC-Original;libutil-David-Nugent;public-domain
+libbz2-1.0	1.0.8-5+b1	BSD-variant;GPL-2
+libc-bin	2.36-9+deb12u15	(sin campo License: ver /usr/share/doc/libc-bin/copyright)
+libc6	2.36-9+deb12u15	(sin campo License: ver /usr/share/doc/libc6/copyright)
+libcaca0	0.99.beta20-3+deb12u1	GPL;GPL-2+;ISC;LGPL-2+;WTFPL-2
+libcairo-gobject2	1.16.0-7	(sin campo License: ver /usr/share/doc/libcairo-gobject2/copyright)
+libcairo2	1.16.0-7	(sin campo License: ver /usr/share/doc/libcairo2/copyright)
+libcap-ng0	0.8.3-1+b3	GPL-2+;GPL-3;LGPL-2.1+
+libcap2	1:2.66-4+deb12u3+b1	BSD-3-clause;BSD-3-clause or GPL-2;BSD-3-clause or GPL-2+;GPL-2;GPL-2+
+libcdio-cdda2	10.2+2.0.1-1	(sin campo License: ver /usr/share/doc/libcdio-cdda2/copyright)
+libcdio-paranoia2	10.2+2.0.1-1	(sin campo License: ver /usr/share/doc/libcdio-paranoia2/copyright)
+libcdio19	2.1.0-4	GFDL-1.2;GPL-2+ with autoconf-macro exception;GPL-3;GPL-3 and GFDL-1.2
+libchromaprint1	1.5.1-2+b1	BSD-3-clause;Expat;LGPL-2.1+
+libcjson1	1.7.15-1+deb12u4	Apache-2.0;MIT
+libcodec2-1.0	1.0.5-1	JMVBSD;KISSFFTBSD;LGPL-2.1
+libcom-err2	1.47.0-2+b2	Apache-2;BSD-3-Clause;GPL or MIT-US-export;GPL-2;GPL-2+ with Texinfo exception;ISC;Kazlib;LGPL-2;Latex2e
+libcrypt1	1:4.4.33-2	(sin campo License: ver /usr/share/doc/libcrypt1/copyright)
+libdatrie1	0.2.13-2+b1	GPL-2+;LGPL-2.1+
+libdav1d6	1.0.0-2+deb12u1	BSD-2-clause;ISC;ISC and BSD-2-clause;public-domain
+libdb5.3	5.3.28+dfsg2-1	Artistic or BSD-3-clause;BSD-3-clause;BSD-3-clause-fjord;GPL;GPL or Artistic;GPL-3;MIT-old;Ms-PL;Sleepycat;Sleepycat and BSD-3-clause;TCL-like;X11;zlib
+libdbus-1-3	1.14.10-1~deb12u2	AFL-2.1;BSD-3-clause;BSD-3-clause and BSD-3-clause-generic;BSD-3-clause-generic;Expat;FSF-unlimited-permission;GPL-2+;GPL-2+ or AFL-2.1, and Expat and Tcl-BSDish;GPL-2+ with Autoconf exception;LGPL-2.1+;Tcl-BSDish;autoconf-archive-permissive;g10-permissive
+libdc1394-25	2.2.6-4	(sin campo License: ver /usr/share/doc/libdc1394-25/copyright)
+libdebconfclient0	0.270	BSD-2-Clause;BSD-2-clause;GPL-2+
+libdecor-0-0	0.1.1-2	Expat;GPL-3.0+
+libdeflate0	1.14-1	Expat
+libdrm-amdgpu1	2.4.114-1+b1	(sin campo License: ver /usr/share/doc/libdrm-amdgpu1/copyright)
+libdrm-common	2.4.114-1	(sin campo License: ver /usr/share/doc/libdrm-common/copyright)
+libdrm-intel1	2.4.114-1+b1	(sin campo License: ver /usr/share/doc/libdrm-intel1/copyright)
+libdrm-nouveau2	2.4.114-1+b1	(sin campo License: ver /usr/share/doc/libdrm-nouveau2/copyright)
+libdrm-radeon1	2.4.114-1+b1	(sin campo License: ver /usr/share/doc/libdrm-radeon1/copyright)
+libdrm2	2.4.114-1+b1	(sin campo License: ver /usr/share/doc/libdrm2/copyright)
+libedit2	3.1-20221030-2	BSD-3-clause
+libelf1	0.188-2.1	BSD-2-clause;GFDL-NIV-1.3;GPL-3+;GPL-3+ with Bison exception;LGPL-2.1+;LGPL-3+ or GPL-2+
+libepoxy0	1.5.10-1	Expat
+libexpat1	2.5.0-1+deb12u5	MIT
+libext2fs2	1.47.0-2+b2	Apache-2;BSD-3-Clause;GPL or MIT-US-export;GPL-2;GPL-2+ with Texinfo exception;ISC;Kazlib;LGPL-2;Latex2e
+libffi8	3.4.4-1	Expat;GPL;GPL-2+;GPL-3+;MPL-1.1 or GPL-2+ or LGPL-2.1+;X11;public-domain
+libflac12	1.4.2+ds-2	BSD-3-clause;GFDL-1.1+;GPL-2+;GPL-2+ or LGPL-2.1+;ISC;LGPL-2+;LGPL-2.1+;Public-domain
+libflite1	2.2-5	(sin campo License: ver /usr/share/doc/libflite1/copyright)
+libfontconfig1	2.14.1-4	(sin campo License: ver /usr/share/doc/libfontconfig1/copyright)
+libfreetype6	2.12.1+dfsg-5+deb12u4	BSD-3-Clause;BSL-1.0;FSFAP;FTL;FTL and MIT;GPL-2+;GPL-3+;MIT;OpenGroup-BSD-like;Public-Domain;Zlib
+libfribidi0	1.0.8-2.1	LGPL-2.1+
+libgbm1	22.3.6-1+deb12u2	Apache-2.0;BSD-2-clause;BSD-3-google;BSL;GPL;Khronos;MIT;MLAA;SGI
+libgcc-s1	12.2.0-14+deb12u1	(sin campo License: ver /usr/share/doc/libgcc-s1/copyright)
+libgcrypt20	1.10.1-3+deb12u1	(sin campo License: ver /usr/share/doc/libgcrypt20/copyright)
+libgdbm6	1.23-3	GFDL-NIV-1.3+;GPL-2+;GPL-3+
+libgdk-pixbuf-2.0-0	2.42.10+dfsg-1+deb12u4	CC0-1.0;GPL-2+;LGPL-2+;LGPL-2+ and LGPL-2.1+ and CC0-1.0;LGPL-2.1+
+libgdk-pixbuf2.0-common	2.42.10+dfsg-1+deb12u4	CC0-1.0;GPL-2+;LGPL-2+;LGPL-2+ and LGPL-2.1+ and CC0-1.0;LGPL-2.1+
+libgfortran5	12.2.0-14+deb12u1	(sin campo License: ver /usr/share/doc/libgfortran5/copyright)
+libgl1	1.6.0-1	Apache-2.0;BSD-1-clause;GPL;GPL-3+;MIT;public-domain
+libgl1-mesa-dri	22.3.6-1+deb12u2	Apache-2.0;BSD-2-clause;BSD-3-google;BSL;GPL;Khronos;MIT;MLAA;SGI
+libglapi-mesa	22.3.6-1+deb12u2	Apache-2.0;BSD-2-clause;BSD-3-google;BSL;GPL;Khronos;MIT;MLAA;SGI
+libglib2.0-0	2.74.6-2+deb12u9	AFL-2.0;AFL-2.0 or LGPL-2.1+;Apache-2.0 with LLVM exception;BSD-3-clause-pcre;CC-BY-SA-3.0;CC0-1.0;Expat;FSFULLR;GPL-2+;GPL-2+ with Autoconf exception;Iconv-PD;Janik-permissive;Kuchling-PD;LGPL-2+;LGPL-2+ and LGPL-2.1+ and FSFULLR and CC0-1.0 and Janik-permissive and Iconv-PD and Mingw-PD and Old-GLib-Tests-permissive;LGPL-2.1+;LGPL-2.1+ and BSD-3-clause-pcre;LGPL-2.1+ and Expat;LGPL-2.1+ and Kuchling-PD and Plumb-PD;LGPL-3+;Mingw-PD;Old-GLib-Tests-permissive;Plumb-PD;Unicode-DFS-2016;bzip2-1.0.6
+libglvnd0	1.6.0-1	Apache-2.0;BSD-1-clause;GPL;GPL-3+;MIT;public-domain
+libglx-mesa0	22.3.6-1+deb12u2	Apache-2.0;BSD-2-clause;BSD-3-google;BSL;GPL;Khronos;MIT;MLAA;SGI
+libglx0	1.6.0-1	Apache-2.0;BSD-1-clause;GPL;GPL-3+;MIT;public-domain
+libgme0	0.6.3-6	LGPL-2.1+;MIT
+libgmp10	2:6.2.1+dfsg1-1.1	GPL-2+;GPL-2+ or LGPL-3+;GPL-3+;GPL-3+ with Bison exception;LGPL-3+
+libgnutls30	3.7.9-2+deb12u7	;Apache-2.0;BSD-3-Clause;CC0 license;Expat;GPLv3+;LGPLv2.1+;LGPLv3+_or_GPLv2+;The main library is licensed under GNU Lesser
+libgomp1	12.2.0-14+deb12u1	(sin campo License: ver /usr/share/doc/libgomp1/copyright)
+libgpg-error0	1.46-1	BSD-3-clause;GPL-3+;LGPL-2.1+;LGPL-2.1+ or BSD-3-clause;g10-permissive
+libgraphite2-3	1.3.14-1+deb12u1	Artistic;Artistic or GPL-1+;GPL-1+;GPL-2+;LGPL-2.1+;LGPL-2.1+ or GPL-2+ or MPL-1.1;LGPL-2.1+ or MPL-1.1 or GPL-2+;MPL-1.1;custom-sil-open-font-license;public-domain
+libgsm1	1.0.22-1	TU-Berlin-2.0
+libgssapi-krb5-2	1.20.1-2+deb12u5	(sin campo License: ver /usr/share/doc/libgssapi-krb5-2/copyright)
+libharfbuzz0b	6.0.0+dfsg-3	Apache-2.0;CC0-1.0;Expat;FSFAP;FSFUL;FSFULLR;GPL-2+ with AutoConf exception;GPL-2+ with Font exception;GPL-2+ with LibTool exception;GPL-3+;GPL-3+ with AutoConf exception;ISC;LGPL-2.1+;MIT;Monotype;OFL-1.1;UFL-1.0;Unicode
+libhogweed6	3.8.1-2	Expat;GAP;GPL-2;GPL-2+;GPL-3+;GPL-3+ with Autoconf exception;LGPL-2+;LGPL-3+;LGPL-3+ or GPL-2+;public-domain
+libhwy1	1.0.3-3+deb12u1	Apache-2.0
+libicu72	72.1-3+deb12u1	GPL-3;MIT
+libidn2-0	2.3.3-1+b1	GPL-2+;GPL-3+;LGPL-3+;LGPL-3+ or GPL-2+;Unicode
+libiec61883-0	1.2.0-6+b1	(sin campo License: ver /usr/share/doc/libiec61883-0/copyright)
+libjack-jackd2-0	1.9.21~dfsg-3	BSD-2-clause;BSD-3-clause;Expat;GPL-2;GPL-2+;GPL-2~either;GPL-2~or;GPL-3+;LGPL-2+;LGPL-2.1+;public-domain~Kroon
+libjbig0	2.1-6.1	GPL-2+
+libjpeg62-turbo	1:2.1.5-2	BSD-3-clause;BSD-BY-LC-NE;Expat;NTP;Zlib;zlib
+libjxl0.7	0.7.0-10+deb12u1	BSD-3-clause-Google;ISC-License
+libk5crypto3	1.20.1-2+deb12u5	(sin campo License: ver /usr/share/doc/libk5crypto3/copyright)
+libkeyutils1	1.6.3-2	GPL-2+;LGPL-2+
+libkrb5-3	1.20.1-2+deb12u5	(sin campo License: ver /usr/share/doc/libkrb5-3/copyright)
+libkrb5support0	1.20.1-2+deb12u5	(sin campo License: ver /usr/share/doc/libkrb5support0/copyright)
+liblapack3	3.11.0-2	BSD-3-clause;BSD-3-clause-intel
+liblcms2-2	2.14-2+deb12u1	GPL-2+;GPL-3;IJG;MIT
+liblerc4	4.0.0+ds-2	Apache-2.0
+liblilv-0-0	0.24.14-1	BSD-3-clause;ISC
+libllvm15	1:15.0.6-4+b1	APACHE-2-LLVM-EXCEPTIONS;BSD-3-Clause;BSD-3-clause;MIT;Python;solar-public-domain
+liblz4-1	1.9.4-1	BSD-2-clause;GPL-2+;GPL-2+ or BSD-2-clause
+liblzma5	5.4.1-1+deb12u2	;Autoconf;GPL-2;GPL-2+;LGPL-2.1+;PD;PD-debian;config-h;noderivs;none;permissive-fsf;permissive-nowarranty;probably-PD
+libmbedcrypto7	2.28.3-1	Apache-2.0;Apache-2.0 or GPL-2+;GPL-2+
+libmd0	1.0.4-2	BSD-2-clause;BSD-2-clause-NetBSD;BSD-3-clause;BSD-3-clause-Aaron-D-Gifford;Beerware;ISC;public-domain-md4;public-domain-md5;public-domain-sha1
+libmfx1	22.5.4-1	Apache-2.0;BSD-3-clause;MIT;NTP
+libmount1	2.38.1-5+deb12u4	BSD-3-clause;BSD-4-clause;BSLA;GPL-2;GPL-2+;GPL-3+;LGPL;LGPL-2+;LGPL-2.1+;LGPL-3+;MIT;public-domain
+libmp3lame0	3.100-6	BSD-3-clause;GPL-1+;LGPL-2+;LGPL-2.1+;zlib/libpng
+libmpg123-0	1.31.2-1+deb12u1	LGPL-2.1
+libmysofa1	1.3.1~dfsg0-1	BSD-3-clause;CC-BY-4.0;CC-BY-SA-3.0;cipic;listen-ircam;mit-kemar
+libncursesw6	6.4-4	BSD-3-clause;MIT/X11;X11
+libnettle8	3.8.1-2	Expat;GAP;GPL-2;GPL-2+;GPL-3+;GPL-3+ with Autoconf exception;LGPL-2+;LGPL-3+;LGPL-3+ or GPL-2+;public-domain
+libnorm1	1.5.9+dfsg-2	BSD-2-clause;BSD-3-clause;BSD-4-clause-UC;NRL-2-clause;NRL-3-clause
+libnsl2	1.3.0-2	BSD-3-clause;GPL-2+-autoconf-exception;GPL-2+-libtool-exception;GPL-3+-autoconf-exception;LGPL-2.1;LGPL-2.1+;MIT;permissive-autoconf-m4;permissive-autoconf-m4-no-warranty;permissive-configure;permissive-fsf;permissive-makefile-in
+libnuma1	2.0.16-1	(sin campo License: ver /usr/share/doc/libnuma1/copyright)
+libogg0	1.3.5-3	BSD-3-clause;rfc3533-license;rfc5334-license
+libopenal-data	1:1.19.1-2	Apache;BSD-3-clause-cmake;Expat;GPL-2+;GPL-3+;LGPL-2+;LGPL-2.1+
+libopenal1	1:1.19.1-2	Apache;BSD-3-clause-cmake;Expat;GPL-2+;GPL-3+;LGPL-2+;LGPL-2.1+
+libopenjp2-7	2.5.0-2+deb12u3	BSD-2;BSD-3;LIBPNG;LIBTIFF;LIBTIFF-GLARSON;LIBTIFF-PIXAR;MIT;ZLIB;public-domain
+libopenmpt0	0.6.9-1	BSD-3-clause;BSD-3-clause or BSL-1.0;BSL-1.0;GNU-All-Permissive-License;GNU-All-Permissive-License-FSF;GPL-2+ with Autoconf exception;GPL-2+ with LibTool exception;GPL-3+ with AutoConf exception;GPL-3+ with Autoconf Macros exception;X11
+libopus0	1.3.1-3	BSD-2-clause;BSD-3-clause
+libp11-kit0	0.24.1-2	Apache-2.0;BSD-3-Clause;ISC;ISC+IBM;LGPL-2.1+;permissive-like-automake-output;same-as-rest-of-p11kit
+libpam-modules	1.5.2-6+deb12u3	BSD-3-clause or GPL;BSD-tcp_wrappers;Beerware;GPL-2;GPL-2+;GPL-3;GPL-3+ with Bison exception;LGPL-2+;public-domain
+libpam-modules-bin	1.5.2-6+deb12u3	BSD-3-clause or GPL;BSD-tcp_wrappers;Beerware;GPL-2;GPL-2+;GPL-3;GPL-3+ with Bison exception;LGPL-2+;public-domain
+libpam-runtime	1.5.2-6+deb12u3	BSD-3-clause or GPL;BSD-tcp_wrappers;Beerware;GPL-2;GPL-2+;GPL-3;GPL-3+ with Bison exception;LGPL-2+;public-domain
+libpam0g	1.5.2-6+deb12u3	BSD-3-clause or GPL;BSD-tcp_wrappers;Beerware;GPL-2;GPL-2+;GPL-3;GPL-3+ with Bison exception;LGPL-2+;public-domain
+libpango-1.0-0	1.50.12+ds-1	Apache-2;Apache-2 and Bitstream-Vera and OFL-1.1;Bitstream-Vera;CC0-1.0;Chromium-BSD-style;Example;GPL-2+;ICU;LGPL-2+;LGPL-2+ and ICU;LGPL-2+ and LGPL-2.1+;LGPL-2+ and TCL;LGPL-2.1+;OFL-1.1;TCL;Unicode
+libpangocairo-1.0-0	1.50.12+ds-1	Apache-2;Apache-2 and Bitstream-Vera and OFL-1.1;Bitstream-Vera;CC0-1.0;Chromium-BSD-style;Example;GPL-2+;ICU;LGPL-2+;LGPL-2+ and ICU;LGPL-2+ and LGPL-2.1+;LGPL-2+ and TCL;LGPL-2.1+;OFL-1.1;TCL;Unicode
+libpangoft2-1.0-0	1.50.12+ds-1	Apache-2;Apache-2 and Bitstream-Vera and OFL-1.1;Bitstream-Vera;CC0-1.0;Chromium-BSD-style;Example;GPL-2+;ICU;LGPL-2+;LGPL-2+ and ICU;LGPL-2+ and LGPL-2.1+;LGPL-2+ and TCL;LGPL-2.1+;OFL-1.1;TCL;Unicode
+libpciaccess0	0.17-2	(sin campo License: ver /usr/share/doc/libpciaccess0/copyright)
+libpcre2-8-0	10.42-1+deb12u2	BSD-2-clause;BSD-3-clause;BSD-3-clause-Cambridge with BINARY LIBRARY-LIKE PACKAGES exception;X11;public-domain
+libpgm-5.3-0	5.3.128~dfsg-2	BSD-3-clause;BSD-3-clause and ISC;ISC;LGPL-2+;LGPL-2.1
+libpixman-1-0	0.42.2-1	(sin campo License: ver /usr/share/doc/libpixman-1-0/copyright)
+libplacebo208	4.208.0-3	CC0;Expat;LGPL-2.1+;LGPL-2.1+ and Zlib;LGPL-2.1+ or Expat;Zlib
+libpng16-16	1.6.39-2+deb12u6	Apache-2.0;BSD-3-clause;BSD-like-with-advertising-clause;GPL-2+;GPL-2+ or BSD-like-with-advertising-clause;expat;libpng;libpng OR Apache-2.0 OR BSD-3-clause
+libpocketsphinx3	0.8+5prealpha+1-15	BSD-2;BSD-3-clause;GPL-2+
+libpostproc56	7:5.1.9-0+deb12u1	BSD-1-clause;BSD-2-clause;BSD-3-clause;BSL;Expat;GPL-2+;GPL-3+;IJG;ISC;LGPL-2+;LGPL-2.1+;LGPL-2.1+ and BSD-2-clause;LGPL-2.1+ and BSD-3-clause;LGPL-2.1+ and BSL;LGPL-2.1+ and Expat;LGPL-2.1+ and Sundry;Sundry;Zlib;man-page;public-domain
+libpulse0	16.1+dfsg1-2+b1	GPL-2+;LGPL-2+;LGPL-2.1+;other
+libquadmath0	12.2.0-14+deb12u1	(sin campo License: ver /usr/share/doc/libquadmath0/copyright)
+librabbitmq4	0.11.0-1+deb12u3	BSD-Author;Expat
+librav1e0	0.5.1-6	BSD-2-Clause;BSD-2-clause;ISC
+libraw1394-11	2.1.2-2	(sin campo License: ver /usr/share/doc/libraw1394-11/copyright)
+libreadline8	8.2-1.3	GFDL-NIV-1.3+;GPL-2+;GPL-3;GPL-3+;ISC-no-attribution
+librist4	0.2.7+dfsg-1	BSD-2-clause;Expat;ISC;public-domain
+librsvg2-2	2.54.7+dfsg-1~deb12u2	0BSD;Apache-2.0;Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib;BSD-2-clause;BSD-3-clause;Boost-1.0;CC-BY-3.0;CC-zero-waive-1.0-us;Expat;FSFAP;LGPL-2+;MPL-2.0;OFL-1.1;Sun-permissive;Unlicense;zlib
+librubberband2	3.1.2+dfsg0-1	BSD-3-clause;Expat;GPL-2+;Zlib;other-1
+libsamplerate0	0.2.2-3	BSD-2-clause;FSFAP;GPL-2+;GPL-3+
+libsdl2-2.0-0	2.26.5+dfsg-1	Apache-2.0;BSD-3-clause;BSD-3-clause or GPL-3 or hidapi-orig, and zlib/libpng;BSD-3-clause-chromium;BSD-3-clause-kitware;BrownUn_UnCalifornia_ErikCorry;Expat;Expat and MIT-open-group;Expat-like;GPL-3;Gareth_McCaughan;LGPL-2.1+;MIT-open-group;Mozilla-permissive;Mozilla-permissive and Expat and zlib/libpng;PublicDomain_David_Ludwig;PublicDomain_Edgar_Simo;PublicDomain_Sam_Lantinga;RSA_Data_Security;SGI-Free-Software-License-B;SunPro;hidapi-orig;zlib-libpng-like-permissive;zlib/libpng;zlib/libpng and Expat-like and Apache-2.0;zlib/libpng and RSA_Data_Security;zlib/libpng and zlib-libpng-like-permissive
+libseccomp2	2.5.4-1+deb12u1	LGPL-2.1
+libselinux1	3.4-1+b6	(sin campo License: ver /usr/share/doc/libselinux1/copyright)
+libsemanage-common	3.4-1	(sin campo License: ver /usr/share/doc/libsemanage-common/copyright)
+libsemanage2	3.4-1+b5	(sin campo License: ver /usr/share/doc/libsemanage2/copyright)
+libsensors-config	1:3.6.0-7.1	(sin campo License: ver /usr/share/doc/libsensors-config/copyright)
+libsensors5	1:3.6.0-7.1	(sin campo License: ver /usr/share/doc/libsensors5/copyright)
+libsepol2	3.4-2.1	GPL-2;GPL-2+;LGPL-2.1+;Zlib
+libserd-0-0	0.30.16-1	ISC
+libshine3	3.1.1-2	GPL-2+;LGPL-2
+libslang2	2.3.3-3	GPL-2+
+libsmartcols1	2.38.1-5+deb12u4	BSD-3-clause;BSD-4-clause;BSLA;GPL-2;GPL-2+;GPL-3+;LGPL;LGPL-2+;LGPL-2.1+;LGPL-3+;MIT;public-domain
+libsnappy1v5	1.1.9-3	BSD-3-Clause;CC-BY-3.0;CC-BY-4.0;MIT;public-domain
+libsndfile1	1.2.0-1+deb12u1	Apache-2.0;BSD-2-clause;BSD-3-clause;BSD-3-clause and LGPL-2.1+;FSFAP;GPL-2+;GPL-3+;LGPL-2+;LGPL-2.1+;NTP;gsm;sun
+libsndio7.0	1.9.0-0.3+b2	ISC;ISC-packaging
+libsodium23	1.0.18-1+deb12u1	BSD-2-clause;CC0;GPL-2+;ISC;MIT;public-domain
+libsord-0-0	0.16.14+git221008-1	ISC
+libsoxr0	0.1.3-4	LGPL-2.1+;Spherepack;permissive1;permissive2
+libspeex1	1.2.1-2	BSD-3-Clause;BSD-3-Clause and custom-1;GFDL-1.1-or-later;LGPL-2.0-or-later;custom-1
+libsphinxbase3	0.8+5prealpha+1-16	BSD-2-clause;BSD-2-clause-beyond;BSD-3-clause;BSD-3-clause-carnegie;GPL-2+;lucent;u-o-tennesee
+libsqlite3-0	3.40.1-2+deb12u2	GPL-2+;public-domain
+libsratom-0-0	0.6.14-1	ISC
+libsrt1.5-gnutls	1.5.1-1+deb12u2	BSD-3-clause;LGPL-2.1+;MPL-2.0;Zlib;unlicense
+libss2	1.47.0-2+b2	Apache-2;BSD-3-Clause;GPL or MIT-US-export;GPL-2;GPL-2+ with Texinfo exception;ISC;Kazlib;LGPL-2;Latex2e
+libssh-gcrypt-4	0.10.6-0+deb12u3	BSD-2-clause;BSD-3-clause;LGPL-2.1;LGPL-2.1+~OpenSSL;LGPL-2.1+~OpenSSL or BSD-2-clause or BSD-3-clause;public-domain
+libssl3	3.0.22-1~deb12u2	Apache-2.0;Artistic;Artistic or GPL-1+;GPL-1+
+libstdc++6	12.2.0-14+deb12u1	(sin campo License: ver /usr/share/doc/libstdc++6/copyright)
+libsvtav1enc1	1.4.1+dfsg-1	BSD-2-clause;BSD-3-Clause-Clear;BSD-3-clause;Expat;ISC;LGPL-2.1+
+libswresample4	7:5.1.9-0+deb12u1	BSD-1-clause;BSD-2-clause;BSD-3-clause;BSL;Expat;GPL-2+;GPL-3+;IJG;ISC;LGPL-2+;LGPL-2.1+;LGPL-2.1+ and BSD-2-clause;LGPL-2.1+ and BSD-3-clause;LGPL-2.1+ and BSL;LGPL-2.1+ and Expat;LGPL-2.1+ and Sundry;Sundry;Zlib;man-page;public-domain
+libswscale6	7:5.1.9-0+deb12u1	BSD-1-clause;BSD-2-clause;BSD-3-clause;BSL;Expat;GPL-2+;GPL-3+;IJG;ISC;LGPL-2+;LGPL-2.1+;LGPL-2.1+ and BSD-2-clause;LGPL-2.1+ and BSD-3-clause;LGPL-2.1+ and BSL;LGPL-2.1+ and Expat;LGPL-2.1+ and Sundry;Sundry;Zlib;man-page;public-domain
+libsystemd0	252.39-1~deb12u2	CC0-1.0;Expat;GPL-2 with Linux-syscall-note exception;GPL-2+;LGPL-2.1+;public-domain
+libtasn1-6	4.19.0-2+deb12u1	(sin campo License: ver /usr/share/doc/libtasn1-6/copyright)
+libthai-data	0.1.29-1	GPL-2+;LGPL-2.1+
+libthai0	0.1.29-1	GPL-2+;LGPL-2.1+
+libtheora0	1.1.1+dfsg.1-16.1+deb12u1	BSD-3-Clause
+libtiff6	4.5.0-6+deb12u5	Hylafax
+libtinfo6	6.4-4	BSD-3-clause;MIT/X11;X11
+libtirpc-common	1.3.3+ds-1	BSD-2-Clause;BSD-3-Clause;BSD-4-Clause;GPL-2;LGPL-2.1+;PERMISSIVE;__AUTO_PERMISSIVE__
+libtirpc3	1.3.3+ds-1	BSD-2-Clause;BSD-3-Clause;BSD-4-Clause;GPL-2;LGPL-2.1+;PERMISSIVE;__AUTO_PERMISSIVE__
+libtwolame0	0.4.0-2	LGPL-2+
+libudev1	252.39-1~deb12u2	CC0-1.0;Expat;GPL-2 with Linux-syscall-note exception;GPL-2+;LGPL-2.1+;public-domain
+libudfread0	1.1.2-1	GPL-2+ with autoconf-macro exception;LGPL-2.1+
+libunistring2	1.0-2	FreeSoftware;GFDL-1.2+;GPL-2+;GPL-2+ with distribution exception;GPL-3+;GPL-3+ or GFDL-1.2+;LGPL-3+;LGPL-3+ or GPL-2+;MIT
+libusb-1.0-0	2:1.0.26-1	(sin campo License: ver /usr/share/doc/libusb-1.0-0/copyright)
+libuuid1	2.38.1-5+deb12u4	BSD-3-clause;BSD-4-clause;BSLA;GPL-2;GPL-2+;GPL-3+;LGPL;LGPL-2+;LGPL-2.1+;LGPL-3+;MIT;public-domain
+libva-drm2	2.17.0-1	Expat;Expat-advertising;GPL-2+;other
+libva-x11-2	2.17.0-1	Expat;Expat-advertising;GPL-2+;other
+libva2	2.17.0-1	Expat;Expat-advertising;GPL-2+;other
+libvdpau1	1.5-2	Expat;other
+libvidstab1.1	1.1.0-2+b1	GPL-2.0+
+libvorbis0a	1.3.7-1	BSD-3-Clause;RFC-special
+libvorbisenc2	1.3.7-1	BSD-3-Clause;RFC-special
+libvorbisfile3	1.3.7-1	BSD-3-Clause;RFC-special
+libvpx7	1.12.0-1+deb12u5	BSD-3-Clause;ISC;public-domain
+libvulkan1	1.3.239.0-1	Apache-2.0;MIT;MIT or Apache-2.0
+libwayland-client0	1.21.0-1	X11
+libwayland-cursor0	1.21.0-1	X11
+libwayland-egl1	1.21.0-1	X11
+libwayland-server0	1.21.0-1	X11
+libwebp7	1.2.4-0.2+deb12u1	(sin campo License: ver /usr/share/doc/libwebp7/copyright)
+libwebpmux3	1.2.4-0.2+deb12u1	(sin campo License: ver /usr/share/doc/libwebpmux3/copyright)
+libx11-6	2:1.8.4-2+deb12u2	(sin campo License: ver /usr/share/doc/libx11-6/copyright)
+libx11-data	2:1.8.4-2+deb12u2	(sin campo License: ver /usr/share/doc/libx11-data/copyright)
+libx11-xcb1	2:1.8.4-2+deb12u2	(sin campo License: ver /usr/share/doc/libx11-xcb1/copyright)
+libx264-164	2:0.164.3095+gitbaee400-3	BSD-3-clause;Expat;GPL-2+;GPL-2+ with other exception;ISC;LGPL-2.1+;public-domain
+libx265-199	3.5-2+b1	Expat;GPL-2+;ISC;LGPL-2.1+
+libxau6	1:1.0.9-1	(sin campo License: ver /usr/share/doc/libxau6/copyright)
+libxcb-dri2-0	1.15-1	(sin campo License: ver /usr/share/doc/libxcb-dri2-0/copyright)
+libxcb-dri3-0	1.15-1	(sin campo License: ver /usr/share/doc/libxcb-dri3-0/copyright)
+libxcb-glx0	1.15-1	(sin campo License: ver /usr/share/doc/libxcb-glx0/copyright)
+libxcb-present0	1.15-1	(sin campo License: ver /usr/share/doc/libxcb-present0/copyright)
+libxcb-randr0	1.15-1	(sin campo License: ver /usr/share/doc/libxcb-randr0/copyright)
+libxcb-render0	1.15-1	(sin campo License: ver /usr/share/doc/libxcb-render0/copyright)
+libxcb-shape0	1.15-1	(sin campo License: ver /usr/share/doc/libxcb-shape0/copyright)
+libxcb-shm0	1.15-1	(sin campo License: ver /usr/share/doc/libxcb-shm0/copyright)
+libxcb-sync1	1.15-1	(sin campo License: ver /usr/share/doc/libxcb-sync1/copyright)
+libxcb-xfixes0	1.15-1	(sin campo License: ver /usr/share/doc/libxcb-xfixes0/copyright)
+libxcb1	1.15-1	(sin campo License: ver /usr/share/doc/libxcb1/copyright)
+libxcursor1	1:1.2.1-1	(sin campo License: ver /usr/share/doc/libxcursor1/copyright)
+libxdmcp6	1:1.1.2-3	(sin campo License: ver /usr/share/doc/libxdmcp6/copyright)
+libxext6	2:1.3.4-1+b1	(sin campo License: ver /usr/share/doc/libxext6/copyright)
+libxfixes3	1:6.0.0-2	(sin campo License: ver /usr/share/doc/libxfixes3/copyright)
+libxi6	2:1.8-1+b1	(sin campo License: ver /usr/share/doc/libxi6/copyright)
+libxkbcommon0	1.5.0-1	(sin campo License: ver /usr/share/doc/libxkbcommon0/copyright)
+libxml2	2.9.14+dfsg-1.3~deb12u6	ISC;MIT-1
+libxrandr2	2:1.5.2-2+b1	(sin campo License: ver /usr/share/doc/libxrandr2/copyright)
+libxrender1	1:0.9.10-1.1	(sin campo License: ver /usr/share/doc/libxrender1/copyright)
+libxshmfence1	1.3-1	(sin campo License: ver /usr/share/doc/libxshmfence1/copyright)
+libxss1	1:1.2.3-1	(sin campo License: ver /usr/share/doc/libxss1/copyright)
+libxv1	2:1.0.11-1.1	(sin campo License: ver /usr/share/doc/libxv1/copyright)
+libxvidcore4	2:1.3.7-1	GPL-2+;LGPL-2+
+libxxf86vm1	1:1.1.4-1+b2	(sin campo License: ver /usr/share/doc/libxxf86vm1/copyright)
+libxxhash0	0.8.1-1	BSD-2-clause;GPL-2
+libz3-4	4.8.12-3.1	Expat;GPL-2+
+libzimg2	3.0.4+ds1-1	GPL-3+ with AutoConf exception;WTFPL-2
+libzmq5	4.3.4-6	LGPL-2.0+;LGPL-3.0+ with special exception granted by copyright holders;MIT
+libzstd1	1.5.4+dfsg2-5+deb12u1	BSD-3-clause;BSD-3-clause or GPL-2;Expat;GPL-2;zlib
+libzvbi-common	0.2.41-1+deb12u1	BSD-2-Clause;BSD-3-Clause;GPL-2;GPL-2+;GPL-2+ or BSD-3-Clause;LGPL-2+;LGPL-2.1+;MIT
+libzvbi0	0.2.41-1+deb12u1	BSD-2-Clause;BSD-3-Clause;GPL-2;GPL-2+;GPL-2+ or BSD-3-Clause;LGPL-2+;LGPL-2.1+;MIT
+login	1:4.13.1+dfsg1-0+deb12u1	BSD-3-clause;GPL-1;GPL-2+;public-domain
+logsave	1.47.0-2+b2	Apache-2;BSD-3-Clause;GPL or MIT-US-export;GPL-2;GPL-2+ with Texinfo exception;ISC;Kazlib;LGPL-2;Latex2e
+mawk	1.3.4.20200120-3.1	CC-BY-3.0;GPL-2;X11
+mount	2.38.1-5+deb12u4	BSD-3-clause;BSD-4-clause;BSLA;GPL-2;GPL-2+;GPL-3+;LGPL;LGPL-2+;LGPL-2.1+;LGPL-3+;MIT;public-domain
+ncurses-base	6.4-4	BSD-3-clause;MIT/X11;X11
+ncurses-bin	6.4-4	BSD-3-clause;MIT/X11;X11
+netbase	6.4	GPL-2
+ocl-icd-libopencl1	2.3.1-1	BSD-2-Clause
+openssl	3.0.22-1~deb12u2	Apache-2.0;Artistic;Artistic or GPL-1+;GPL-1+
+passwd	1:4.13.1+dfsg1-0+deb12u1	BSD-3-clause;GPL-1;GPL-2+;public-domain
+perl-base	5.36.0-7+deb12u4	Artistic;Artistic or GPL-1+ or Artistic-dist;Artistic-2;Artistic-dist;BSD-3-clause;BSD-3-clause-GENERIC;BSD-3-clause-with-weird-numbering;BSD-4-clause-POWERDOG;BZIP;CC0-1.0;DONT-CHANGE-THE-GPL;Expat;Expat or GPL-1+ or Artistic;GPL-1+;GPL-1+ or Artistic;GPL-1+ or Artistic or Artistic-dist;GPL-1+ or Artistic, and BSD-3-clause-GENERIC;GPL-1+ or Artistic, and BSD-4-clause-POWERDOG;GPL-1+ or Artistic, and Expat;GPL-1+ or Artistic, and Unicode;GPL-2+;GPL-2+ or Artistic;GPL-3+-WITH-BISON-EXCEPTION;HSIEH-BSD;HSIEH-DERIVATIVE;LGPL-2.1;REGCOMP;REGCOMP, and GPL-1+ or Artistic;RRA-KEEP-THIS-NOTICE;SDBM-PUBLIC-DOMAIN;TEXT-TABS;Unicode;ZLIB
+readline-common	8.2-1.3	GFDL-NIV-1.3+;GPL-2+;GPL-3;GPL-3+;ISC-no-attribution
+sed	4.9-1+deb12u1	BSD-4-clause-UC;BSL-1;GFDL-NIV-1.3+;GPL-3+;GPL-3+ and ISC;ISC;X11;pcre
+shared-mime-info	2.2-1	(sin campo License: ver /usr/share/doc/shared-mime-info/copyright)
+sysvinit-utils	3.06-4	GPL-2.0;GPL-2.0+;GPL-3.0
+tar	1.34+dfsg-1.2+deb12u1	GPL-2+;GPL-3+;GPL-3+ with Bison exception;LGPL-3+
+tzdata	2026f-0+deb12u1	public-domain
+usr-is-merged	37~deb12u1	GPL-2+
+util-linux	2.38.1-5+deb12u4	BSD-3-clause;BSD-4-clause;BSLA;GPL-2;GPL-2+;GPL-3+;LGPL;LGPL-2+;LGPL-2.1+;LGPL-3+;MIT;public-domain
+util-linux-extra	2.38.1-5+deb12u4	BSD-3-clause;BSD-4-clause;BSLA;GPL-2;GPL-2+;GPL-3+;LGPL;LGPL-2+;LGPL-2.1+;LGPL-3+;MIT;public-domain
+x11-common	1:7.7+23	(sin campo License: ver /usr/share/doc/x11-common/copyright)
+xkb-data	2.35.1-1	(sin campo License: ver /usr/share/doc/xkb-data/copyright)
+zlib1g	1:1.2.13.dfsg-1+deb12u1	Zlib

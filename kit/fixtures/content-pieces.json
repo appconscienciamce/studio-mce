@@ -1,0 +1,9 @@
+{
+  "_mock": "SYNTHETIC FIXTURE. ContentPieceRef rows. The last one belongs to the OTHER workspace (cross-tenant tests). contract v1.0.0",
+  "pieces": [
+    { "id": "00000000-0000-4000-8000-000000000201", "workspaceId": "00000000-0000-4000-8000-000000000011", "title": "Carrusel: 5 errores al empezar", "format": "carousel", "status": "idea", "targetDate": "2026-12-22" },
+    { "id": "00000000-0000-4000-8000-000000000202", "workspaceId": "00000000-0000-4000-8000-000000000011", "title": "Historias: lanzamiento del taller", "format": "story", "status": "ready_to_record", "targetDate": null },
+    { "id": "00000000-0000-4000-8000-000000000203", "workspaceId": "00000000-0000-4000-8000-000000000011", "title": "Reel: cómo arranco el día", "format": "reel", "status": "raw_video", "targetDate": "2026-12-28" },
+    { "id": "00000000-0000-4000-8000-000000000299", "workspaceId": "00000000-0000-4000-8000-000000000012", "title": "Pieza de otro negocio", "format": "carousel", "status": "idea", "targetDate": null }
+  ]
+}

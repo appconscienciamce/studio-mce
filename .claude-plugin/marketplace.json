@@ -1,0 +1,14 @@
+{
+  "name": "consciencia-mce",
+  "description": "Plugins de Consciencia MCE (pruebas internas)",
+  "owner": {
+    "name": "Consciencia MCE"
+  },
+  "plugins": [
+    {
+      "name": "studio-mce",
+      "source": "./plugin/studio-mce",
+      "description": "Installs and runs the Studio MCE video engine on your own computer, step by step and asking permission each time."
+    }
+  ]
+}

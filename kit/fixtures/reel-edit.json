@@ -1,0 +1,24 @@
+{
+  "_mock": "SYNTHETIC FIXTURE. ReelEditV1 for project 0303 after rough_cut (retake dropped). contract v1.0.0",
+  "projectId": "00000000-0000-4000-8000-000000000303",
+  "documentVersion": 2,
+  "document": {
+    "schema": "studio-reel@1",
+    "sourceAssetId": "00000000-0000-4000-8000-000000000411",
+    "transcriptAssetId": "00000000-0000-4000-8000-000000000412",
+    "edl": {
+      "schema": "studio-edl@1",
+      "sourceDurationMs": 9800,
+      "decisions": [
+        { "phraseId": "p1", "startMs": 400, "endMs": 1100, "verdict": "drop", "reason": "retake" },
+        { "phraseId": "p2", "startMs": 2600, "endMs": 4520, "verdict": "keep", "reason": null }
+      ],
+      "clips": [ { "inMs": 2500, "outMs": 4700 } ]
+    },
+    "style": { "id": "basic", "title": "Cómo arranco el día", "cta": null, "fixedPhrase": null },
+    "captions": { "enabled": true, "emphasisWordIndexes": [7] },
+    "music": { "assetId": "00000000-0000-4000-8000-000000000413", "level": "soft" },
+    "photos": [],
+    "output": { "width": 1080, "height": 1920, "fps": 30 }
+  }
+}

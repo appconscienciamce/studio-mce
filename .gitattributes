@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.ogg binary
+*.ttf binary
+*.woff2 binary
+# licence texts kept byte for byte as their authors publish them (some use CRLF); sha256 in extras/fuentes/LEEME.md
+entrega/editor-mce-actual/extras/fuentes/OFL-*.txt -text

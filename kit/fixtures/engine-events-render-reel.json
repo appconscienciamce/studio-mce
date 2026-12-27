@@ -1,0 +1,24 @@
+{
+  "_mock": "SYNTHETIC FIXTURE. Each item is ONE line of the engine's NDJSON stdout for job 0605, in order. contract v1.0.0",
+  "events": [
+    { "type": "progress", "pct": 0, "stage": "fetching" },
+    { "type": "log", "level": "info", "message": "inputs fetched: 4" },
+    { "type": "progress", "pct": 20, "stage": "cutting" },
+    { "type": "progress", "pct": 55, "stage": "rendering" },
+    { "type": "progress", "pct": 90, "stage": "encoding" },
+    { "type": "result",
+      "outputs": [
+        { "name": "final.mp4", "path": "out/final.mp4", "contentType": "video/mp4", "sizeBytes": 7340032, "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "width": 1080, "height": 1920, "durationMs": 2200 },
+        { "name": "cover.jpg", "path": "out/cover.jpg", "contentType": "image/jpeg", "sizeBytes": 184320, "sha256": "1111111111111111111111111111111111111111111111111111111111111111", "width": 1080, "height": 1920 }
+      ],
+      "metrics": { "cpuSeconds": 41.7, "wallSeconds": 19.3 } }
+  ],
+  "failureExample": [
+    { "type": "progress", "pct": 0, "stage": "fetching" },
+    { "type": "error", "code": "input_fetch_failed", "message": "input source.mp4 could not be fetched (HTTP 403)", "retryable": true }
+  ],
+  "canceledExample": [
+    { "type": "progress", "pct": 20, "stage": "cutting" },
+    { "type": "error", "code": "canceled", "message": "terminated by SIGTERM", "retryable": false }
+  ]
+}

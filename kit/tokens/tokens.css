@@ -1,0 +1,385 @@
+/*
+ * MCE Business design tokens, verbatim copy (contract v1.0.0, 2026-12-16).
+ * Source of truth lives in MCE Business; do not edit values here. Values are verbatim; a few comments and
+ * one layer name were neutralized. Only the theme/token layer is copied:
+ * layers, light and dark variables, the Tailwind v4 @theme mapping, base rules, the type scale utilities,
+ * the hover-only helper and the reduced-motion rule. App-specific helpers are intentionally left out.
+ */
+/* `vendor` is a reserved layer slot for host-app widgets; keep the layer order as is. */
+@layer theme, base, vendor, components, utilities;
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design tokens. Density and restraint:
+ * cool neutrals, ONE blue accent for what is actionable, black primary button, 1px borders over shadows.
+ * Semantic names follow shadcn/ui so primitives stay swappable; `brand` is the single accent.
+ */
+:root {
+  /* Surfaces */
+  --background: #ffffff;
+  --foreground: #101010;
+  --sidebar: #f7f7f9;
+  --sidebar-foreground: #101010;
+  --card: #ffffff;
+  --card-foreground: #101010;
+  --popover: #ffffff;
+  --popover-foreground: #101010;
+
+  /* Neutrals */
+  --muted: #f4f5f7;
+  --muted-foreground: #505967;
+  --subtle-foreground: #666f7d; /* 5.08:1 on white (was #717a88, 4.34:1) */
+  --placeholder: #858e9c; /* 3.31:1 (was #8f99a8, 2.88:1) */
+  --accent: #f1f2f5; /* hover / selected row (shadcn semantic) */
+  --accent-foreground: #101010;
+  --secondary: #edeff3;
+  --secondary-foreground: #101010;
+
+  /* Actions */
+  --primary: #101010;
+  --primary-foreground: #ffffff;
+  --brand: #3358f0;
+  --brand-foreground: #ffffff;
+  --brand-soft: #eaeffe;
+  --brand-strong: #2848c8;
+
+  /* Lines */
+  --border: #e6e8ed;
+  --border-strong: #cad0d9;
+  --input: #cad0d9;
+  --ring: #3358f0;
+
+  /* Semantic states: only for real state, never decoration */
+  --destructive: #cb252e;
+  --destructive-soft: #fff0ef;
+  --success: #00ab66;
+  --success-soft: #e6f7ef;
+  --warning: #b07700;
+  --warning-soft: #fff6dc;
+  /* Text colors for state on their `-soft` fill (AA); `--success`/`--warning` stay for fills, dots and marks. */
+  --success-ink: #007a49; /* 4.88:1 on success-soft */
+  --warning-ink: #8a5a00; /* 5.49:1 on warning-soft */
+
+  /* Ink: the brand material (toasts, agent avatars). Never a shadow: use the ink-* lines and fills. */
+  --ink: #0d0d0e;
+  --ink-foreground: #fafafb;
+  --ink-muted: #a4adba;
+  --ink-subtle: #8f99a8;
+  --ink-border: rgb(255 255 255 / 0.07);
+  --ink-raised: rgb(255 255 255 / 0.035);
+
+  /* AI signal: aliases of the brand accent, so it can diverge later in one place. */
+  --ai: var(--brand);
+  --ai-soft: var(--brand-soft);
+
+  --overlay: rgb(13 13 14 / 0.4);
+
+  /* Data viz: fixed meaning per data type across the app (see 02_MCE_STUDIO_DESIGN_SYSTEM.md). */
+  --chart-1: #3358f0;
+  --chart-2: #0e8f86;
+  --chart-3: #d9670b;
+  --chart-4: #d6336c;
+  --chart-5: #7a4fd6;
+  --chart-6: #6f8a12;
+  --chart-7: #66707e;
+  --chart-grid: var(--border);
+  --chart-axis: var(--subtle-foreground);
+
+  --radius: 0.5rem;
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #101010;
+  --foreground: #fafafb;
+  --sidebar: #1c1d1f;
+  --sidebar-foreground: #fafafb;
+  --card: #1c1d1f;
+  --card-foreground: #fafafb;
+  --popover: #202124;
+  --popover-foreground: #fafafb;
+  --muted: #23252a;
+  --muted-foreground: #a4adba;
+  --subtle-foreground: #8f99a8;
+  --placeholder: #717a88;
+  --accent: #23252a;
+  --accent-foreground: #fafafb;
+  --secondary: #2e3238;
+  --secondary-foreground: #fafafb;
+  --primary: #fafafb;
+  --primary-foreground: #101010;
+  --brand: #538bf3;
+  --brand-foreground: #101010;
+  --brand-soft: #1a2233;
+  --brand-strong: #94b9ff;
+  --border: #2e3238;
+  --border-strong: #383e47;
+  --input: #383e47;
+  --ring: #538bf3;
+  --destructive: #ff5b59;
+  --destructive-soft: #2a1717;
+  --success: #0fc27b;
+  --success-soft: #11261d;
+  --warning: #f5b900;
+  --warning-soft: #2a2208;
+  --success-ink: #0fc27b;
+  --warning-ink: #f5b900;
+  --ink: #141517;
+  --overlay: rgb(0 0 0 / 0.6);
+  --chart-1: #6f9bff;
+  --chart-2: #2ec4b6;
+  --chart-3: #ff9547;
+  --chart-4: #ff6b9a;
+  --chart-5: #a98bff;
+  --chart-6: #a6c43a;
+  --chart-7: #98a2b0;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-newsreader), ui-serif, Georgia, 'Times New Roman', serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, 'SFMono-Regular', menlo, consolas, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-placeholder: var(--placeholder);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-strong: var(--brand-strong);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-success-ink: var(--success-ink);
+  --color-warning-ink: var(--warning-ink);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-ink-border: var(--ink-border);
+  --color-ink-raised: var(--ink-raised);
+  --color-ai: var(--ai);
+  --color-ai-soft: var(--ai-soft);
+  --color-overlay: var(--overlay);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Controls 6px, panels 8-12px */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+
+  /* Elevation: almost invisible, reserved for floating layers */
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 0 0 1px rgb(16 24 40 / 0.01);
+  --shadow-float: 0 6px 14px -4px rgb(16 24 40 / 0.08), 0 0 0 1px rgb(16 24 40 / 0.04);
+  --shadow-overlay: 0 20px 40px -12px rgb(16 24 40 / 0.16), 0 4px 10px -2px rgb(16 24 40 / 0.06);
+  --shadow-press: inset 0 1px 0 rgb(255 255 255 / 0.14);
+
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --duration-instant: 0ms;
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 240ms;
+  --duration-page: 260ms;
+  --default-transition-duration: 140ms;
+  --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+
+  --animate-shimmer: shimmer 1.4s var(--ease-standard) infinite;
+  --animate-page-in: page-in var(--duration-page) var(--ease-out) both;
+  --animate-rise: rise 320ms var(--ease-out) both;
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.99);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes shimmer {
+    0% {
+      background-position: 100% 0;
+    }
+    100% {
+      background-position: -100% 0;
+    }
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply h-full antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply h-full bg-background text-foreground font-sans text-[13px] leading-5;
+    font-weight: 450;
+    letter-spacing: -0.006em;
+  }
+  button,
+  [role='button'],
+  a {
+    @apply cursor-pointer;
+  }
+  button:disabled {
+    @apply cursor-not-allowed;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--brand) 22%, transparent);
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-1 outline-ring;
+  }
+  /* Thin, quiet scrollbars: dense UIs scroll a lot. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+}
+
+/* Type scale (see 02_MCE_STUDIO_DESIGN_SYSTEM.md). One display-* per screen; numbers always tabular. */
+@utility text-display-lg {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-optical-sizing: auto;
+}
+@utility text-display-md {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  font-optical-sizing: auto;
+}
+@utility text-display-sm {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-optical-sizing: auto;
+}
+@utility text-title-lg {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+@utility text-title-md {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+@utility text-title-sm {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.006em;
+}
+@utility text-body-lg {
+  font-size: 14px;
+  line-height: 24px;
+  letter-spacing: 0;
+}
+@utility text-caption {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0;
+}
+@utility text-overline {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@utility text-numeric-xl {
+  font-size: 30px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+@utility text-numeric-md {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: none) {
+  .hover-only {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-draw {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
