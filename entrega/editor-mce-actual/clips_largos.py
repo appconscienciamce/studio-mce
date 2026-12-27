@@ -220,7 +220,7 @@ def procesar(tid):
                 h = {"id": hid, "dueno": t["dueno"], "alumno": t.get("alumno"), "wsp": t.get("wsp"), "nombre": f"Clip {n} · {titulo}"[:80],
                      "formato": formato, "formato_nombre": S.FORMATOS[formato], "titulo": "", "cta": "",
                      "revisar": False, "sin_corte": not t.get("silencios", True), "audio_ia": t.get("audio_ia", True),
-                     "fase": "recepcion", "indicaciones": ind[:1200], "version": 1, "recursos": "", "transcripcion": "whisperx",
+                     "fase": "recepcion", "indicaciones": ind[:1200], "version": 1, "recursos": S.album_pedido("", formato), "transcripcion": "whisperx",
                      "musica": None, "vol_musica": "media", "subs": t.get("subs"), "origen_clips": tid,
                      "estado": "en cola", "paso": 0, "pasos": S.PASOS, "creado": datetime.datetime.now().isoformat(timespec="seconds"),
                      "bytes": (hd / "crudo.mp4").stat().st_size}
@@ -313,6 +313,9 @@ async def elegir(req):
     if not elegidos:
         return JSONResponse({"error": "Elegí al menos un clip."}, 400)
     formato = q.get("formato") if q.get("formato") in S.FORMATOS else "basico"
+    # the photo styles take the whole library for every clip (album_pedido), so the same minimum as /api/subir applies
+    if (falta := S.faltan_fotos(t["dueno"], formato, "")):
+        return JSONResponse({"error": falta, "mensaje": falta}, 400)
     titulos = {str(k): str(v).strip()[:90] for k, v in (q.get("titulos") or {}).items() if str(v).strip()}
     t.update(elegidos=elegidos, formato_clips=formato, silencios=bool(q.get("silencios", True)), titulos=titulos,
              subs=S.subs_pedidos(q.get("subs")), indicaciones=(q.get("indicaciones") or "").strip()[:600],

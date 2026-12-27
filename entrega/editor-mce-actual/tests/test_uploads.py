@@ -661,6 +661,70 @@ class WorkspaceThreading(unittest.TestCase):
         self.assertEqual(seen["h"].get("X-studio-workspace"), "wsp-a")
 
 
+class ClipPhotoStyles(unittest.TestCase):
+    """Clips from a long video with a style made only of the person's photos: each clip takes the whole library, and
+    choosing such a style without enough photos is the same 400 as /api/subir"""
+    @classmethod
+    def setUpClass(cls):
+        cls.c = TestClient(servidor.app, base_url=BASE)
+        cls.c.__enter__()
+        cls.addClassCleanup(cls.c.__exit__, None, None, None)
+        cls.local = {"Authorization": "Bearer " + servidor.TOKEN}
+        cls.estilo = next((e for e in formatos_ia.FOTOS_MINIMAS if e in servidor.FORMATOS), None)
+
+    def setUp(self):
+        if not self.estilo:
+            self.skipTest("no photo style on this computer")
+        self._para_editar = servidor.BIBLIO.para_editar
+        self._a_vertical = servidor._cl.a_vertical
+        self._cola = servidor.COLA.put
+        self.fotos = []
+        servidor.BIBLIO.para_editar = lambda h, album, sin_etiqueta=False: list(self.fotos)
+        servidor.COLA.put = lambda tid: None
+        self.antes = {d.name for d in servidor.TRAB.iterdir()}
+
+    def tearDown(self):
+        if self.estilo:
+            servidor.BIBLIO.para_editar = self._para_editar
+            servidor._cl.a_vertical = self._a_vertical
+            servidor.COLA.put = self._cola
+            for d in servidor.TRAB.iterdir():            # the jobs and clips this test made: the other tests list jobs
+                if d.name not in self.antes:
+                    shutil.rmtree(d, ignore_errors=True)
+
+    def _clips_job(self, tid):
+        d = servidor.TRAB / tid
+        d.mkdir(exist_ok=True)
+        (d / "crudo.mp4").write_bytes(b"x")
+        (d / "momentos.json").write_text(json.dumps([{"i": 1, "a": 0.0, "b": 20.0, "titulo": "Uno", "gancho": "Hola"}]),
+                                         encoding="utf-8")
+        servidor.escribir({"id": tid, "tipo": "clips", "dueno": "local", "alumno": "x", "nombre": tid, "estado": "elegir",
+                           "fase": "elegir", "paso": 3, "creado": "2026-12-26T10:00:00"})
+
+    def test_choosing_a_photo_style_without_photos_is_the_usual_400(self):
+        self._clips_job("clFOTOS01")
+        r = self.c.post("/api/clips/clFOTOS01/elegir", json={"clips": [1], "formato": self.estilo}, headers=self.local)
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.json()["error"], formatos_ia.faltan_fotos_msg(self.estilo))
+        self.assertEqual(servidor.leer("clFOTOS01")["estado"], "elegir")
+
+    def test_each_clip_takes_the_whole_library(self):
+        self._clips_job("clFOTOS02")
+        self.fotos = [{"id": f"f{i}", "tipo": "foto", "etiqueta": "", "ruta": "x.jpg"} for i in range(6)]
+        r = self.c.post("/api/clips/clFOTOS02/elegir", json={"clips": [1], "formato": self.estilo}, headers=self.local)
+        self.assertEqual(r.status_code, 200, r.text)
+
+        def vertical(video, a, b, salida, log):
+            salida.write_bytes(b"clip")
+            return "centrado"
+        servidor._cl.a_vertical = vertical
+        servidor._cl.procesar("clFOTOS02")
+        t = servidor.leer("clFOTOS02")
+        self.assertEqual(t["estado"], "listo", t.get("error"))
+        hijo = servidor.leer(t["hijos"][0])
+        self.assertEqual((hijo["formato"], hijo["recursos"]), (self.estilo, "*"))
+
+
 class Timeouts(unittest.TestCase):
     def test_a_step_past_its_time_limit_is_killed(self):
         d = servidor.TRAB / "timeout01"; d.mkdir(exist_ok=True)
