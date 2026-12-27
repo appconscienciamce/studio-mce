@@ -83,14 +83,16 @@ la biblioteca de imágenes que usa sharp, enlazada en forma dinámica y sin modi
 | Python (gestionado por uv, compartido con el motor) | 3.12 | PSF-2.0 | lo fija el motor (S-038) | Instalador del motor |
 | Node.js | 22.24.0 | MIT (más las de sus dependencias, en su `LICENSE`) | Mac arm64 `3c50870c74752340f1413be9b5005f1b1d71dbbe8e1a890a9425568614a75b5b` · Mac x64 `c31d8e8e0312aa534472f9bbc08745cc00df11ec32038a29a52c34a486478741` · Linux x64 `041b90ba23e6cdf953295aa9eb437e4eba1e161eb492d52b63c1860ae428a463` · Linux arm64 `c43161714546e5d65752727747aa2cec49248b03429bc26d406a8c1b097cee85` · Windows x64 `4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366` | Instalador, solo para los estilos animados |
 | HyperFrames (CLI) | 0.9.61 | Apache-2.0 | `integrity` en `opt/estudio-ia/paquete/package-lock.json` | `npm ci` en la instalación |
-| chrome-headless-shell (navegador de HyperFrames) | 152.0.7977.30 | BSD-3-Clause (Chromium) y las de terceros que trae | Linux x64 `6642ab58861e8dedcd195e1fe090f76dae4cff8476f971911a11781e7ec7d2da`; en cada compu se anota el suyo en `herramientas/hyperframes.json` y `animados.py verificar` lo compara | Lo baja HyperFrames en la instalación, que verifica su suma |
+| chrome-headless-shell (navegador de HyperFrames) | 152.0.7977.30 | BSD-3-Clause (Chromium) y las de terceros que trae | del ejecutable, en `opt/estudio-ia/paquete/pins.py` (`CHROME_HS`): Linux x64 `6642ab58861e8dedcd195e1fe090f76dae4cff8476f971911a11781e7ec7d2da` · Mac arm64 `ed7c5c6aff7cc4dd88ee7746c0df97f08a454180b62b7063fc961ba42e10b6a1` · Mac x64 `916b5f5fb511e0d4c19c2c2ad6d6d30bb614ca56ed006cfae185a91aae09c023` · Windows x64 `909fa4a0d2866f5b5b6cabd0a3b3545edeaf84db361148dbc8e992e25e61e7e6` | Lo baja HyperFrames en la instalación; `animados.py` lo compara con el de su plataforma antes de usarlo y falla cerrado si no coincide (S-060) |
 | GSAP | 3.12.5 | Licencia estándar gratuita de GSAP (uso comercial permitido) | `gsap.min.js` `28033e449a31ebcc396e5be8b13b63152bf03094288fb5867034321927bce087` | Copia local en `opt/creativos/vendor/gsap`, nunca de un CDN |
 | DeepFilterNet (limpiador de audio) | 0.5.6 | MIT o Apache-2.0 | por plataforma en `opt/estudio-ia/paquete/pins.py` (`DF_ARCH`) | Instalador |
 | MediaPipe Face Landmarker | float16-1 | Apache-2.0 | `64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff` | Motor (`face-landmarker`) y encuadre del editor |
 | ffmpeg y ffprobe | 9.1 | GPL-3.0-or-later (build con libx264) | por plataforma en `engine/studio_engine/assets.py` | Motor, `setup`. El editor y el motor lo **ejecutan como proceso aparte** (siempre con `-protocol_whitelist file`); la GPL permite el uso comercial, y quien lo redistribuya tiene que ofrecer el código fuente del build |
 | Whisper `large-v3-turbo` y `small` (CTranslate2) | `0a363e9` y `536b066` | MIT | por archivo en `engine/studio_engine/assets.py` | Motor, `setup --models` |
+| Whisper `medium` y `small` (faster-whisper de Systran, para los estilos que vuelven a escuchar el corte y el respaldo) | `08e178d` y `536b066` | MIT | por archivo en `opt/estudio-ia/paquete/pins.py` (`MODELOS_HF`), además del commit | Instalador del editor: baja solo esos archivos y compara cada uno (S-060) |
 | Silero VAD (`silero_vad_v6.onnx`, dentro de faster-whisper) | v6 (faster-whisper 1.2.1) | MIT | en el sha256 del paquete (`python-packages.tsv`) | Respaldo de transcripción (S-046) |
 | TikTok Sans ExtraBold | 4.000 | SIL OFL 1.1 | `a5a77d3a794a655be41ef2fc79a09bebb24afdbe4f95d75dc257c5e77245978c` (zip del release `b238e0e794735142896025ea1f091a1a9ca49a9b26ca77ab5dc2ef5681b80243`) | `extras/fuentes`, S-057 |
+| Oswald Bold, Archivo Black, Bangers, Lilita One, Rubik Bold, Outfit Bold | el archivo oficial de cada repositorio en un commit fijo | SIL OFL 1.1 (cada `OFL-<Familia>.txt` byte por byte) | por archivo en `LICENSES/fonts.tsv` y, con repositorio y commit, en `extras/fuentes/LEEME.md` | `extras/fuentes`, subtítulos (S-061) |
 
 Ya no se usan: WhisperX, torch, pyannote, wav2vec2 ni NLTK (S-046). Ningún modelo de pyannote queda instalado.
 
@@ -114,16 +116,16 @@ Ya no se usan: WhisperX, torch, pyannote, wav2vec2 ni NLTK (S-046). Ningún mode
 
 ## 4. Lo dudoso para cuando se porte de `legacy/`
 
-Nada de esto está en la entrega hoy. Lo usa el código viejo y aparece en E2–E4:
+Lo usaba el código viejo y apareció en E2–E4. La última columna dice cómo quedó en la entrega:
 
 | Pieza | Dónde aparece en `legacy/` | Licencia | Punto a decidir |
 |---|---|---|---|
-| faster-whisper + pesos Whisper (`large-v3-turbo`, `medium`) | transcripción de reels | MIT (código y pesos de OpenAI) | Los pesos van **horneados** en la imagen, nunca bajados en ejecución (spec 01 §6). Solo como alternativa con flag |
-| MediaPipe + modelos de rostro | detección de mirada / encuadre | Apache-2.0 | Modelos horneados; revisar la licencia de cada `.tflite` al sumarlo |
+| faster-whisper + pesos Whisper (`large-v3-turbo`, `medium`) | transcripción de reels | MIT (código y pesos de OpenAI) | Resuelto: los pesos no van horneados. En contenedor se aprovisionan con `assets fetch` a un volumen y en modo local los baja `setup --models` en la instalación, siempre desde URL fijadas con tamaño y sha256 por archivo y nunca durante un trabajo (S-037, S-051, S-060) |
+| MediaPipe + modelos de rostro | detección de mirada / encuadre | Apache-2.0 | Resuelto: Face Landmarker float16-1 (Apache-2.0, ficha revisada) fijado por sha256 y aprovisionado igual que los pesos de Whisper (S-036, S-037) |
 | OpenCV headless | encuadre | Apache-2.0 | OK |
 | pillow-heif | fotos HEIC del celular | BSD-3 el paquete, pero trae **libheif (LGPL) y x265 (GPL)** en las ruedas | **Dudoso**: si hace falta HEIC, convertir con el ffmpeg de la imagen o decidir con MCE |
-| HyperFrames (`npx --yes hyperframes render`) | estilo E3 | [PENDIENTE: confirmar licencia] | **No se porta así**: bajar paquetes en ejecución está prohibido. Si se usa, va dentro de la imagen con versión fija y licencia revisada |
-| Fuentes Poppins, Noto Color Emoji y las de `/usr/local/share/fonts/creativos` | estilos de subtítulos | Poppins y Noto: OFL-1.1; el resto [PENDIENTE: inventario por archivo] | Solo fuentes OFL o compradas con licencia que cubra a MCE |
+| HyperFrames (`npx --yes hyperframes render`) | estilo E3 | Resuelto: Apache-2.0 (CLI 0.9.61) | No se porta así: se instala en la instalación con `npm ci` del lockfile (integridad sha512, sin scripts), se corre con su CLI local (nunca `npx`) y su navegador fijado por sha256 por plataforma (S-055, S-060) |
+| Fuentes Poppins, Noto Color Emoji y las de `/usr/local/share/fonts/creativos` | estilos de subtítulos | OFL-1.1 | Resuelto: el editor trae solo fuentes OFL-1.1 en `extras/fuentes`, inventariadas por archivo con sha256 en `LICENSES/fonts.tsv`; no usa fuentes del sistema ni de una carpeta del servidor |
 
 ## 5. Pregunta para MCE
 
