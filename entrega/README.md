@@ -5,11 +5,10 @@ Esta carpeta junta el trabajo de Studio MCE que vivía fuera del clon. La base d
 | Carpeta | Qué es | Estado |
 |---|---|---|
 | `editor-mce-actual/` | El editor de Studio MCE al 22/12, con la piel MCE aplicada. Suma, respecto de `legacy/estudio-mce` (14/12): clips de videos largos (`clips_largos.py`, `web/clips.js`), formatos propios guardables (`formatos_propios.py`), subida a YouTube con título y descripción por IA (`youtube_pack.py`, `web/youtube.js`), mejoras de audio (`cambios_audio.py`), opciones de subtítulos y estilo Charla (`motor/subs_opciones.py`, `motor/charla.py`), pedir cambios sobre un video editado (`web/cambios_revision.js`) y proyecto descargable para CapCut (`capcut/`). | Corre solo en la compu de cada persona (127.0.0.1, carpeta `STUDIO_HOME`). La IA va a MCE Business. Ver `editor-mce-actual/docs/LOCAL_MODE.md`. |
-| `simulador/` | El simulador de Studio dentro de MCE Business, con el diseño de Lauri y todo lo de la llamada del 19/12 (anuncios por voz, Opus, formatos propios, landing). Versión v42. Los `.bak` son versiones anteriores. | Funciona como maqueta navegable con datos ficticios. No tiene backend. |
+| `simulador/` | El simulador de Studio dentro de MCE Business, con el diseño de pantallas de MCE y lo pedido el 19/12 (anuncios por voz, Opus, formatos propios, landing). Versión v42. Los `.bak` son versiones anteriores. | Funciona como maqueta navegable con datos ficticios. No tiene backend. |
 | `estudio-mce/` | La piel de Consciencia MCE: `tema.css`, `mce-fondo.js`, `marca/` (logos) y los textos de pantalla. | Ya está aplicada en `legacy/estudio-mce/`; acá van las fuentes. |
 | `descargador-mce/` | `aplicar_mce.py`: le pone la identidad MCE al Descargador (rama `descargador-mce`). | Funciona sobre la app de la rama `transcriptor`. |
 | `editor-mce-actual/install/` | `install.sh` y `install.ps1`: un comando instala motor, editor y estilos animados, todo fijado con sha256. | Reemplaza al instalador anterior (S-058). |
-| `docs-para-lauri/` | Mensajes y relevamientos enviados a Lauri: aviso E0, CapCut y lo local, pendientes de la llamada del 19/12, estado del 20/12 y conexión de Instagram sin Facebook. | Documentos. |
 
 ## Cómo se abre
 
