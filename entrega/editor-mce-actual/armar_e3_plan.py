@@ -222,16 +222,17 @@ if cur: chunks.append(cur)
 cap_html, cap_js = [], []
 for i, ch in enumerate(chunks):
     a = ch[0][1]; nxt = chunks[i + 1][0][1] if i + 1 < len(chunks) else VID
-    dur = max(0.25, min(nxt - a, 1.8))
+    dur = max(0.25, min(nxt - a, max(1.8, ch[-1][1] - a + 0.8)))   # never gone before its last word
     if a >= VID - 0.1: continue
-    top = 1640 if en_marco(a) else 1180
+    marco = en_marco(a); top = 1640 if marco else 1180
     spans = "".join(f'<span id="w{i}_{j}" style="color:{ORO2 if es_clave(w) else HUESO}">{html.escape(w.strip(".,"))}</span> ' for j, (w, _) in enumerate(ch))
-    cap_html.append(f'<div id="cap{i}" class="clip cap" data-start="{a:.2f}" data-duration="{dur:.2f}" style="top:{top}px">{spans}</div>')
+    cap_html.append(f'<div id="cap{i}" class="clip cap{" marco" if marco else ""}" data-start="{a:.2f}" data-duration="{dur:.2f}" style="top:{top}px">{spans}</div>')
     for j, (w, t) in enumerate(ch):
         cap_js.append(f'tl.fromTo("#w{i}_{j}",{{opacity:0,y:12}},{{opacity:1,y:0,duration:.14,ease:"power2.out"}},{t:.2f});')
 scene("subs", "\n".join(cap_html), f"""
 .cap{{position:absolute;left:60px;right:60px;text-align:center;font-family:Inter;font-weight:700;font-size:56px;
   color:{HUESO};text-shadow:0 3px 14px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9)}}
+.cap.marco{{left:257px;right:257px;font-size:46px;line-height:1.15}}   /* inside the 626 px camera frame */
 .cap span{{display:inline-block}}""", "\n".join(cap_js), 'data-track-kind="captions"')
 
 # ---------- raíz ----------

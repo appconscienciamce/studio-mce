@@ -1,6 +1,6 @@
 """Subtitulos formato 'bold_center' (estilo tomado de un reel de referencia, 2026-11-13).
 Tres niveles:
-  chica   - Inter Regular, blanca, palabras bien separadas y con alturas apenas desparejas, entran de a una.
+  chica   - Inter en negrita con borde oscuro suave, blanca, palabras bien separadas y con alturas apenas desparejas, entran de a una.
   mediana - Nunito Black (redondeada gruesa) con sombra, cada palabra un poco torcida/desplazada (frases de enfasis).
   clave   - Nunito Black enorme al centro, entra desde gris a blanco; las palabras chicas de antes quedan encima.
 Respeta mayusculas/minusculas tal como se habla (sin mayusculas forzadas). Sobre tarjeta blanca: texto negro sin sombra.
@@ -10,7 +10,7 @@ from PIL import ImageFont
 
 import studio_home as _home
 FD = str(_home.FUENTES).replace("\\", "/") + "/"
-CHICA = ("Inter Regular", FD + "Inter-Regular.ttf", 58)
+CHICA = ("Inter Regular", FD + "Inter-Regular.ttf", 66)
 GORDA = ("Nunito ExtraLight Black", FD + "Nunito-Black.ttf", 88)
 CLAVE_SIZE = 190
 _f = {}
@@ -44,7 +44,7 @@ def build(ws, claves, medianas=(), cambios=(), blancas=(), W=1080, H=1920, Y0=12
             if tr[0][1] < a_ - 0.05 < fin: fin = a_ - 0.03
             if a_ - 0.05 <= tr[0][1] <= b_ and fin > b_: fin = b_
         blanco = en(tr[0][1], blancas)
-        sombra_c = "\\c&H151515&\\bord0\\shad0" if blanco else "\\c&HFFFFFF&\\bord0\\shad2\\4c&H000000&\\4a&H70&\\blur1"
+        sombra_c = "\\c&H151515&\\bord0\\shad0" if blanco else "\\b1\\c&HFFFFFF&\\3c&H000000&\\3a&H30&\\bord3\\blur2\\shad2\\4c&H000000&\\4a&H60&"
         sombra_g = "\\c&H151515&\\bord0\\shad0" if blanco else "\\c&HFFFFFF&\\3c&H000000&\\3a&H50&\\bord3\\blur5\\shad4\\4c&H000000&\\4a&H60&"
         ki = next((i for i, x in enumerate(tr) if es_clave(x[0], claves)), None)
         med = ki is None and en(tr[0][1], medianas)

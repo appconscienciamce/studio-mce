@@ -158,7 +158,7 @@ for n, e in enumerate(plan.get("escenas", [])):
                           f'<div style="font-weight:800;font-size:76px;line-height:1.08;margin-top:22px">{txt}</div></div>{num}', "", js + sale(f"#lz > div", d))
         est = est or "oculto"
     elif t == "telefono":
-        lab = (f'<div id="{cid}-l" class="pill" style="position:absolute;left:50%;top:{TEL[1] + TEL[3] + 36}px;transform:translateX(-50%)">'
+        lab = (f'<div id="{cid}-l" class="pill" style="position:absolute;left:50%;top:{TEL[1] + TEL[3] - 34}px;transform:translateX(-50%)">'
                f'<span style="width:12px;height:12px;border-radius:50%;background:{AC}"></span>{e.get("etiqueta", "")}</div>') if e.get("etiqueta") else ""
         rec = (f'<div id="{cid}-r" style="position:absolute;left:{TEL[0] + 50}px;top:{TEL[1] + 50}px;padding:8px 18px;border-radius:12px;background:rgba(0,0,0,.6);'
                f'color:#fff;font-family:\'JetBrains Mono\';font-size:22px;z-index:2">● REC</div>') if e.get("rec") else ""
@@ -325,7 +325,7 @@ for n, e in enumerate(plan.get("escenas", [])):
         est = est or "oculto"
     elif t == "placa_final":
         escena(cid, a, b, f'<div id="{cid}-bg" style="position:absolute;inset:0;background:{FONDO}"></div>'
-                          f'<div style="position:absolute;top:760px;left:0;right:0;text-align:center"><div id="{cid}-n" style="font-weight:900;font-size:76px;letter-spacing:.06em">'
+                          f'<div style="position:absolute;top:760px;left:0;right:0;text-align:center"><div id="{cid}-n" style="font-weight:900;font-size:76px;letter-spacing:.06em;padding:0 70px;overflow-wrap:anywhere">'
                           f'{html.escape(m.get("nombre", ""))}</div><div id="{cid}-b" style="display:inline-block;margin-top:50px;padding:24px 60px;border-radius:60px;'
                           f'background:{AC};color:#fff;font-weight:900;font-size:40px">{html.escape(m.get("cierre", "Seguime"))}</div></div>', "",
                f'tl.fromTo("#{cid}-bg",{{opacity:0}},{{opacity:1,duration:.4}},0);' + entra(f"#{cid}-n", .25, "scale:1.15") + entra(f"#{cid}-b", .8, "scale:.6"), z=9)
@@ -354,7 +354,7 @@ for i, ch in enumerate(chunks):
     a = ch[0][1]; nxt = chunks[i + 1][0][1] if i + 1 < len(chunks) else DUR
     sp = "".join((f'<em id="w{i}_{j}">{html.escape(w)}</em> ' if es_clave(r) else f'<span id="w{i}_{j}">{html.escape(w)}</span> ')
                  for j, (w, _, r) in enumerate(ch))
-    ch_html.append(f'<div id="cap{i}" class="clip cap" data-start="{a:.2f}" data-duration="{max(.25, min(nxt - a, 1.6)):.2f}">{sp}</div>')
+    ch_html.append(f'<div id="cap{i}" class="clip cap" data-start="{a:.2f}" data-duration="{max(.25, min(nxt - a, max(1.6, ch[-1][1] - a + .8))):.2f}">{sp}</div>')
     ch_js += [f'tl.fromTo("#w{i}_{j}",{{opacity:.15}},{{opacity:1,duration:.12}},{t:.2f});' for j, (_, t, _) in enumerate(ch)]
 open(os.path.join(P, "compositions", "subs.html"), "w", encoding="utf-8").write(f"""<template>
 <style>{BASE_CSS}
