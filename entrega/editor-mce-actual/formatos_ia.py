@@ -232,7 +232,7 @@ def titulo_partes(titulo):
     return {"over": over.upper().strip(), "texto": texto.strip(), "dorada": dor.lower()}
 
 
-SIS = ("Sos el editor de video de la base. Recibís la transcripción de un video vertical de una persona hablando a cámara, "
+SIS = ("Sos editor de video. Recibís la transcripción de un video vertical de una persona hablando a cámara, "
        "con el segundo de cada palabra (palabra@segundo). Devolvés SOLO un JSON válido, sin texto extra. Español rioplatense. "
        "Elegí momentos que coincidan EXACTO con la palabra que nombra la idea. Prompts de imagen en inglés, concretos y visuales, "
        "sin texto escrito en la imagen y sin describir lo que NO debe aparecer.")
@@ -271,8 +271,9 @@ def repartir(items, fotos, dur, n, largo):
     return sorted(ok, key=lambda x: x["de"])
 
 
-def run(estilo, d, bruto, final, titulo="", cta="", log=None, extra="", recursos=None, subs=None):
-    """subs = subtítulos configurables (letra, palabras por renglón, resaltado): solo Básico y Básico con fotos; los demás estilos traen los suyos"""
+def run(estilo, d, bruto, final, titulo="", cta="", log=None, extra="", recursos=None, subs=None, marca=""):
+    """subs = subtítulos configurables (letra, palabras por renglón, resaltado): solo Básico y Básico con fotos; los demás estilos traen los suyos.
+    marca = nombre de Mi marca, para la placa final de Explicador (vacío = placa sin nombre)"""
     global EXTRA
     EXTRA = extra or ""
     log = log or os.path.join(d, "registro.txt")
@@ -468,7 +469,7 @@ Armá el plan_e4.json del estilo EXPLICADOR siguiendo EXACTO este formato y sus 
 Tipos de escena PERMITIDOS (no inventes otros): gancho, telefono, ventana, archivo, antes_despues, chips, comparacion, tarjetas, grilla, terminal, cta, placa_final.
 Reglas: escenas en orden, sin pisarse, cubriendo de 0 a {dur:.1f}; la cara se ve al menos un tercio del video (escenas "telefono");
 textos cortos (3 a 6 palabras); montos en USD; nada inventado que no diga la persona; usá "cta" al final solo si pide comentar.
-"marca": {{"acento": "#C98A1E", "fondo": "#F3E6D8", "tinta": "#2A1F1A", "verde": "#22A55A", "nombre": "la base", "cierre": "Seguime"}},
+"marca": {{"acento": "#C98A1E", "fondo": "#F3E6D8", "tinta": "#2A1F1A", "verde": "#22A55A", "cierre": "Seguime"}},
 "musica" vacío. Devolvé SOLO el JSON del plan.""", log)
         validas = {"gancho", "telefono", "ventana", "archivo", "antes_despues", "chips", "comparacion", "tarjetas", "grilla",
                    "terminal", "cta", "placa_final"}
@@ -478,7 +479,9 @@ textos cortos (3 a 6 palabras); montos en USD; nada inventado que no diga la per
                 e_ = {"tipo": "telefono", "de": e_.get("de", 0), "a": e_.get("a", 0), "etiqueta": e_.get("etiqueta", "")}
             esc.append(e_)
         plan["escenas"] = esc
-        plan["musica"] = ""; plan.setdefault("marca", {})
+        plan["musica"] = ""
+        # the name on the end card comes from the person's brand, never from the planner
+        plan["marca"] = {**(plan.get("marca") or {}), "nombre": (marca or "").strip()}
         json.dump(plan, open(os.path.join(D4, "plan_e4.json"), "w", encoding="utf-8"), ensure_ascii=False)
         sh([PY, "motor/armar_e4.py", D4, "--workers", "3"], log, cwd=str(_home.PAQUETE))
         shutil.copy(os.path.join(D4, "final_e4.mp4"), final)

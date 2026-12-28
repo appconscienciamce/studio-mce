@@ -29,7 +29,7 @@ PLANES = {
                 "circulos": [{"de": 4.0, "a": 6.0, "recurso": "R4", "etiqueta": "vos"}],
                 "claves": ["paso"]},
     "explicador": {"marca": {"acento": "#C98A1E", "fondo": "#F3E6D8", "tinta": "#2A1F1A", "verde": "#22A55A",
-                             "nombre": "la base", "cierre": "Seguime"},
+                             "nombre": "Inventada", "cierre": "Seguime"},
                    "claves": ["luz"],
                    "escenas": [{"tipo": "gancho", "de": 0, "a": 2.5, "arriba": "PASO A PASO", "texto": "Tu primer <em>paso</em>",
                                 "numero": 3, "desde": 1, "abajo": "ideas"},
@@ -70,7 +70,7 @@ def driver(estilo, d):
     clip, fotos = material(d)
     formatos_ia.llm = lambda *a, **k: json.loads(json.dumps(PLANES[estilo]))
     formatos_ia.run(estilo, str(d), str(clip), str(d / "final.mp4"), titulo="", cta="", log=str(d / "registro.txt"),
-                    recursos=fotos)
+                    recursos=fotos, marca="Estudio Prueba")
 
 
 @unittest.skipUnless(HOME, "needs STUDIO_STYLE_HOME (a real installation)")
@@ -113,7 +113,9 @@ class Render(unittest.TestCase):
         self.assertNotRegex(index, r"https?://", "the composition loads nothing from the network")
 
     def test_explicador(self):
-        self.correr("explicador")
+        d = self.correr("explicador")
+        plan = json.loads((d / "e4" / "plan_e4.json").read_text(encoding="utf-8"))
+        self.assertEqual(plan["marca"]["nombre"], "Estudio Prueba", "the end card shows the person's brand, not the planner's")
 
 
 if __name__ == "__main__":

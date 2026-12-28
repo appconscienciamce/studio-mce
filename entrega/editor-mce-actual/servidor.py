@@ -461,7 +461,8 @@ def _procesar(tid, t):
         if t["formato"] in ESTILOS_IA:
             props = BIBLIO.para_editar(t["dueno"], t["recursos"], sin_etiqueta=t["formato"] in FOTOS_MINIMAS) if t.get("recursos") else []
             formatos_ia.run(t["formato"], str(d), str(bruto), str(final), t.get("titulo", ""), t.get("cta", ""), str(log),
-                            extra=extra_ia(t), recursos=props, subs=t.get("subs"))
+                            extra=extra_ia(t), recursos=props, subs=t.get("subs"),
+                            marca=marca_de(t.get("dueno", "")).get("nombre", ""))
             if (d / "recursos_usados.json").exists():
                 t["usados"] = json.loads((d / "recursos_usados.json").read_text(encoding="utf-8"))
         elif t["formato"] in MECANICOS:
